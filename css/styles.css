@@ -5958,7 +5958,10 @@ body.app-body::after {
     background: rgba(0, 0, 0, 0.8);
 }
 
-body.app-body > * {
+/* Las capas superpuestas (modales, diálogos) quedan fuera de esta regla: su
+   especificidad (body + clase + *) le ganaba a .tb-modal y convertía su
+   position: fixed en relative, dejándolo debajo del contenido. */
+body.app-body > *:not(.tb-modal):not(.bl-modal):not([role="dialog"]) {
     position: relative;
     z-index: 1;
 }
@@ -6292,4 +6295,29 @@ textarea {
 a.dashboard-user-menu-item {
     text-decoration: none;
     box-sizing: border-box;
+}
+
+/* Bloques del planificador que vienen de un ejercicio */
+.bloque-academy-meta {
+    margin: 2px 0 6px;
+    font-size: 13px;
+    color: #ffcc80;
+}
+
+.bloque-card.is-flash {
+    outline: 2px solid #ff9800;
+    outline-offset: 2px;
+    transition: outline-color 0.4s ease;
+}
+
+.bloque-academy-fields {
+    border: 1px solid rgba(255, 183, 77, 0.35);
+    border-radius: 10px;
+    padding: 8px 12px;
+}
+
+.bloque-academy-fields legend {
+    font-size: 13px;
+    font-weight: 700;
+    padding: 0 4px;
 }

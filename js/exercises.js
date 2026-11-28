@@ -6,7 +6,8 @@
  * - Filtros (fundamento, objetivo, categoría, nivel, jugadores, duración, cancha, aros, materiales).
  * - Revisa la compatibilidad de un ejercicio con las condiciones de un entrenamiento
  *   (jugadores, cancha, aros, materiales) y propone adaptaciones compatibles.
- * - Arma el bloque del planificador como copia editable: el ejercicio original no cambia.
+ * - Modelo canónico: clave estable "<artículo>:<ejercicio>", variantes, nivel de visualización e inventario.
+ * - Arma el bloque del planificador (referencia + snapshot): el ejercicio original no cambia.
  *
  * Las funciones puras se prueban desde Node. La interfaz recibe un "host" con el acceso
  * a los datos (entrenamientos, jugadas, favoritos), que vive en main.js.
@@ -49,17 +50,157 @@
     }
 
     // ------------------------------------------------------------------
-    // Datos
+    // Modelo canónico del ejercicio
     // ------------------------------------------------------------------
+    /*
+     * Cada ejercicio vive una sola vez, dentro del contenido educativo que lo explica
+     * (article.exercises). Su identidad estable es "<artículo>:<ejercicio>": es la misma
+     * clave que usan los favoritos ("ex:<clave>"), la biblioteca, la ficha individual
+     * ("ejercicio__<artículo>__<ejercicio>") y los bloques del planificador (academy_ref).
+     * Un ejercicio que trabaja varios fundamentos o conceptos no se copia: se encuentra
+     * desde cada uno por meta.fundamentos / works.
+     */
+    function exerciseKey(articleId, exerciseId) {
+        return String(articleId) + ":" + String(exerciseId);
+    }
+
+    function parseKey(key) {
+        var s = String(key || "");
+        var i = s.indexOf(":");
+        if (i <= 0) return null;
+        return { articleId: s.slice(0, i), exerciseId: s.slice(i + 1) };
+    }
+
+    function routeFor(key) {
+        var k = parseKey(key);
+        return k ? "ejercicio__" + k.articleId + "__" + k.exerciseId : "";
+    }
+
+    function keyFromRoute(sectionId) {
+        var m = /^ejercicio__(.+?)__(.+)$/.exec(String(sectionId || ""));
+        return m ? exerciseKey(m[1], m[2]) : null;
+    }
+
     function collect(articles) {
         var out = [];
         (articles || []).forEach(function (a) {
             (a.exercises || []).forEach(function (ex) {
                 if (!ex.meta) return;
-                out.push({ key: a.id + ":" + ex.id, ex: ex, article: a });
+                out.push({ key: exerciseKey(a.id, ex.id), ex: ex, article: a });
             });
         });
         return out;
+    }
+
+    function find(articles, key) {
+        var k = parseKey(key);
+        if (!k) return null;
+        var a = (articles || []).filter(function (x) { return x.id === k.articleId; })[0];
+        var ex = a && (a.exercises || []).filter(function (x) { return x.id === k.exerciseId; })[0];
+        return ex && ex.meta ? { key: exerciseKey(a.id, ex.id), ex: ex, article: a } : null;
+    }
+
+    /*
+     * Variantes elegibles de un ejercicio, con clave estable:
+     *   ad:<id>  adaptación con requisitos propios (cambia la compatibilidad)
+     *   v:<i>    variante · p:<i> progresión · r:<i> regresión
+     * ex.variantBoards = { "<clave>": "<id de pizarra>" } indica las que tienen visualización propia.
+     */
+    function variantList(ex) {
+        var out = [];
+        var boards = ex.variantBoards || {};
+        (ex.adaptations || []).forEach(function (a) {
+            out.push({ key: "ad:" + a.id, group: "Adaptación", label: a.label, text: a.text, adaptationId: a.id, board: boards["ad:" + a.id] || null });
+        });
+        [["variants", "v", "Variante"], ["progressions", "p", "Progresión"], ["regressions", "r", "Regresión"]].forEach(function (g) {
+            asList(ex[g[0]]).forEach(function (t, i) {
+                var key = g[1] + ":" + i;
+                out.push({ key: key, group: g[2], label: plain(t), text: plain(t), adaptationId: null, board: boards[key] || null });
+            });
+        });
+        return out;
+    }
+
+    function variantByKey(ex, key) {
+        if (!key) return null;
+        return variantList(ex).filter(function (v) { return v.key === key; })[0] || null;
+    }
+
+    /** Fases de una pizarra del artículo (0 si no existe). */
+    function boardPhases(article, boardId) {
+        var b = boardId && (article.boards || []).filter(function (x) { return x.id === boardId; })[0];
+        return b && b.spec && Array.isArray(b.spec.phases) ? b.spec.phases.length : 0;
+    }
+
+    /*
+     * Nivel de visualización real (no se declara: se deduce de los datos).
+     *   0 · sin pizarra todavía
+     *   1 · organización estática (pizarra de una sola fase)
+     *   2 · secuencia animada (dos o más fases, con explicación por paso)
+     *   3 · escenario interactivo (el ejercicio enlaza un simulador del artículo)
+     */
+    var VISUAL_LEVELS = {
+        0: { label: "Visualización pendiente", short: "Sin pizarra" },
+        1: { label: "Nivel 1 · Organización", short: "Organización" },
+        2: { label: "Nivel 2 · Secuencia animada", short: "Secuencia" },
+        3: { label: "Nivel 3 · Escenario interactivo", short: "Interactivo" }
+    };
+
+    function visualLevel(item) {
+        var ex = item.ex;
+        if (ex.simulator && item.article.simulator) return 3;
+        var n = boardPhases(item.article, ex.board);
+        if (!n) return 0;
+        return n >= 2 ? 2 : 1;
+    }
+
+    /** Procedencia del ejercicio para mostrarla sin inventar: original, adaptación o bibliografía. */
+    function provenance(ex) {
+        var basis = plain(ex.basis || "");
+        var hasRefs = (ex.refs && ex.refs.length) || /\[S\d+\]/.test(String(ex.basis || ""));
+        if (ex.kind === "official") return { id: "official", label: "Basado en bibliografía" };
+        if (/^propuesta de basket ?lab|^propuesta metodol/i.test(basis)) {
+            return hasRefs ? { id: "adapted", label: "Propuesta de Basket Lab con apoyo bibliográfico" } : { id: "original", label: "Original de Basket Lab" };
+        }
+        if (/adaptad|adaptaci/i.test(basis)) return { id: "adapted", label: "Adaptación" };
+        return hasRefs ? { id: "adapted", label: "Basado en bibliografía" } : { id: "original", label: "Original de Basket Lab" };
+    }
+
+    /** Inventario de cobertura: qué tiene cada ejercicio y qué falta. Sin inventar nada. */
+    function inventory(articles) {
+        return collect(articles).map(function (it) {
+            var ex = it.ex;
+            var lvl = visualLevel(it);
+            var vars = variantList(ex);
+            var row = {
+                key: it.key,
+                name: ex.name,
+                article: it.article.title,
+                ficha: true,
+                explanation: !!(ex.objective && ex.development && asList(ex.rules).length),
+                organization: !!ex.organization,
+                corrections: !!(asList(ex.cues).length && asList(ex.errors).length),
+                evaluation: !!asList(ex.evaluation).length,
+                variants: vars.length,
+                variantVisuals: vars.filter(function (v) { return v.board; }).length,
+                staticBoard: lvl >= 1,
+                animated: lvl >= 2,
+                interactive: lvl >= 3,
+                level: lvl,
+                planner: !!ex.meta,
+                sources: !!((ex.refs && ex.refs.length) || /\[S\d+\]/.test(String(ex.basis || ""))),
+                provenance: provenance(ex).id
+            };
+            row.complete = row.explanation && row.organization && row.corrections && row.evaluation && row.variants > 0 && row.staticBoard;
+            row.pending = [];
+            if (!row.staticBoard) row.pending.push("pizarra");
+            else if (!row.animated) row.pending.push("secuencia animada");
+            if (!row.explanation) row.pending.push("explicación");
+            if (!row.corrections) row.pending.push("correcciones");
+            if (!row.evaluation) row.pending.push("criterios de éxito");
+            if (row.variants && !row.variantVisuals) row.pending.push("visualización de variantes");
+            return row;
+        });
     }
 
     /** Requisitos efectivos, con la adaptación elegida aplicada. */
@@ -69,7 +210,8 @@
             minPlayers: m.minPlayers || 1,
             maxPlayers: m.maxPlayers || null,
             court: m.court || "half",
-            hoops: m.hoops || 1,
+            // 0 aros es un dato real (por ejemplo, un zigzag entre conos): no se reemplaza por 1.
+            hoops: m.hoops != null ? Number(m.hoops) : 1,
             materials: (m.materials || []).slice()
         };
         var ad = (ex.adaptations || []).filter(function (x) { return x.id === adaptationId; })[0];
@@ -79,7 +221,7 @@
 
     function filterList(list, f) {
         f = f || {};
-        var q = String(f.q || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+        var q = String(f.q || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
         return list.filter(function (it) {
             var ex = it.ex;
             var m = ex.meta;
@@ -88,6 +230,7 @@
             if (f.categoria && (m.categories || []).indexOf(f.categoria) < 0) return false;
             if (f.nivel && m.level !== f.nivel) return false;
             if (f.favoritos && !(f.favSet && f.favSet[it.key])) return false;
+            if (f.visual && visualLevel(it) < Number(f.visual)) return false;
             if (f.jugadores) {
                 // Entra si el ejercicio, o alguna de sus adaptaciones, funciona con esa cantidad.
                 var n = Number(f.jugadores);
@@ -106,13 +249,13 @@
                 if (f.cancha === "full" && m.court !== "full") return false;
                 if (f.cancha === "half" && !fits) return false;
             }
-            if (f.aros && (m.hoops || 1) > Number(f.aros)) return false;
+            if (f.aros && (m.hoops != null ? m.hoops : 1) > Number(f.aros)) return false;
             if (f.materiales && f.materiales.length) {
                 var have = f.materiales;
                 if ((m.materials || []).some(function (mat) { return have.indexOf(mat) < 0; })) return false;
             }
             if (q) {
-                var hay = [ex.name, ex.objective, it.article.title, m.fundamento, m.objetivo].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+                var hay = [ex.name, ex.objective, it.article.title, m.fundamento, m.objetivo, asList(ex.works).join(" ")].join(" ").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
                 if (hay.indexOf(q) < 0) return false;
             }
             return true;
@@ -140,9 +283,9 @@
     }
 
     /*
-     * Compatibilidad con las condiciones del entrenamiento.
+     * Compatibilidad con las condiciones del entrenamiento (determinista, sin IA).
      * cond = { players, court: "half"|"full", hoops, materials: [] }  (campos vacíos = no informado)
-     * Devuelve { ok, issues: [{ code, text }], unknown: [texto], alternatives: [adaptation] }
+     * Devuelve { ok, issues: [{ code, text, soft }], unknown: [texto], alternatives: [adaptation] }
      */
     function checkCompatibility(ex, cond, adaptationId) {
         cond = cond || {};
@@ -156,8 +299,10 @@
         if (!cond.court) unknown.push("espacio disponible");
         else if (req.court === "full" && cond.court === "half") issues.push({ code: "court", text: "Necesita cancha completa y el entrenamiento tiene solo media cancha." });
         var hoops = cond.hoops === "" || cond.hoops == null ? null : Number(cond.hoops);
-        if (hoops == null || isNaN(hoops)) unknown.push("cantidad de aros");
-        else if (hoops < req.hoops) issues.push({ code: "hoops", text: "Necesita " + req.hoops + " aro(s) y hay " + hoops + "." });
+        if (req.hoops > 0) {
+            if (hoops == null || isNaN(hoops)) unknown.push("cantidad de aros");
+            else if (hoops < req.hoops) issues.push({ code: "hoops", text: "Necesita " + req.hoops + " aro(s) y hay " + hoops + "." });
+        }
         if (Array.isArray(cond.materials) && cond.materials.length) {
             var missing = req.materials.filter(function (m) { return cond.materials.indexOf(m) < 0; });
             if (missing.length) issues.push({ code: "materials", text: "Faltan materiales: " + missing.join(", ") + "." });
@@ -176,13 +321,50 @@
         return { ok: !hard.length, issues: issues, unknown: unknown, alternatives: alternatives };
     }
 
-    /** Bloque del planificador: copia editable del ejercicio, con referencia al contenido original. */
+    /** Condiciones guardadas en el entrenamiento → formato de checkCompatibility. */
+    function conditionsOf(training) {
+        var c = (training && training.condiciones) || {};
+        return {
+            players: c.jugadores != null ? c.jugadores : "",
+            court: c.espacio || "",
+            hoops: c.aros != null ? c.aros : "",
+            materials: Array.isArray(c.materiales) ? c.materiales.slice() : []
+        };
+    }
+
+    function hasConditions(training) {
+        var c = (training && training.condiciones) || {};
+        return c.jugadores != null || !!c.espacio || c.aros != null || (Array.isArray(c.materiales) && c.materiales.length > 0);
+    }
+
+    function describeConditions(training) {
+        var c = (training && training.condiciones) || {};
+        var parts = [];
+        if (c.jugadores != null) parts.push(c.jugadores + " jugadores");
+        if (c.espacio) parts.push(COURT_LABEL[c.espacio] || c.espacio);
+        if (c.aros != null) parts.push(c.aros + (Number(c.aros) === 1 ? " aro" : " aros"));
+        if (Array.isArray(c.materiales) && c.materiales.length) parts.push(c.materiales.join(", "));
+        return parts.join(" · ");
+    }
+
+    function totalMinutes(bloques) {
+        return (bloques || []).reduce(function (s, b) { return s + (Number(b && b.duracion_minutos) || 0); }, 0);
+    }
+
+    /*
+     * Bloque del planificador: referencia estable al ejercicio original + una copia breve del
+     * texto (snapshot) para que el entrenamiento se pueda leer e imprimir aunque el contenido
+     * educativo cambie después. Los ajustes de la sesión (duración, variante, observaciones,
+     * consignas propias) viven en el bloque; el ejercicio original no se toca nunca.
+     */
     function buildBlock(item, opts) {
         opts = opts || {};
         var ex = item.ex;
         var article = item.article;
-        var ad = (ex.adaptations || []).filter(function (x) { return x.id === opts.adaptationId; })[0] || null;
-        var variantText = opts.variantText || "";
+        var variant = opts.variantKey ? variantByKey(ex, opts.variantKey) : null;
+        var adaptationId = variant ? variant.adaptationId : opts.adaptationId || null;
+        var ad = (ex.adaptations || []).filter(function (x) { return x.id === adaptationId; })[0] || null;
+        var variantText = variant && !variant.adaptationId ? variant.group + ": " + variant.label : opts.variantText || "";
         var lines = [];
         function section(title, value) {
             var list = asList(value).map(plain).filter(Boolean);
@@ -203,21 +385,92 @@
         section("Materiales", ex.materials);
         section("Variantes", ex.variants);
         if (opts.notes) section("Observaciones", opts.notes);
-        lines.push("Fuente: Basket Lab Academy · " + article.title + " › Entrenar › " + ex.name + ". " + plain(ex.basis));
+        lines.push("Fuente: Basket Lab · " + article.title + " › " + ex.name + ". " + plain(ex.basis));
+        var minutes = Math.max(1, Math.round(Number(opts.minutes) || (ex.meta && ex.meta.minutes ? ex.meta.minutes[1] : 10)));
+        var visual = (variant && variant.board) || ex.board || null;
         return {
             tipo_bloque: opts.blockType || (ex.meta && ex.meta.blockType) || "ejercicio",
             titulo: ex.name + (ad ? " (" + ad.label + ")" : ""),
             descripcion: lines.join("\n").trim(),
-            duracion_minutos: Math.max(1, Math.round(Number(opts.minutes) || (ex.meta && ex.meta.minutes ? ex.meta.minutes[1] : 10))),
+            duracion_minutos: minutes,
             academy_ref: {
                 article_id: article.id,
                 exercise_id: ex.id,
                 adaptation_id: ad ? ad.id : null,
                 variant: variantText || null,
-                section_id: article.sectionId || null
+                section_id: article.sectionId || null,
+                exercise_key: exerciseKey(article.id, ex.id),
+                variant_key: variant ? variant.key : (ad ? "ad:" + ad.id : null),
+                variant_label: variant ? variant.group + ": " + variant.label : (ad ? "Adaptación: " + ad.label : null),
+                board_id: visual,
+                content_version: article.updated || null
             },
+            procedencia: "academy",
+            objetivo: plain(ex.objective),
+            materiales: plain(asList(ex.materials).join(" ")),
+            conceptos: asList(ex.works).slice(),
+            consignas_propias: null,
             observaciones: opts.notes || ""
         };
+    }
+
+    /*
+     * Agrega un bloque a un entrenamiento (función pura: recibe la lista y devuelve la nueva).
+     * payload = { opId, trainingId | newTraining: { nombre, fecha, categoria }, block,
+     *             conditions, updateConditions, incompatibilities }
+     * - opId evita duplicados por doble clic o reintentos de la MISMA operación.
+     *   Añadir el mismo ejercicio otra vez a propósito usa un opId nuevo.
+     * - Las condiciones del entrenamiento solo se escriben si el entrenador lo pidió
+     *   (updateConditions) o si el entrenamiento es nuevo.
+     */
+    function applyAddBlock(trainings, payload, ctx) {
+        ctx = ctx || {};
+        var now = ctx.now || new Date().toISOString();
+        var list = Array.isArray(trainings) ? trainings : [];
+        if (payload.opId) {
+            for (var i = 0; i < list.length; i++) {
+                var dup = (list[i].bloques || []).filter(function (b) { return b && b.op_id === payload.opId; })[0];
+                if (dup) return { ok: true, duplicate: true, trainings: list, training: list[i], block: dup };
+            }
+        }
+        var ent = null;
+        if (payload.trainingId != null && payload.trainingId !== "") {
+            ent = list.filter(function (e) { return String(e.id) === String(payload.trainingId); })[0] || null;
+            if (!ent) return { ok: false, error: "No se encontró ese entrenamiento. Puede haberse borrado en otro dispositivo: elegí otro o creá uno nuevo." };
+        } else if (payload.newTraining) {
+            var id = ctx.newId || Date.now();
+            while (list.some(function (e) { return String(e.id) === String(id); })) id++;
+            ent = {
+                id: id,
+                nombre: payload.newTraining.nombre || "",
+                fecha: payload.newTraining.fecha || "",
+                categoria: payload.newTraining.categoria || "",
+                ciclo_id: null,
+                notas_generales: "",
+                bloques: [],
+                created_at: now
+            };
+            if (payload.conditions) ent.condiciones = payload.conditions;
+            list.push(ent);
+        } else {
+            return { ok: false, error: "Elegí un entrenamiento." };
+        }
+        if (payload.updateConditions && payload.conditions) ent.condiciones = payload.conditions;
+        if (!Array.isArray(ent.bloques)) ent.bloques = [];
+        var blockId = ctx.blockId || Date.now() + Math.random();
+        var maxOrden = ent.bloques.reduce(function (m, b) { return Math.max(m, Number(b.orden) || 0); }, -1);
+        var block = Object.assign({}, payload.block, {
+            id: blockId,
+            entrenamiento_id: ent.id,
+            play_ids: [],
+            op_id: payload.opId || null,
+            added_at: now,
+            orden: maxOrden + 1
+        });
+        if (payload.incompatibilities && payload.incompatibilities.length) block.incompatibilidades = payload.incompatibilities.slice();
+        ent.bloques.push(block);
+        ent.updated_at = now;
+        return { ok: true, duplicate: false, trainings: list, training: ent, block: block };
     }
 
     // ------------------------------------------------------------------
@@ -226,14 +479,24 @@
     /*
      * host = {
      *   articles() -> [article],
-     *   fmt(text) -> html, provenanceBadge(kind, refs) -> html,
      *   isFavorite(key), setFavorite(key, on),
      *   getTrainings() -> [entrenamiento], teams() -> [categoría],
-     *   addBlock({ trainingId | newTraining: { nombre, fecha, categoria, condiciones }, block, board, conditions }) -> { ok, trainingId, error },
-     *   openTraining(id), openArticle(sectionId, exerciseId), renderBoardThumb(boardDef) -> dataURL
+     *   addBlock(payload) -> Promise<{ ok, trainingId, blockId, duplicate, sync: "remote"|"local"|"offline"|"error", error }>,
+     *   retrySync() -> Promise<{ sync, error }>,
+     *   openTraining(id), openExercise(key), renderBoardThumb(article, boardId) -> dataURL
      * }
      */
-    var state = { filters: {} };
+    var state = { filters: {}, scrollTop: 0, returning: false };
+
+    function scrollParent(el) {
+        var n = el && el.parentElement;
+        while (n && n !== document.body) {
+            var st = getComputedStyle(n);
+            if (/(auto|scroll)/.test(st.overflowY) && n.scrollHeight > n.clientHeight) return n;
+            n = n.parentElement;
+        }
+        return document.scrollingElement || document.documentElement;
+    }
 
     function renderLibrary(container, host) {
         var items = collect(host.articles());
@@ -247,8 +510,8 @@
         var f = state.filters;
         container.innerHTML =
             '<section class="ac exl">' +
-            '<header class="ac-hero"><p class="ac-crumbs">Basket Lab Academy · Planificación</p><h2>Biblioteca de ejercicios</h2>' +
-            '<p class="ac-subtitle">Ejercicios con fundamento metodológico, ligados a los contenidos de la Academy. Cada uno se puede añadir a un entrenamiento como copia editable.</p></header>' +
+            '<header class="ac-hero"><p class="ac-crumbs">Basket Lab · Planificación</p><h2>Biblioteca de ejercicios</h2>' +
+            '<p class="ac-subtitle">Todos los ejercicios de Fundamentos y del laboratorio táctico, una sola vez cada uno. Tocá un ejercicio para ver su ficha: explicación, organización, pizarra, variantes y fuentes.</p></header>' +
             '<form class="exl-filters" aria-label="Filtros">' +
             '<label class="exl-f exl-f--q"><span>Buscar</span><input type="search" name="q" value="' + esc(f.q || "") + '" placeholder="Nombre, objetivo o contenido"></label>' +
             '<label class="exl-f"><span>Fundamento</span><select name="fundamento">' + options(facets.fundamento, f.fundamento, "Todos") + "</select></label>" +
@@ -258,12 +521,13 @@
             '<label class="exl-f"><span>Jugadores disponibles</span><input type="number" min="1" max="40" name="jugadores" value="' + esc(f.jugadores || "") + '" placeholder="Ej: 10"></label>' +
             '<label class="exl-f"><span>Duración máx. (min)</span><input type="number" min="1" max="120" name="duracion" value="' + esc(f.duracion || "") + '" placeholder="Ej: 10"></label>' +
             '<label class="exl-f"><span>Cancha</span><select name="cancha"><option value="">Cualquiera</option><option value="half"' + (f.cancha === "half" ? " selected" : "") + '>Tengo media cancha</option><option value="full"' + (f.cancha === "full" ? " selected" : "") + ">Solo de cancha completa</option></select></label>" +
-            '<label class="exl-f"><span>Aros disponibles</span><input type="number" min="1" max="12" name="aros" value="' + esc(f.aros || "") + '" placeholder="Ej: 2"></label>' +
+            '<label class="exl-f"><span>Aros disponibles</span><input type="number" min="0" max="12" name="aros" value="' + esc(f.aros || "") + '" placeholder="Ej: 2"></label>' +
+            '<label class="exl-f"><span>Visualización</span><select name="visual"><option value="">Cualquiera</option><option value="1"' + (f.visual === "1" ? " selected" : "") + '>Con pizarra</option><option value="2"' + (f.visual === "2" ? " selected" : "") + ">Con secuencia animada</option></select></label>" +
             '<fieldset class="exl-f exl-f--mat"><legend>Materiales disponibles</legend>' + facets.materiales.map(function (m) {
                 var on = (f.materiales || []).indexOf(m) >= 0;
                 return '<label class="exl-check"><input type="checkbox" name="materiales" value="' + esc(m) + '"' + (on ? " checked" : "") + "> " + esc(m) + "</label>";
             }).join("") + "</fieldset>" +
-            '<label class="exl-check exl-f--fav"><input type="checkbox" name="favoritos"' + (f.favoritos ? " checked" : "") + "> Solo favoritos</label>" +
+            '<label class="exl-check exl-f--fav"><input type="checkbox" name="favoritos"' + (f.favoritos ? " checked" : "") + "> Solo guardados</label>" +
             '<button type="button" class="tb-btn tb-btn--small" data-x="clear">Limpiar filtros</button>' +
             "</form>" +
             '<p class="exl-count ac-muted" aria-live="polite"></p>' +
@@ -287,6 +551,7 @@
                 duracion: fd.get("duracion") || "",
                 cancha: fd.get("cancha") || "",
                 aros: fd.get("aros") || "",
+                visual: fd.get("visual") || "",
                 materiales: fd.getAll("materiales"),
                 favoritos: !!fd.get("favoritos")
             };
@@ -316,16 +581,37 @@
             } else if (act === "fav" && it) {
                 var on = !host.isFavorite(key);
                 host.setFavorite(key, on);
-                draw();
+                b.classList.toggle("is-on", on);
+                b.setAttribute("aria-pressed", on ? "true" : "false");
+                b.textContent = on ? "★ Guardado" : "☆ Guardar";
+                if (state.filters.favoritos) draw();
             } else if (act === "add" && it) {
                 openAddModal(it, host, {});
+            } else if (act === "variants" && it) {
+                e.preventDefault();
+                state.scrollTop = scrollParent(section).scrollTop;
+                state.returning = true;
+                host.openExercise(it.key, { tab: "variantes" });
             } else if (act === "open" && it) {
-                host.openArticle(it.article.sectionId, it.ex.id);
+                e.preventDefault();
+                state.scrollTop = scrollParent(section).scrollTop;
+                state.returning = true;
+                host.openExercise(it.key);
             }
         });
         draw();
+        // Al volver desde una ficha se conservan los filtros (state.filters) y la posición.
+        if (state.returning) {
+            state.returning = false;
+            var y = state.scrollTop;
+            requestAnimationFrame(function () { scrollParent(section).scrollTop = y; });
+        }
     }
 
+    /*
+     * Tarjeta: toda la superficie abre la ficha (un enlace estirado sobre la tarjeta), y los
+     * botones secundarios quedan por encima. No hay elementos interactivos anidados.
+     */
     function card(it, fav, host) {
         var ex = it.ex;
         var m = ex.meta;
@@ -333,21 +619,23 @@
         if (ex.board && host.renderBoardThumb) {
             try { thumb = host.renderBoardThumb(it.article, ex.board) || ""; } catch (e) { thumb = ""; }
         }
-        return '<article class="exl-card">' +
-            (thumb ? '<img class="exl-thumb" alt="" src="' + esc(thumb) + '">' : "") +
+        var lvl = visualLevel(it);
+        var nVar = variantList(ex).length;
+        return '<article class="exl-card bl-card">' +
+            (thumb ? '<img class="exl-thumb" alt="" src="' + esc(thumb) + '">' : '<div class="exl-thumb exl-thumb--empty" aria-hidden="true"><span>Pizarra pendiente</span></div>') +
             '<div class="exl-body">' +
             '<p class="ac-muted exl-from">' + esc(it.article.title) + " · " + esc(m.fundamento) + "</p>" +
-            "<h3>" + esc(ex.name) + "</h3>" +
+            '<h3><a class="bl-card-link" href="#" data-x="open" data-key="' + esc(it.key) + '">' + esc(ex.name) + "</a></h3>" +
             "<p>" + esc(plain(ex.objective)) + "</p>" +
-            '<div class="ac-ex-chips"><span>' + esc(m.level) + "</span><span>" + esc((m.categories || []).join(", ")) + "</span><span>" +
+            '<div class="ac-ex-chips"><span>' + esc(m.level) + "</span><span>" +
             esc(m.minPlayers + (m.maxPlayers ? "–" + m.maxPlayers : "+") + " jugadores") + "</span><span>" +
             esc(m.minutes[0] === m.minutes[1] ? m.minutes[0] + " min" : m.minutes[0] + "–" + m.minutes[1] + " min") + "</span><span>" +
-            esc(COURT_LABEL[m.court]) + "</span><span>" + esc(m.hoops + (m.hoops === 1 ? " aro" : " aros")) + "</span></div>" +
-            ((ex.adaptations || []).length ? '<p class="ac-muted">Adaptaciones: ' + esc(ex.adaptations.map(function (a) { return a.label; }).join(" · ")) + "</p>" : "") +
+            esc(COURT_LABEL[m.court]) + "</span>" +
+            '<span class="exl-vis exl-vis--' + lvl + '">' + esc(VISUAL_LEVELS[lvl].short) + "</span></div>" +
             '<div class="exl-actions">' +
             '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-x="add" data-key="' + esc(it.key) + '">Añadir al entrenamiento</button>' +
-            '<button type="button" class="tb-btn tb-btn--small" data-x="open" data-key="' + esc(it.key) + '">Ver ficha completa</button>' +
-            '<button type="button" class="tb-btn tb-btn--small exl-fav' + (fav ? " is-on" : "") + '" data-x="fav" data-key="' + esc(it.key) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ Favorito" : "☆ Favorito") + "</button>" +
+            '<button type="button" class="tb-btn tb-btn--small exl-fav' + (fav ? " is-on" : "") + '" data-x="fav" data-key="' + esc(it.key) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ Guardado" : "☆ Guardar") + "</button>" +
+            (nVar ? '<button type="button" class="tb-btn tb-btn--small" data-x="variants" data-key="' + esc(it.key) + '">Variantes (' + nVar + ")</button>" : "") +
             "</div></div></article>";
     }
 
@@ -359,80 +647,102 @@
         return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     }
 
+    function newOpId() {
+        return "op_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function trainingLabel(t) {
+        return (t.nombre || "Sin nombre") + " · " + (t.categoria || "Sin categoría") + " · " + (t.fecha || "sin fecha");
+    }
+
+    /*
+     * opts = { variantKey, trainingId }
+     * El modal solo pide lo del ejercicio (entrenamiento, bloque, duración, variante, observaciones).
+     * Las condiciones (jugadores, espacio, aros, materiales) son del entrenamiento: se leen de él,
+     * y solo se cambian si el entrenador abre «Editar condiciones del entrenamiento».
+     */
     function openAddModal(it, host, opts) {
         opts = opts || {};
+        var Modal = root && root.BasketModal;
+        if (!Modal) return null;
         var ex = it.ex;
         var trainings = (host.getTrainings() || []).slice().sort(function (a, b) {
             return String(b.fecha || "").localeCompare(String(a.fecha || "")) || (Number(b.id) || 0) - (Number(a.id) || 0);
         });
         var teams = host.teams();
-        var overlay = document.createElement("div");
-        overlay.className = "tb-modal exl-modal";
-        overlay.setAttribute("role", "dialog");
-        overlay.setAttribute("aria-modal", "true");
-        overlay.setAttribute("aria-label", "Añadir al entrenamiento");
-        var variantOptions = '<option value="">Original</option>' +
-            (ex.adaptations || []).map(function (a) { return '<option value="ad:' + esc(a.id) + '">' + esc(a.label) + "</option>"; }).join("") +
-            asList(ex.variants).map(function (v, i) { return '<option value="v:' + i + '">Variante: ' + esc(plain(v)) + "</option>"; }).join("");
-        overlay.innerHTML =
-            '<div class="tb-modal-card exl-modal-card">' +
-            '<h3 class="tb-modal-title">Añadir al entrenamiento</h3>' +
-            '<p class="tb-modal-text"><strong>' + esc(ex.name) + "</strong>. Se agrega como un bloque que podés editar en el planificador; el ejercicio de la biblioteca no cambia." +
-            (ex.board ? " La pizarra se guarda como copia en Jugadas guardadas para que puedas modificarla." : "") + "</p>" +
-            '<form class="exl-form">' +
-            '<div class="tb-field"><span>Entrenamiento</span><select name="training">' +
-            '<option value="__new">+ Crear un entrenamiento nuevo</option>' +
-            trainings.map(function (t) {
-                return '<option value="' + esc(t.id) + '">' + esc((t.nombre || "Sin nombre") + " · " + (t.categoria || "Sin categoría") + " · " + (t.fecha || "sin fecha")) + "</option>";
-            }).join("") + "</select></div>" +
-            '<div class="exl-new">' +
-            '<div class="tb-field"><span>Nombre del entrenamiento</span><input name="nombre" placeholder="Ej: Martes, defensa zonal"></div>' +
+        var variants = variantList(ex);
+        var mats = ["Balones", "Conos"].concat((ex.meta.materials || []).concat(ex.meta.optionalMaterials || []).filter(function (m) { return ["Balones", "Conos"].indexOf(m) < 0; }));
+        var defMinutes = ex.meta.minutes ? ex.meta.minutes[1] : 10;
+        var opId = newOpId();
+        var busy = false;
+
+        var variantOptions = '<option value="">Original</option>' + ["Adaptación", "Variante", "Progresión", "Regresión"].map(function (g) {
+            var list = variants.filter(function (v) { return v.group === g; });
+            if (!list.length) return "";
+            return '<optgroup label="' + esc(g === "Adaptación" ? "Adaptaciones" : g === "Variante" ? "Variantes" : g === "Progresión" ? "Progresiones" : "Regresiones") + '">' +
+                list.map(function (v) { return '<option value="' + esc(v.key) + '">' + esc(v.label) + "</option>"; }).join("") + "</optgroup>";
+        }).join("");
+
+        var body =
+            '<form class="exl-form" novalidate>' +
+            '<div class="tb-field"><span>Entrenamiento de destino</span><select name="training">' +
+            trainings.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(trainingLabel(t)) + "</option>"; }).join("") +
+            '<option value="__new">+ Crear un entrenamiento nuevo</option></select></div>' +
+            '<div class="exl-new" hidden>' +
+            '<div class="tb-field"><span>Nombre del entrenamiento</span><input name="nombre" placeholder="Ej: Martes, manejo de balón"></div>' +
             '<div class="tb-field-row"><div class="tb-field"><span>Equipo o categoría</span><select name="categoria">' + teams.map(function (c) { return '<option value="' + esc(c) + '">' + esc(c) + "</option>"; }).join("") + "</select></div>" +
             '<div class="tb-field"><span>Fecha</span><input type="date" name="fecha" value="' + today() + '"></div></div>' +
             "</div>" +
-            '<fieldset class="exl-cond"><legend>Condiciones del entrenamiento</legend>' +
+            '<div class="exl-cond-box">' +
+            '<div class="exl-cond-summary"></div>' +
+            '<fieldset class="exl-cond" hidden><legend>Condiciones del entrenamiento</legend>' +
+            '<p class="exl-cond-note"></p>' +
             '<div class="tb-field-row"><div class="tb-field"><span>Jugadores</span><input type="number" min="1" max="40" name="players" placeholder="Ej: 10"></div>' +
             '<div class="tb-field"><span>Espacio</span><select name="court"><option value="">Sin indicar</option><option value="half">Media cancha</option><option value="full">Cancha completa</option></select></div>' +
-            '<div class="tb-field"><span>Aros</span><input type="number" min="1" max="12" name="hoops" placeholder="Ej: 2"></div></div>' +
-            '<div class="exl-mats">' + ["Balones", "Conos"].concat((ex.meta.materials || []).concat(ex.meta.optionalMaterials || []).filter(function (m) { return ["Balones", "Conos"].indexOf(m) < 0; })).map(function (m) {
+            '<div class="tb-field"><span>Aros</span><input type="number" min="0" max="12" name="hoops" placeholder="Ej: 2"></div></div>' +
+            '<div class="exl-mats">' + mats.map(function (m) {
                 return '<label class="exl-check"><input type="checkbox" name="materials" value="' + esc(m) + '"> ' + esc(m) + "</label>";
             }).join("") + "</div>" +
-            '<p class="ac-muted">Se guardan en el entrenamiento para revisar los próximos ejercicios.</p>' +
-            "</fieldset>" +
+            "</fieldset></div>" +
+            '<div class="exl-check-result" aria-live="polite"></div>' +
             '<div class="tb-field-row"><div class="tb-field"><span>Bloque de la sesión</span><select name="blockType">' + BLOCK_TYPES.map(function (b) {
                 return '<option value="' + b[0] + '"' + ((ex.meta.blockType || "ejercicio") === b[0] ? " selected" : "") + ">" + esc(b[1]) + "</option>";
             }).join("") + "</select></div>" +
-            '<div class="tb-field"><span>Duración (min)</span><input type="number" min="1" max="120" name="minutes" value="' + (ex.meta.minutes ? ex.meta.minutes[1] : 10) + '"></div></div>' +
-            '<div class="tb-field"><span>Variante del ejercicio</span><select name="variant">' + variantOptions + "</select></div>" +
-            '<div class="tb-field"><span>Observaciones personales</span><textarea name="notes" rows="2" placeholder="Opcional"></textarea></div>' +
-            '<div class="exl-check-result" aria-live="polite"></div>' +
-            '<div class="tb-modal-actions"><button type="button" class="tb-btn" data-close>Cancelar</button>' +
-            '<button type="submit" class="tb-btn tb-btn--accent" data-submit>Añadir</button></div>' +
-            "</form></div>";
-        document.body.appendChild(overlay);
+            '<div class="tb-field"><span>Duración (min)</span><input type="number" min="1" max="120" name="minutes" value="' + defMinutes + '" inputmode="numeric"></div></div>' +
+            '<p class="exl-total ac-muted" aria-live="polite"></p>' +
+            '<div class="tb-field"><span>Variante</span><select name="variant">' + variantOptions + "</select></div>" +
+            '<p class="exl-variant-text ac-muted"></p>' +
+            '<div class="tb-field"><span>Observaciones (opcional)</span><textarea name="notes" rows="2" placeholder="Ej: hacerlo con la mano débil"></textarea></div>' +
+            '<div class="exl-error" role="alert" hidden></div>' +
+            "</form>";
+        var footer =
+            '<button type="button" class="tb-btn" data-modal-close>Cancelar</button>' +
+            '<button type="button" class="tb-btn tb-btn--accent" data-submit>Añadir</button>';
+
+        var modal = Modal.open({
+            title: "Añadir al entrenamiento",
+            subtitle: "<strong>" + esc(ex.name) + "</strong> · " + esc(it.article.title),
+            body: body,
+            footer: footer,
+            className: "exl-modal",
+            initialFocus: 'select[name="training"]'
+        });
+        var overlay = modal.el;
         var form = overlay.querySelector("form");
         var result = overlay.querySelector(".exl-check-result");
-        var confirmed = false;
-
-        function close() {
-            document.removeEventListener("keydown", onKey);
-            overlay.remove();
-        }
-        function onKey(e) { if (e.key === "Escape") close(); }
-        document.addEventListener("keydown", onKey);
-        overlay.addEventListener("click", function (e) {
-            if (e.target === overlay || e.target.closest("[data-close]")) close();
-        });
+        var errBox = overlay.querySelector(".exl-error");
+        var condBox = overlay.querySelector(".exl-cond");
+        var submitBtn = overlay.querySelector("[data-submit]");
+        var editingConditions = false;
 
         function selectedTraining() {
             var v = form.elements.training.value;
             if (v === "__new") return null;
             return trainings.filter(function (t) { return String(t.id) === v; })[0] || null;
         }
+        function isNew() { return form.elements.training.value === "__new"; }
 
-        function fillConditions() {
-            var t = selectedTraining();
-            overlay.querySelector(".exl-new").hidden = !!t;
+        function writeConditionInputs(t) {
             var c = (t && t.condiciones) || {};
             form.elements.players.value = c.jugadores != null ? c.jugadores : "";
             form.elements.court.value = c.espacio || "";
@@ -442,7 +752,32 @@
             });
         }
 
+        function renderConditions() {
+            var t = selectedTraining();
+            overlay.querySelector(".exl-new").hidden = !isNew();
+            var sum = overlay.querySelector(".exl-cond-summary");
+            var note = overlay.querySelector(".exl-cond-note");
+            if (isNew()) {
+                sum.innerHTML = '<p class="ac-muted">Podés cargar las condiciones del entrenamiento nuevo (opcional). Sirven para revisar este y los próximos ejercicios.</p>' +
+                    (editingConditions ? "" : '<button type="button" class="tb-btn tb-btn--small" data-edit-cond>Cargar condiciones</button>');
+                note.textContent = "Se guardan en el entrenamiento nuevo, no en el ejercicio.";
+            } else if (t && hasConditions(t)) {
+                sum.innerHTML = '<p class="exl-cond-line"><span>Condiciones de «' + esc(t.nombre || "este entrenamiento") + "»:</span> <strong>" + esc(describeConditions(t)) + "</strong></p>" +
+                    (editingConditions ? "" : '<button type="button" class="tb-btn tb-btn--small" data-edit-cond>Editar condiciones del entrenamiento</button>');
+                note.textContent = "Estás cambiando las condiciones del entrenamiento «" + (t.nombre || "sin nombre") + "», no solo de este ejercicio.";
+            } else {
+                sum.innerHTML = '<p class="ac-muted">Este entrenamiento no tiene condiciones cargadas (jugadores, espacio, aros, materiales), así que no se puede comprobar la compatibilidad.</p>' +
+                    (editingConditions ? "" : '<button type="button" class="tb-btn tb-btn--small" data-edit-cond>Completar condiciones del entrenamiento</button>');
+                note.textContent = "Se guardan en el entrenamiento «" + ((t && t.nombre) || "sin nombre") + "», no solo en este ejercicio.";
+            }
+            condBox.hidden = !editingConditions;
+        }
+
         function conditions() {
+            if (!editingConditions) {
+                var t = selectedTraining();
+                return t ? conditionsOf(t) : { players: "", court: "", hoops: "", materials: [] };
+            }
             return {
                 players: form.elements.players.value,
                 court: form.elements.court.value,
@@ -451,114 +786,230 @@
             };
         }
 
-        function adaptationId() {
-            var v = form.elements.variant.value;
-            return v.indexOf("ad:") === 0 ? v.slice(3) : null;
-        }
+        function variant() { return variantByKey(ex, form.elements.variant.value); }
 
         function evaluate() {
-            var r = checkCompatibility(ex, conditions(), adaptationId());
+            var v = variant();
+            var r = checkCompatibility(ex, conditions(), v ? v.adaptationId : null);
             var html = "";
             if (r.issues.length) {
-                html += '<div class="exl-warn' + (r.ok ? " exl-warn--soft" : "") + '"><strong>' + (r.ok ? "Revisá antes de añadir" : "No es compatible con este entrenamiento") + "</strong><ul>" +
+                html += '<div class="exl-warn' + (r.ok ? " exl-warn--soft" : "") + '"><strong>' + (r.ok ? "Para tener en cuenta" : "Puede no encajar en este entrenamiento") + "</strong><ul>" +
                     r.issues.map(function (i) { return "<li>" + esc(i.text) + "</li>"; }).join("") + "</ul>" +
-                    (r.alternatives.length ? "<p>Variante compatible:</p>" + r.alternatives.map(function (a) {
-                        return '<button type="button" class="tb-btn tb-btn--small" data-use="' + esc(a.id) + '">Usar «' + esc(a.label) + "»</button>";
-                    }).join(" ") : (!r.ok ? "<p>No hay una variante preparada que lo resuelva. Podés añadirlo igual y adaptarlo vos.</p>" : "")) +
+                    (r.alternatives.length ? "<p>Hay una adaptación que lo resuelve:</p>" + r.alternatives.map(function (a) {
+                        return '<button type="button" class="tb-btn tb-btn--small" data-use="ad:' + esc(a.id) + '">Usar «' + esc(a.label) + "»</button>";
+                    }).join(" ") : (!r.ok ? "<p>Podés añadirlo igual y adaptarlo vos: queda anotado en el bloque.</p>" : "")) +
                     "</div>";
             } else if (!r.unknown.length) {
-                html += '<div class="exl-okmsg">Compatible con las condiciones indicadas.</div>';
+                html += '<div class="exl-okmsg">Compatible con las condiciones del entrenamiento.</div>';
             }
-            if (r.unknown.length) html += '<p class="ac-muted">Sin datos de ' + esc(r.unknown.join(", ")) + ": no se pudo revisar.</p>";
+            if (r.unknown.length && (editingConditions || hasConditions(selectedTraining()))) {
+                html += '<p class="ac-muted">Sin datos de ' + esc(r.unknown.join(", ")) + ": esa parte no se pudo comprobar.</p>";
+            }
             result.innerHTML = html;
-            overlay.querySelector("[data-submit]").textContent = r.ok ? "Añadir" : "Añadir igual";
+            var vt = overlay.querySelector(".exl-variant-text");
+            vt.textContent = v ? (v.text && v.text !== v.label ? v.text : "") : "";
+            vt.hidden = !vt.textContent;
+            // Duración total de la sesión con este ejercicio.
+            var t = selectedTraining();
+            var before = t ? totalMinutes(t.bloques) : 0;
+            var add = Math.max(0, Math.round(Number(form.elements.minutes.value) || 0));
+            overlay.querySelector(".exl-total").textContent = t
+                ? "Duración total de la sesión: " + before + " → " + (before + add) + " min."
+                : "El entrenamiento nuevo empieza con " + add + " min.";
             return r;
         }
 
-        // Cualquier cambio en el formulario pide confirmar de nuevo si sigue habiendo incompatibilidades.
+        function showError(msg) {
+            errBox.hidden = !msg;
+            errBox.innerHTML = msg ? "<p>" + esc(msg) + "</p>" : "";
+        }
+
         form.addEventListener("change", function (e) {
-            if (e.target.name === "training") fillConditions();
-            confirmed = false;
+            if (e.target.name === "training") {
+                editingConditions = false;
+                writeConditionInputs(selectedTraining());
+                renderConditions();
+            }
+            showError("");
             evaluate();
         });
         form.addEventListener("input", function (e) {
-            if (e.target.name === "players" || e.target.name === "hoops") {
-                confirmed = false;
+            if (["players", "hoops", "minutes"].indexOf(e.target.name) >= 0) evaluate();
+        });
+        form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+        overlay.addEventListener("click", function (e) {
+            var ec = e.target.closest("[data-edit-cond]");
+            if (ec) {
+                editingConditions = true;
+                writeConditionInputs(selectedTraining());
+                renderConditions();
+                evaluate();
+                var first = condBox.querySelector("input,select");
+                if (first) first.focus();
+                return;
+            }
+            var u = e.target.closest("[data-use]");
+            if (u) {
+                form.elements.variant.value = u.getAttribute("data-use");
                 evaluate();
             }
         });
-        overlay.addEventListener("click", function (e) {
-            var u = e.target.closest("[data-use]");
-            if (!u) return;
-            form.elements.variant.value = "ad:" + u.getAttribute("data-use");
-            confirmed = false;
-            var ad = (ex.adaptations || []).filter(function (a) { return a.id === u.getAttribute("data-use"); })[0];
-            evaluate();
-            if (ad) result.insertAdjacentHTML("afterbegin", '<p class="exl-okmsg">Elegiste la adaptación: ' + esc(ad.text) + "</p>");
-        });
-        form.addEventListener("submit", function (e) {
-            e.preventDefault();
-            var r = evaluate();
-            if (!r.ok && !confirmed) {
-                // No se modifica la planificación sin que el entrenador lo confirme.
-                confirmed = true;
-                result.insertAdjacentHTML("beforeend", '<p class="exl-warn-note">Tocá «Añadir igual» otra vez para confirmar que querés agregarlo con estas incompatibilidades.</p>');
+        submitBtn.addEventListener("click", submit);
+
+        function setBusy(on) {
+            busy = on;
+            modal.setBusy(on);
+            submitBtn.disabled = on;
+            submitBtn.textContent = on ? "Añadiendo…" : "Añadir";
+            Array.prototype.forEach.call(form.elements, function (el) { el.disabled = on; });
+        }
+
+        function submit() {
+            if (busy) return; // doble clic: la operación en curso ya está guardando
+            var minutes = Math.round(Number(form.elements.minutes.value));
+            if (!minutes || minutes < 1 || minutes > 240) {
+                showError("Indicá una duración entre 1 y 240 minutos.");
+                form.elements.minutes.focus();
                 return;
             }
-            var v = form.elements.variant.value;
-            var variantText = v.indexOf("v:") === 0 ? plain(asList(ex.variants)[Number(v.slice(2))]) : "";
+            showError("");
+            var r = evaluate();
+            var v = variant();
             var block = buildBlock(it, {
-                adaptationId: adaptationId(),
-                variantText: variantText,
-                minutes: form.elements.minutes.value,
+                variantKey: v ? v.key : null,
+                minutes: minutes,
                 notes: form.elements.notes.value.trim(),
                 blockType: form.elements.blockType.value
             });
             var c = conditions();
             var payload = {
+                opId: opId,
                 block: block,
-                boardId: ex.board || null,
-                article: it.article,
-                conditions: {
-                    jugadores: c.players === "" ? null : Number(c.players),
-                    espacio: c.court || null,
-                    aros: c.hoops === "" ? null : Number(c.hoops),
-                    materiales: c.materials
-                },
-                incompatibilities: r.issues.map(function (i) { return i.text; })
+                exerciseKey: it.key,
+                incompatibilities: r.issues.filter(function (i) { return !i.soft; }).map(function (i) { return i.text; })
+            };
+            var condPayload = {
+                jugadores: c.players === "" ? null : Number(c.players),
+                espacio: c.court || null,
+                aros: c.hoops === "" ? null : Number(c.hoops),
+                materiales: c.materials
             };
             var t = selectedTraining();
-            if (t) payload.trainingId = t.id;
-            else payload.newTraining = { nombre: form.elements.nombre.value.trim() || ex.name, fecha: form.elements.fecha.value || "", categoria: form.elements.categoria.value };
-            var res = host.addBlock(payload) || {};
-            if (!res.ok) {
-                result.insertAdjacentHTML("beforeend", '<p class="exl-warn">' + esc(res.error || "No se pudo añadir.") + "</p>");
-                return;
+            if (t) {
+                payload.trainingId = t.id;
+                if (editingConditions) { payload.updateConditions = true; payload.conditions = condPayload; }
+            } else {
+                payload.newTraining = { nombre: form.elements.nombre.value.trim() || ex.name, fecha: form.elements.fecha.value || "", categoria: form.elements.categoria.value };
+                if (editingConditions) payload.conditions = condPayload;
             }
-            form.innerHTML = '<p class="exl-okmsg">Listo: «' + esc(block.titulo) + "» quedó en el entrenamiento.</p>" +
-                '<div class="tb-modal-actions"><button type="button" class="tb-btn" data-close>Seguir acá</button>' +
-                '<button type="button" class="tb-btn tb-btn--accent" data-go="' + esc(res.trainingId) + '">Abrir el entrenamiento</button></div>';
-            overlay.querySelector("[data-go]").addEventListener("click", function () {
-                close();
-                host.openTraining(res.trainingId);
-            });
-        });
+            setBusy(true);
+            Promise.resolve()
+                .then(function () { return host.addBlock(payload); })
+                .then(function (res) {
+                    res = res || {};
+                    setBusy(false);
+                    if (!res.ok) {
+                        // La configuración elegida se conserva para reintentar.
+                        showError((res.error || "No se pudo añadir el ejercicio.") + " Tu selección sigue acá: podés reintentar.");
+                        return;
+                    }
+                    showDone(res, payload, block);
+                }, function (err) {
+                    setBusy(false);
+                    showError("No se pudo añadir el ejercicio (" + ((err && err.message) || "error inesperado") + "). Tu selección sigue acá: podés reintentar.");
+                });
+        }
 
-        if (trainings.length) form.elements.training.value = String(trainings[0].id);
-        fillConditions();
+        function syncNote(sync, error) {
+            if (sync === "remote") return '<p class="exl-sync exl-sync--ok">Guardado en tu cuenta: lo vas a ver en tus otros dispositivos.</p>';
+            if (sync === "local") return '<p class="exl-sync">Guardado en este dispositivo (sin sesión iniciada, no se sincroniza con una cuenta).</p>';
+            if (sync === "offline") return '<p class="exl-sync exl-sync--warn">Guardado en este dispositivo. Estás sin conexión: se sincroniza con tu cuenta cuando vuelva la conexión.</p>';
+            return '<div class="exl-sync exl-sync--warn" role="alert"><p>Quedó guardado en este dispositivo, pero <strong>no se pudo sincronizar con tu cuenta</strong>' + (error ? " (" + esc(error) + ")" : "") + ". Hasta que se sincronice no lo vas a ver en otros dispositivos.</p>" +
+                '<button type="button" class="tb-btn tb-btn--small" data-retry-sync>Reintentar sincronización</button></div>';
+        }
+
+        function showDone(res, payload, block) {
+            var t = (host.getTrainings() || []).filter(function (x) { return String(x.id) === String(res.trainingId); })[0];
+            var title = res.sync === "error" ? "Añadido, falta sincronizar" : res.duplicate ? "Ya estaba añadido" : "Ejercicio añadido";
+            overlay.querySelector(".tb-modal-title").textContent = title;
+            // Mismo tamaño que el formulario: los botones no saltan de lugar debajo del cursor.
+            modal.card.style.minHeight = modal.card.getBoundingClientRect().height + "px";
+            modal.body.innerHTML =
+                '<div class="exl-done">' +
+                '<p class="exl-okmsg">«' + esc(block.titulo) + "» quedó en <strong>" + esc(t ? t.nombre || "el entrenamiento" : "el entrenamiento") + "</strong>" +
+                (block.academy_ref.variant_label ? " · " + esc(block.academy_ref.variant_label) : "") + " · " + esc(block.duracion_minutos) + " min.</p>" +
+                (t ? '<p class="ac-muted">Duración total de la sesión: ' + totalMinutes(t.bloques) + " min · " + (t.bloques || []).length + " bloques.</p>" : "") +
+                '<div class="exl-sync-slot">' + syncNote(res.sync, res.error) + "</div>" +
+                "</div>";
+            modal.footer.innerHTML =
+                '<button type="button" class="tb-btn" data-again>Añadir otra vez</button>' +
+                '<button type="button" class="tb-btn" data-modal-close>Seguir acá</button>' +
+                '<button type="button" class="tb-btn tb-btn--accent" data-go>Abrir el entrenamiento</button>';
+            modal.footer.querySelector("[data-go]").addEventListener("click", function () {
+                modal.close("done");
+                host.openTraining(res.trainingId, res.blockId);
+            });
+            modal.footer.querySelector("[data-again]").addEventListener("click", function () {
+                // Repetir a propósito: es una operación nueva (otro bloque).
+                modal.close("again");
+                openAddModal(it, host, { variantKey: payload.block.academy_ref.variant_key, trainingId: res.trainingId });
+            });
+            modal.body.addEventListener("click", function (e) {
+                var rb = e.target.closest("[data-retry-sync]");
+                if (!rb || !host.retrySync) return;
+                rb.disabled = true;
+                rb.textContent = "Sincronizando…";
+                Promise.resolve(host.retrySync()).then(function (r) {
+                    modal.body.querySelector(".exl-sync-slot").innerHTML = syncNote((r && r.sync) || "error", r && r.error);
+                }, function (err) {
+                    modal.body.querySelector(".exl-sync-slot").innerHTML = syncNote("error", err && err.message);
+                });
+            });
+            // El segundo clic de un doble clic no debe caer en el botón nuevo que quedó en el mismo lugar.
+            var fresh = modal.footer.querySelectorAll("button");
+            Array.prototype.forEach.call(fresh, function (bt) { bt.disabled = true; });
+            setTimeout(function () {
+                Array.prototype.forEach.call(fresh, function (bt) { bt.disabled = false; });
+                var go = modal.footer.querySelector("[data-go]");
+                if (go && modal.isOpen()) go.focus();
+            }, 450);
+        }
+
+        if (opts.trainingId != null && trainings.some(function (t) { return String(t.id) === String(opts.trainingId); })) form.elements.training.value = String(opts.trainingId);
+        else if (trainings.length) form.elements.training.value = String(trainings[0].id);
+        else form.elements.training.value = "__new";
+        if (opts.variantKey && variantByKey(ex, opts.variantKey)) form.elements.variant.value = opts.variantKey;
+        writeConditionInputs(selectedTraining());
+        renderConditions();
         evaluate();
-        (form.elements.training).focus();
-        return overlay;
+        return modal;
     }
 
     return {
         COURT_LABEL: COURT_LABEL,
+        BLOCK_TYPES: BLOCK_TYPES,
+        VISUAL_LEVELS: VISUAL_LEVELS,
+        exerciseKey: exerciseKey,
+        parseKey: parseKey,
+        routeFor: routeFor,
+        keyFromRoute: keyFromRoute,
         collect: collect,
+        find: find,
+        variantList: variantList,
+        variantByKey: variantByKey,
+        visualLevel: visualLevel,
+        provenance: provenance,
+        inventory: inventory,
         requirements: requirements,
         filterList: filterList,
         facetValues: facetValues,
         checkCompatibility: checkCompatibility,
+        conditionsOf: conditionsOf,
+        hasConditions: hasConditions,
+        describeConditions: describeConditions,
+        totalMinutes: totalMinutes,
         buildBlock: buildBlock,
+        applyAddBlock: applyAddBlock,
         renderLibrary: renderLibrary,
         openAddModal: openAddModal,
         plain: plain

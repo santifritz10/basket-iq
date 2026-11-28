@@ -156,7 +156,8 @@ test("el bloque del planificador es una copia con referencia al original", () =>
   assert.match(b.descripcion, /ADAPTACIÓN ELEGIDA/);
   assert.match(b.descripcion, /Ojo con el 4/);
   assert.ok(!/\[S\d\]/.test(b.descripcion));
-  assert.deepEqual(b.academy_ref, { article_id: "zona-2-3", exercise_id: "ej-rebote", adaptation_id: "media-cancha", variant: null, section_id: "zone23_defense" });
+  const { article_id, exercise_id, adaptation_id, variant, section_id, exercise_key } = b.academy_ref;
+  assert.deepEqual({ article_id, exercise_id, adaptation_id, variant, section_id, exercise_key }, { article_id: "zona-2-3", exercise_id: "ej-rebote", adaptation_id: "media-cancha", variant: null, section_id: "zone23_defense", exercise_key: "zona-2-3:ej-rebote" });
   b.descripcion = "editado";
   assert.equal(JSON.stringify(it.ex), before, "el ejercicio original no cambia");
 });
