@@ -45,6 +45,45 @@
                     { name: "Contener lo que sigue", note: "Si el 2 no tira y arranca, el defensor ya está en posición para contenerlo. El objetivo no es solo tapar el tiro: es no regalar la penetración.", zones: [], strokes: [["dribble", "o2", [4.4, 2.6], 0.2], ["move", "x2", [4.8, 3.4]]] }
                 ]
             }
+        },
+        {
+            id: "closeout-cono",
+            title: "Closeout a un cono",
+            kind: "method",
+            intro: "Dos filas en la pintura; cada una cierra sobre su cono (uno en el ala, otro en la esquina). Sin balón: el cono hace de atacante. La pizarra sigue a uno por fila.",
+            spec: {
+                view: VIEW,
+                cones: [[6.4, 2.6], [1.3, 13.6]],
+                players: { a1: O("1", 2.8, 6.0), a2: O("2", 3.6, 6.0), a3: O("3", 4.4, 6.0), b1: O("4", 2.8, 9.0), b2: O("5", 3.6, 9.0), b3: O("6", 4.4, 9.0) },
+                phases: [
+                    { name: "Organización", note: "Dos filas en la pintura. Un cono en el ala y otro en la esquina, a 5 o 6 metros de cada fila." },
+                    { name: "Señal y carrera", note: "A la palmada del entrenador, el primero sale corriendo hacia su cono.", strokes: [["move", "a1", [5.1, 3.9]]] },
+                    { name: "Frenar con pasos cortos", note: "Los últimos metros son pasos cortos y rápidos, con las manos arriba. Llega a un brazo del cono, sin tocarlo.", strokes: [["move", "a1", [5.8, 3.2]]], zones: [{ x: 5.5, y: 2.2, w: 1.5, h: 1.5, color: "#f97316" }] },
+                    { name: "Desplazamiento lateral", note: "Dos desplazamientos laterales sin cruzar los pies: primero hacia un lado…", zones: [], strokes: [["move", "a1", [6.6, 3.9]]] },
+                    { name: "…y hacia el otro", note: "…y vuelve, siempre mirando al cono.", strokes: [["move", "a1", [5.8, 3.2]]] },
+                    { name: "Vuelta a la fila", note: "Vuelve trotando al final de su fila. La fila avanza un lugar.", strokes: [["move", "a1", [4.4, 6.0], 0.9], ["move", "a2", [2.8, 6.0]], ["move", "a3", [3.6, 6.0]]] },
+                    { name: "La otra fila, a la esquina", note: "El closeout a la esquina es más largo: más carrera y la misma frenada.", strokes: [["move", "b1", [2.2, 12.6]]] },
+                    { name: "Frenada en la esquina", note: "Pasos cortos al final y manos arriba, a un brazo del cono.", strokes: [["move", "b1", [1.8, 13.0]]] }
+                ]
+            }
+        },
+        {
+            id: "closeout-1c1",
+            title: "Closeout y uno contra uno",
+            kind: "method",
+            intro: "Grupos de tres: el defensor empieza debajo del aro con el balón, el atacante en el ala y el que espera afuera. La pizarra muestra una de las dos lecturas: el closeout largo y desequilibrado, que el atacante castiga con la penetración. Si el closeout es corto o tardío, la respuesta es tirar.",
+            spec: {
+                view: VIEW,
+                players: { o1: O("1", 6.0, 2.4), x1: D("1", 2.3, 7.5), e1: O("2", 8.6, 1.0) },
+                phases: [
+                    { name: "Organización", note: "Defensor debajo del aro con el balón. Atacante en el ala. Antes de cada intento, el entrenador le dice en secreto al atacante si es «tirador» o «penetrador».", ball: "x1" },
+                    { name: "Pase y closeout", note: "El defensor pasa al atacante y sale corriendo mientras el balón viaja.", strokes: [["pass", "x1", "o1"], ["rotation", "x1", [4.6, 3.7]]] },
+                    { name: "Closeout largo", note: "Acá el defensor llega con demasiada velocidad y saltando hacia el balón: queda desequilibrado.", strokes: [["move", "x1", [5.2, 3.1]]] },
+                    { name: "Ataque al closeout", note: "El atacante no tira: lo supera por el lado de la línea de fondo, con un máximo de dos dribblings.", strokes: [["dribble", "o1", [2.6, 4.4], -0.9], ["move", "x1", [3.8, 4.6]]] },
+                    { name: "Finalización", note: "Termina en el aro antes de que el defensor se recupere.", strokes: [["shot", "o1", HOOP]] },
+                    { name: "Rotación", note: "Rotan en cada intento: el atacante pasa a defender (toma el balón debajo del aro), el defensor sale afuera y entra el que esperaba.", strokes: [["move", "o1", [2.3, 7.5]], ["move", "x1", [8.6, 1.0], 0.8], ["move", "e1", [6.0, 2.4]]] }
+                ]
+            }
         }
     ];
 
@@ -175,6 +214,7 @@
             meta: { fundamento: "Closeout", fundamentos: ["closeout", "posicion-defensiva", "desplazamiento"], objetivo: "Correr, frenar y llegar a un brazo", categories: ["Mini", "U13", "U15", "U17"], level: "Inicial", minPlayers: 1, maxPlayers: 16, minutes: [5, 8], court: "half", hoops: 0, materials: ["Conos"], optionalMaterials: [], blockType: "fundamentos" },
             adaptations: [],
             kind: "method",
+            board: "closeout-cono",
             refs: ["S1"],
             objective: "Automatizar la carrera inicial, la frenada con pasos cortos y la llegada equilibrada con las manos arriba.",
             secondary: ["Cuerpo bajo al llegar", "Desplazamiento lateral posterior"],
@@ -205,6 +245,7 @@
             meta: { fundamento: "Closeout", fundamentos: ["closeout", "contencion", "catch-shoot", "crossover"], objetivo: "Largo o corto según el atacante", categories: ["U13", "U15", "U17", "Mayores"], level: "Intermedio", minPlayers: 3, maxPlayers: 12, minutes: [8, 12], court: "half", hoops: 1, materials: ["Balones"], optionalMaterials: [], blockType: "fundamentos" },
             adaptations: [{ id: "dos", label: "Con 2 jugadores", text: "El atacante se pasa el balón contra el tablero y el defensor sale desde abajo del aro.", req: { minPlayers: 2 } }],
             kind: "method",
+            board: "closeout-1c1",
             refs: ["S1"],
             objective: "Elegir el closeout según lo que hace el atacante y contenerlo después.",
             secondary: ["Atacante: tiro desde la recepción o ataque al closeout", "Defensa: no saltar a la finta"],
@@ -296,7 +337,7 @@
         crumbs: "Basket Lab · Fundamentos · Defensa individual · Closeouts",
         sectionLabel: "Fundamentos · Defensa individual",
         playCategory: "Fundamentos",
-        meta: ["Defensa individual", "Nivel inicial", "1 pizarra", "Sin video por ahora", "3 ejercicios"],
+        meta: ["Defensa individual", "Nivel inicial", "3 pizarras", "Sin video por ahora", "3 ejercicios"],
         updated: "2026-11-28",
         tabOrder: ["aprender", "visualizar", "entrenar", "evaluar", "fuentes"],
         modes: true,
@@ -311,7 +352,7 @@
             level: "Inicial; la elección largo/corto es intermedia.",
             prereqs: ["Posición defensiva", "Desplazamiento defensivo", "Defensa de ayuda"],
             applications: ["Después de ayudar contra una penetración", "Ante un pase cruzado al lado débil", "En transición defensiva"],
-            media: "Sin video verificado por ahora. 1 esquema propio basado en el glosario WABC y 1 pizarra.",
+            media: "Sin video verificado por ahora. 1 esquema propio basado en el glosario WABC, 1 pizarra de lectura y 2 pizarras de ejercicios.",
             figure: "closeout-phases",
             modeIntro: {
                 player: "**Modo jugador:** cómo llegar a tiempo y en equilibrio, y cómo practicarlo.",

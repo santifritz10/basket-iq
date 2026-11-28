@@ -340,8 +340,8 @@
                         ball: "o1",
                         strokes: [["pass", "o1", "o2"]].concat(stepsWithRotation(WINGR, "x3"))
                     },
-                    { name: "B pasa a C", strokes: [["pass", "o2", "o4"]].concat(stepsWithRotation(CORNERR, "x2")) },
-                    { name: "C devuelve a B", strokes: [["pass", "o4", "o2"]].concat(stepsWithRotation(WINGR, "x3")) },
+                    { name: "B pasa a C", note: "X2 sale a tomar el balón en la esquina y el resto de la zona se corre hacia ese lado mientras el pase viaja.", strokes: [["pass", "o2", "o4"]].concat(stepsWithRotation(CORNERR, "x2")) },
+                    { name: "C devuelve a B", note: "Con el pase de vuelta, la defensa regresa a las mismas posiciones que tenía con el balón en B.", strokes: [["pass", "o4", "o2"]].concat(stepsWithRotation(WINGR, "x3")) },
                     {
                         name: "B pasa a A",
                         note: "El entrenador elige el siguiente pase. F, en el poste alto, obliga a X1 y X5 a negar el centro en todo momento.",

@@ -881,9 +881,64 @@ function getEntrenamientos() {
     return Array.isArray(parsed) ? parsed : [];
 }
 
+/*
+ * Marca con updated_at los entrenamientos que cambiaron respecto de lo guardado.
+ * Sin esta marca, la sincronización entre dispositivos (mergeArrayDataById) no puede saber
+ * cuál versión es la nueva y una copia vieja de otro dispositivo pisaba los bloques nuevos.
+ */
+function stampChangedEntrenamientos(list) {
+    var before = getLocalDataByType(APP_DATA_TYPES.trainings);
+    var prev = {};
+    (Array.isArray(before) ? before : []).forEach(function (e) {
+        if (e && e.id != null) prev[String(e.id)] = e;
+    });
+    var now = new Date().toISOString();
+    function sig(e) {
+        var c = Object.assign({}, e);
+        delete c.updated_at;
+        return JSON.stringify(c);
+    }
+    (list || []).forEach(function (e) {
+        if (!e || e.id == null) return;
+        var old = prev[String(e.id)];
+        if (!old || sig(old) !== sig(e)) e.updated_at = now;
+    });
+}
+
 function saveEntrenamientos() {
-    setLocalDataByType(APP_DATA_TYPES.trainings, entrenamientos);
+    stampChangedEntrenamientos(entrenamientos);
+    var stored = setLocalDataByType(APP_DATA_TYPES.trainings, entrenamientos);
     markDataTypeDirty(APP_DATA_TYPES.trainings);
+    return stored;
+}
+
+/*
+ * Guarda un tipo de datos en la cuenta ahora mismo y espera el resultado (no en segundo plano).
+ * Devuelve { sync: "remote" | "local" (sin sesión) | "offline" | "error", error }.
+ * Si falla, el tipo queda pendiente y se vuelve a intentar con la próxima sincronización.
+ */
+async function persistDataTypeNow(dataType) {
+    var client = getSupabaseClient();
+    var user = getCurrentUser();
+    if (!client || !user || !user.id) return { sync: "local" };
+    dataSyncDirtyTypes[dataType] = true;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return { sync: "offline" };
+    if (dataSyncFlushTimer) {
+        clearTimeout(dataSyncFlushTimer);
+        dataSyncFlushTimer = null;
+    }
+    try {
+        await upsertRemoteDataType(dataType);
+        dataSyncDirtyTypes[dataType] = false;
+        return { sync: "remote" };
+    } catch (error) {
+        console.error("[DataSync] No se pudo guardar " + dataType + " en la cuenta", error);
+        var msg = (error && (error.message || error.code)) || "error de conexión";
+        if (error && (String(error.code) === "42501" || /row-level security|permission/i.test(String(error.message || "")))) {
+            msg = "la cuenta no tiene permiso para guardar (" + msg + ")";
+        }
+        return { sync: "error", error: msg };
+    }
 }
 
 function calcularDuracionTotal(bloques) {
@@ -903,6 +958,7 @@ function renderPlanificacionView(editingId) {
             contentDiv.innerHTML = buildEditorEntrenamiento(ent);
             attachPlanificacionEvents(editingId);
             injectNavBackButton();
+            focusPendingPlannerBlock(contentDiv);
             return;
         }
     }
@@ -910,6 +966,18 @@ function renderPlanificacionView(editingId) {
     contentDiv.innerHTML = buildListaEntrenamientos();
     attachPlanificacionListEvents();
     injectNavBackButton();
+}
+
+/** Al volver de una ficha o después de añadir, se muestra y resalta el bloque correspondiente. */
+function focusPendingPlannerBlock(contentDiv) {
+    if (typeof pendingPlannerFocusBlock === "undefined" || pendingPlannerFocusBlock == null) return;
+    var id = String(pendingPlannerFocusBlock);
+    pendingPlannerFocusBlock = null;
+    var card = Array.prototype.find.call(contentDiv.querySelectorAll(".bloque-card[data-bloque-id]"), function (c) { return c.getAttribute("data-bloque-id") === id; });
+    if (!card) return;
+    card.classList.add("is-flash");
+    setTimeout(function () { card.scrollIntoView({ block: "center" }); }, 30);
+    setTimeout(function () { card.classList.remove("is-flash"); }, 2400);
 }
 
 function getEntrenamientoFechaKey(entrenamiento) {
@@ -1015,13 +1083,14 @@ function buildEditorEntrenamiento(ent) {
                     <span class="bloque-tipo">${escapeHtml(tipoLabel)}</span>
                     <h4>${escapeHtml(b.titulo || "Sin título")}</h4>
                     ${b.academy_ref
-                        ? `<details class="bloque-ficha"><summary>Ver ficha del ejercicio</summary><p class="bloque-ficha-text">${escapeHtml(b.descripcion || "")}</p></details>`
+                        ? `<p class="bloque-academy-meta">${escapeHtml(b.academy_ref.variant_label || "Versión original")}${b.observaciones ? " · Observaciones: " + escapeHtml(b.observaciones) : ""}</p>
+                           <details class="bloque-ficha"><summary>Resumen guardado en el bloque</summary><p class="bloque-ficha-text">${escapeHtml(b.descripcion || "")}</p></details>`
                         : (b.descripcion ? `<p>${escapeHtml(b.descripcion)}</p>` : "")}
                     ${Array.isArray(b.incompatibilidades) && b.incompatibilidades.length
                         ? `<p class="bloque-aviso">⚠ Añadido con incompatibilidades: ${escapeHtml(b.incompatibilidades.join(" "))}</p>`
                         : ""}
-                    ${b.academy_ref && b.academy_ref.section_id
-                        ? `<button type="button" class="bloque-academy-link" onclick="openAcademyExercise('${escapeHtml(b.academy_ref.article_id)}', '${escapeHtml(b.academy_ref.exercise_id)}')">Ver en Basket Lab Academy</button>`
+                    ${b.academy_ref
+                        ? `<button type="button" class="bloque-academy-link" onclick="openExerciseFromBlock(${ent.id}, ${b.id})">Ver ficha, pizarra y consignas</button>`
                         : ""}
                     ${buildBloquePlaybookPreviewHtml(b)}
                     <span class="bloque-duracion">${Number(b.duracion_minutos) || 0} min</span>
@@ -1128,6 +1197,7 @@ function buildEditorEntrenamiento(ent) {
                         <label>Descripción</label>
                         <textarea name="descripcion" id="bloque-descripcion" rows="3" placeholder="Descripción del bloque (opcional)"></textarea>
                     </div>
+                    <div id="bloque-academy-wrap"></div>
                     <div id="bloque-playbook-picker-wrap"></div>
                     <div class="form-row">
                         <label>Duración (minutos)</label>
@@ -1210,7 +1280,7 @@ function buildEntrenamientoPrintHtml(ent) {
         const desc = b.descripcion ? escapeHtml(b.descripcion) : "";
         const fundamento = escapeHtml(getTipoBloqueLabel(b.tipo_bloque));
         const dur = Number(b.duracion_minutos) || 0;
-        const playsHtml = buildBloquePlaysPrintHtml(getBloquePlayIds(b));
+        const playsHtml = buildBloquePlaysPrintHtml(getBloquePlayIds(b)) + buildBloqueAcademyBoardPrintHtml(b);
         return `
             <div class="bloquePdf">
               <div class="bloquePdfBar">
@@ -1385,6 +1455,8 @@ function buildEntrenamientoPrintHtml(ent) {
     .bloquePdfPlayHead{ display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px; color:#1e3a5f; }
     .bloquePdfPlayMeta{ font-size:12px; color:var(--muted); font-weight:600; }
     .bloquePdfPlayDesc{ margin:0 0 8px; font-size:12px; line-height:1.45; color:#374151; white-space:pre-wrap; }
+    .bloquePdfPlaySeq{ grid-column:1/-1; margin:4px 0 0 18px; padding:0; font-size:11.5px; line-height:1.4; color:#374151; }
+    .bloquePdfPlaySeq li{ margin:0 0 2px; }
     .bloquePdfPlaySteps{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
     .bloquePdfPlayStep{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#f8fafc; }
     .bloquePdfPlayStepNum{ display:block; padding:6px 10px; font-size:11px; font-weight:700; background:#1e3a5f; color:#fff; }
@@ -1476,6 +1548,48 @@ function buildEntrenamientoPrintHtml(ent) {
 }
 
 /** Datos del entrenamiento para PDF: si estás en el editor, usa lo que hay en el formulario (aunque no guardaste). */
+/** Pizarra del ejercicio de la Academia (o de su variante) para el PDF, sin copiarla a "Jugadas". */
+/** Índices de fotogramas para el PDF: todos si son pocos; si no, inicio, intermedios repartidos y final. */
+function pdfBoardFramePicks(n, max) {
+    if (n <= max) return Array.from({ length: n }, (_, i) => i);
+    const out = [];
+    for (let k = 0; k < max; k++) out.push(Math.round(k * (n - 1) / (max - 1)));
+    return out.filter((v, i, a) => a.indexOf(v) === i);
+}
+
+function buildBloqueAcademyBoardPrintHtml(b) {
+    var ref = b && b.academy_ref;
+    var engine = getBoardEngine();
+    if (!ref || !ref.board_id || !engine || !window.BasketAcademy) return "";
+    var art = window.BasketAcademy.get(ref.article_id);
+    var def = art && (art.boards || []).find(function (x) { return x.id === ref.board_id; });
+    if (!def) return "";
+    try {
+        var doc = window.BasketAcademy.boardFromSpec(def.spec, engine);
+        // Secuencias largas: hasta 4 fotogramas representativos (inicio, intermedios y final)
+        // y la secuencia completa numerada en texto, para que el PDF no se vuelva pesado.
+        var picks = pdfBoardFramePicks(doc.phases.length, 4);
+        var steps = picks.map(function (i) {
+            var ph = doc.phases[i];
+            return '<div class="bloquePdfPlayStep"><span class="bloquePdfPlayStepNum">Paso ' + (i + 1) + "</span>" +
+                '<img src="' + engine.renderPhaseImage(doc, i, { width: 900 }) + '" alt="Paso ' + (i + 1) + '" />' +
+                (ph.note ? '<p class="bloquePdfPlayDesc">' + escapeHtml(ph.name + ": " + ph.note) + "</p>" : "") + "</div>";
+        }).join("");
+        if (picks.length < doc.phases.length) {
+            steps += '<ol class="bloquePdfPlaySeq">' + doc.phases.map(function (ph) {
+                return "<li><strong>" + escapeHtml(ph.name) + "</strong>" + (ph.note ? ": " + escapeHtml(ph.note) : "") + "</li>";
+            }).join("") + "</ol>";
+        }
+        var extra = "";
+        if (Array.isArray(b.consignas_propias) && b.consignas_propias.length) extra += '<p class="bloquePdfPlayDesc"><strong>Consignas de esta sesión:</strong> ' + escapeHtml(b.consignas_propias.join(" · ")) + "</p>";
+        return '<div class="bloquePdfPlay"><div class="bloquePdfPlayHead"><strong>' + escapeHtml(def.title) + '</strong><span class="bloquePdfPlayMeta">Pizarra del ejercicio · ' + doc.phases.length + " paso(s)" + (picks.length < doc.phases.length ? " · " + picks.length + " fotogramas" : "") + "</span></div>" +
+            extra + '<div class="bloquePdfPlaySteps">' + steps + "</div></div>";
+    } catch (e) {
+        console.warn("[PDF] no se pudo dibujar la pizarra del ejercicio", e);
+        return "";
+    }
+}
+
 function getEntrenamientoForPdf(entrenamientoId) {
     const list = getEntrenamientos();
     const ent = list.find(e => e.id === entrenamientoId);
@@ -1770,7 +1884,42 @@ function mostrarModalBloque(entrenamientoId, bloqueId) {
     if (pickerWrap) {
         pickerWrap.innerHTML = buildBloquePlaybookPickerHtml(selectedPlayIds);
     }
+    var academyWrap = document.getElementById("bloque-academy-wrap");
+    if (academyWrap) {
+        var entA = bloqueId ? getEntrenamientos().find(e => e.id === entrenamientoId) : null;
+        var bA = entA && (entA.bloques || []).find(bl => String(bl.id) === String(bloqueId));
+        academyWrap.innerHTML = bA && bA.academy_ref ? buildBloqueAcademyFieldsHtml(bA) : "";
+    }
     modal.style.display = "flex";
+}
+
+/** Campos propios de un bloque que viene de un ejercicio: variante, observaciones y consignas de la sesión. */
+function getExerciseItemForBlock(b) {
+    var Ex = window.BasketExercises;
+    if (!Ex || !window.BasketAcademy || !b || !b.academy_ref) return null;
+    var key = b.academy_ref.exercise_key || (b.academy_ref.article_id + ":" + b.academy_ref.exercise_id);
+    return Ex.find(window.BasketAcademy.list(), key);
+}
+
+function buildBloqueAcademyFieldsHtml(b) {
+    var Ex = window.BasketExercises;
+    var item = getExerciseItemForBlock(b);
+    var current = b.academy_ref.variant_key || "";
+    var opts = '<option value="">Original</option>';
+    if (item) {
+        opts += Ex.variantList(item.ex).map(function (v) {
+            return '<option value="' + escapeHtml(v.key) + '"' + (v.key === current ? " selected" : "") + ">" + escapeHtml(v.group + ": " + v.label) + "</option>";
+        }).join("");
+    }
+    var cues = Array.isArray(b.consignas_propias) ? b.consignas_propias.join("\n") : (b.consignas_propias || "");
+    var original = item ? (item.ex.cues || []).map(function (c) { return Ex.plain(c); }).join("\n") : "";
+    return '<fieldset class="form-row bloque-academy-fields"><legend>Ajustes de este ejercicio para esta sesión</legend>' +
+        '<p class="bloque-playbook-hint">Estos cambios quedan en el entrenamiento. El ejercicio original de la biblioteca no cambia.</p>' +
+        (item ? '<div class="form-row"><label for="bloque-variante">Variante</label><select id="bloque-variante" name="bloque_variante">' + opts + "</select></div>" :
+            '<p class="bloque-playbook-hint">El ejercicio original ya no está en la biblioteca: se conserva lo guardado en el bloque.</p>') +
+        '<div class="form-row"><label for="bloque-observaciones">Observaciones</label><textarea id="bloque-observaciones" name="bloque_observaciones" rows="2">' + escapeHtml(b.observaciones || "") + "</textarea></div>" +
+        '<div class="form-row"><label for="bloque-consignas">Consignas para esta sesión (una por línea)</label><textarea id="bloque-consignas" name="bloque_consignas" rows="3" placeholder="' + escapeHtml(original ? "Si lo dejás vacío se usan las del ejercicio:\n" + original : "") + '">' + escapeHtml(cues) + "</textarea></div>" +
+        "</fieldset>";
 }
 
 function cerrarModalBloque() {
@@ -1807,6 +1956,7 @@ function guardarBloqueDesdeModal(entrenamientoId) {
             b.descripcion = descripcion;
             b.duracion_minutos = duracion;
             b.play_ids = playIds;
+            if (b.academy_ref) applyBloqueAcademyFields(b, form);
         }
     } else {
         const orden = ent.bloques.length;
@@ -1824,6 +1974,27 @@ function guardarBloqueDesdeModal(entrenamientoId) {
     saveEntrenamientos();
     cerrarModalBloque();
     renderPlanificacionView(entrenamientoId);
+}
+
+/** Aplica variante, observaciones y consignas de la sesión a un bloque de ejercicio (solo al bloque). */
+function applyBloqueAcademyFields(b, form) {
+    var Ex = window.BasketExercises;
+    var notesEl = form.querySelector("#bloque-observaciones");
+    var cuesEl = form.querySelector("#bloque-consignas");
+    var varEl = form.querySelector("#bloque-variante");
+    if (notesEl) b.observaciones = notesEl.value.trim();
+    if (cuesEl) {
+        var lines = cuesEl.value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
+        b.consignas_propias = lines.length ? lines : null;
+    }
+    var item = getExerciseItemForBlock(b);
+    if (varEl && item && Ex && (varEl.value || "") !== (b.academy_ref.variant_key || "")) {
+        // Cambió la variante: se rehace la referencia y el resumen del bloque con la variante nueva.
+        var fresh = Ex.buildBlock(item, { variantKey: varEl.value || null, minutes: b.duracion_minutos, notes: b.observaciones, blockType: b.tipo_bloque });
+        b.academy_ref = fresh.academy_ref;
+        b.titulo = fresh.titulo;
+        b.descripcion = fresh.descripcion;
+    }
 }
 
 function editarBloque(entrenamientoId, bloqueId) {
@@ -3799,6 +3970,12 @@ function loadContent(sectionId) {
         return;
     }
 
+    // Ficha individual de un ejercicio: "ejercicio__<artículo>__<ejercicio>".
+    if (sectionId.indexOf("ejercicio__") === 0) {
+        renderExerciseFichaSection(sectionId);
+        return;
+    }
+
     // Laboratorio táctico: portada, áreas, simuladores y fichas. También redirige los hubs
     // antiguos (ataques_hub, defensas_zona_hub, presion_hub...) a su área nueva. Las hojas
     // antiguas (vs23, zone23_defense...) siguen abriendo su contenido más abajo.
@@ -5411,6 +5588,7 @@ function getFundamentosHost() {
     return {
         go: function (id) { loadContent(id); },
         addExercise: function (articleId, exerciseId) { openAddExerciseModal(articleId, exerciseId); },
+        openExercise: function (articleId, exerciseId, o) { openExerciseFicha(articleId + ":" + exerciseId, o || null); },
         isExerciseFavorite: function (artId, exId) { return isExerciseFavorite(artId + ":" + exId); },
         setExerciseFavorite: function (artId, exId, on) { updateLearningProgress("ex:" + artId + ":" + exId, { favorite: !!on }); },
         getProgress: getAcademyProgress,
@@ -5528,6 +5706,7 @@ function renderAcademyArticle(articleId, opts) {
     academy.render(contentDiv, articleId, {
         onAddExercise: function (art, exerciseId) { openAddExerciseModal(art.id, exerciseId); },
         onOpenLibrary: function () { loadContent("biblioteca_ejercicios"); },
+        onOpenExercise: function (art, exerciseId) { openExerciseFicha(art.id + ":" + exerciseId); },
         getProgress: getAcademyProgress,
         setFavorite: function (id, on) { updateLearningProgress(id, { favorite: !!on }); },
         saveReading: function (id, where) { updateLearningProgress(id, { tab: where.tab, section: where.section }); },
@@ -5708,10 +5887,7 @@ function getExercisesHost() {
         articles: function () {
             return window.BasketAcademy ? window.BasketAcademy.list() : [];
         },
-        isFavorite: function (key) {
-            var item = getLearningProgressItems().find(function (x) { return x.id === "ex:" + key; });
-            return !!(item && item.favorite);
-        },
+        isFavorite: isExerciseFavorite,
         setFavorite: function (key, on) {
             updateLearningProgress("ex:" + key, { favorite: !!on });
         },
@@ -5719,7 +5895,9 @@ function getExercisesHost() {
             return getEntrenamientos();
         },
         teams: function () {
-            return ["U13", "U15", "U17", "Primera", "Otro"];
+            var base = ["U13", "U15", "U17", "Primera", "Otro"];
+            getCoachCategories().forEach(function (c) { if (base.indexOf(c) < 0) base.splice(base.length - 1, 0, c); });
+            return base;
         },
         renderBoardThumb: function (article, boardId) {
             var cacheKey = article.id + ":" + boardId;
@@ -5732,16 +5910,86 @@ function getExercisesHost() {
             return exerciseThumbCache[cacheKey];
         },
         addBlock: addExerciseBlockToTraining,
-        openTraining: function (id) {
+        retrySync: function () { return persistDataTypeNow(APP_DATA_TYPES.trainings); },
+        openTraining: function (id, blockId) {
+            pendingPlannerFocusBlock = blockId != null ? blockId : null;
             trackNavSection("planificacion");
             renderPlanificacionView(id);
         },
-        openArticle: function (_sectionId, exerciseId) {
-            var list = window.BasketAcademy ? window.BasketAcademy.list() : [];
-            var art = list.find(function (a) { return (a.exercises || []).some(function (e) { return e.id === exerciseId; }); });
-            if (art) openAcademyExercise(art.id, exerciseId);
-        }
+        openExercise: openExerciseFicha
     };
+}
+
+// ===============================
+// FICHA INDIVIDUAL DE EJERCICIO (js/exercise-ficha.js)
+// ===============================
+
+var pendingExerciseFichaOpts = null;
+var pendingPlannerFocusBlock = null;
+
+/** Abre la ficha de un ejercicio por su clave estable "<artículo>:<ejercicio>". */
+function openExerciseFicha(key, opts) {
+    var Ex = window.BasketExercises;
+    if (!Ex) return;
+    pendingExerciseFichaOpts = opts || null;
+    loadContent(Ex.routeFor(key));
+}
+
+/** Desde un bloque del entrenamiento: la ficha en modo consulta, con los ajustes de esa sesión. */
+function openExerciseFromBlock(entrenamientoId, bloqueId) {
+    var ent = getEntrenamientos().find(function (e) { return String(e.id) === String(entrenamientoId); });
+    var b = ent && (ent.bloques || []).find(function (x) { return String(x.id) === String(bloqueId); });
+    if (!b || !b.academy_ref) return;
+    var key = b.academy_ref.exercise_key || (b.academy_ref.article_id + ":" + b.academy_ref.exercise_id);
+    var ordered = (ent.bloques || []).slice().sort(function (a, c) { return (a.orden || 0) - (c.orden || 0); });
+    var idx = ordered.indexOf(b);
+    var next = idx >= 0 && ordered[idx + 1] ? ordered[idx + 1].titulo + " (" + (Number(ordered[idx + 1].duracion_minutos) || 0) + " min)" : "";
+    openExerciseFicha(key, { consult: { trainingId: ent.id, trainingName: ent.nombre || "Entrenamiento", block: b, next: next } });
+}
+
+function renderExerciseFichaSection(sectionId) {
+    var contentDiv = document.getElementById("content");
+    if (!contentDiv) return;
+    var Ex = window.BasketExercises;
+    var ui = window.BasketExerciseFicha;
+    var key = Ex ? Ex.keyFromRoute(sectionId) : null;
+    var item = key && window.BasketAcademy ? Ex.find(window.BasketAcademy.list(), key) : null;
+    var opts = pendingExerciseFichaOpts || {};
+    pendingExerciseFichaOpts = null;
+    if (!ui || !item) {
+        contentDiv.innerHTML = '<section class="manual-section"><h2>Ejercicio no encontrado</h2><p>Este ejercicio ya no está en la biblioteca o el enlace es incorrecto.</p>' +
+            '<p><button type="button" class="toolbar-button" onclick="loadContent(\'biblioteca_ejercicios\')">Ir a la biblioteca de ejercicios</button></p></section>';
+        injectNavBackButton();
+        return;
+    }
+    var cat = window.BasketFundCatalog;
+    ui.render(contentDiv, item, {
+        isFavorite: isExerciseFavorite,
+        setFavorite: function (k, on) { updateLearningProgress("ex:" + k, { favorite: !!on }); },
+        addExercise: function (it, o) { Ex.openAddModal(it, getExercisesHost(), o || {}); },
+        openInBoard: function (doc, boardDef, it) {
+            // Copia editable: se guarda (si el entrenador quiere) como jugada propia en "Mis jugadas
+            // guardadas", con la procedencia en la descripción. El ejercicio original no cambia.
+            openAcademyBoardInEditor(doc, Object.assign({}, boardDef, {
+                title: it.ex.name + " · mi variante",
+                description: "Variante personal del ejercicio «" + it.ex.name + "» (Basket Lab · " + it.article.title + ", clave " + it.key + "). El ejercicio original no cambia.",
+                tags: ["Ejercicio", "Variante personal"]
+            }), Object.assign({}, it.article, { playCategory: "Ejercicio" }));
+        },
+        openArticle: function (it) {
+            if (it.article.conceptId) { openFundamentosArticle(it.article.id, { tab: "entrenar", section: it.ex.id }); return; }
+            openAcademyExercise(it.article.id, it.ex.id);
+        },
+        openLibrary: function () { loadContent("biblioteca_ejercicios"); },
+        openTraining: function (id, blockId) {
+            pendingPlannerFocusBlock = blockId != null ? blockId : null;
+            trackNavSection("planificacion");
+            renderPlanificacionView(id);
+        },
+        conceptName: function (id) { var c = cat && cat.getConcept(id); return c ? c.name : null; },
+        openConcept: function (id) { if (cat) loadContent(cat.conceptSection(id)); }
+    }, opts);
+    injectNavBackButton();
 }
 
 function renderExerciseLibrary() {
@@ -5758,66 +6006,43 @@ function renderExerciseLibrary() {
     injectNavBackButton();
 }
 
-function openAddExerciseModal(articleId, exerciseId) {
+function openAddExerciseModal(articleId, exerciseId, opts) {
     var lib = window.BasketExercises;
     var academy = window.BasketAcademy;
     var article = academy && academy.get(articleId);
     if (!lib || !article) return;
     var item = lib.collect([article]).find(function (it) { return it.ex.id === exerciseId; });
-    if (item) lib.openAddModal(item, getExercisesHost());
+    if (item) lib.openAddModal(item, getExercisesHost(), opts || {});
 }
 
 /**
- * Agrega el ejercicio como bloque (copia editable) a un entrenamiento existente o nuevo.
- * La pizarra del ejercicio se guarda como jugada propia para poder modificarla sin tocar la original.
+ * Agrega un ejercicio como bloque de un entrenamiento (existente o nuevo).
+ * Es la única puerta de entrada desde la Academia, la biblioteca y las fichas: usa la misma
+ * lista y el mismo guardado del planificador (getEntrenamientos / saveEntrenamientos).
+ * - No crea copias de la pizarra en "Jugadas guardadas": el bloque guarda la referencia al
+ *   ejercicio y la pizarra se abre desde la ficha (y solo se copia si el entrenador la edita).
+ * - Espera la confirmación de la cuenta antes de informar el resultado.
  */
-function addExerciseBlockToTraining(payload) {
-    var block = payload.block;
-    var playIds = [];
-    if (payload.boardId && payload.article && window.BasketAcademy) {
-        var engine = getBoardEngine();
-        var def = (payload.article.boards || []).find(function (b) { return b.id === payload.boardId; });
-        if (engine && def) {
-            var saved = savePlayFromBoard({
-                name: block.titulo,
-                description: "Pizarra del ejercicio (copia) · Basket Lab Academy · " + payload.article.title,
-                category: "Ejercicio",
-                tags: ["Ejercicio", "Academy"],
-                board: window.BasketAcademy.boardFromSpec(def.spec, engine),
-                steps: []
-            });
-            if (saved && saved.ok && saved.play) playIds.push(saved.play.id);
-        }
+async function addExerciseBlockToTraining(payload) {
+    var Ex = window.BasketExercises;
+    if (!Ex) return { ok: false, error: "No se pudo cargar el módulo de ejercicios. Recargá la página." };
+    var list = getEntrenamientos();
+    var res = Ex.applyAddBlock(list, payload, { now: new Date().toISOString() });
+    if (!res.ok) return res;
+    if (res.duplicate) {
+        // La misma operación ya se había guardado (doble clic o reintento): no se agrega otra vez.
+        var again = await persistDataTypeNow(APP_DATA_TYPES.trainings);
+        return { ok: true, duplicate: true, trainingId: res.training.id, blockId: res.block.id, sync: again.sync, error: again.error };
     }
-
-    entrenamientos = getEntrenamientos();
-    var ent = null;
-    if (payload.trainingId != null) {
-        ent = entrenamientos.find(function (e) { return String(e.id) === String(payload.trainingId); }) || null;
-        if (!ent) return { ok: false, error: "No se encontró ese entrenamiento. Recargá e intentá de nuevo." };
-    } else {
-        var id = Date.now();
-        while (entrenamientos.some(function (e) { return e.id === id; })) id++;
-        ent = {
-            id: id,
-            nombre: payload.newTraining.nombre || "",
-            fecha: payload.newTraining.fecha || "",
-            categoria: payload.newTraining.categoria || "",
-            ciclo_id: null,
-            notas_generales: "",
-            bloques: []
-        };
-        entrenamientos.push(ent);
+    entrenamientos = res.trainings;
+    var stored = saveEntrenamientos();
+    var user = getCurrentUser();
+    if (!stored && !(user && user.id)) {
+        // No quedó en ningún lado: se deshace para no mostrar algo que no existe.
+        res.training.bloques = (res.training.bloques || []).filter(function (b) { return b !== res.block; });
+        setLocalDataByType(APP_DATA_TYPES.trainings, entrenamientos);
+        return { ok: false, error: "El almacenamiento del navegador está lleno o bloqueado, así que no se pudo guardar." };
     }
-    ent.condiciones = payload.conditions;
-    if (!Array.isArray(ent.bloques)) ent.bloques = [];
-    ent.bloques.push(Object.assign({}, block, {
-        id: Date.now() + Math.random(),
-        entrenamiento_id: ent.id,
-        play_ids: playIds,
-        incompatibilidades: payload.incompatibilities && payload.incompatibilities.length ? payload.incompatibilities : undefined,
-        orden: ent.bloques.length
-    }));
-    saveEntrenamientos();
-    return { ok: true, trainingId: ent.id };
+    var sync = await persistDataTypeNow(APP_DATA_TYPES.trainings);
+    return { ok: true, duplicate: false, trainingId: res.training.id, blockId: res.block.id, sync: sync.sync, error: sync.error };
 }

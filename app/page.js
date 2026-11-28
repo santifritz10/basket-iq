@@ -202,32 +202,34 @@ export default async function HomePage() {
       <Script src="/assets/js/supabase-config.js" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-board.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/simulator.js?v=20261126i" strategy="afterInteractive" />
-      <Script src="/assets/js/academy.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/exercises.js?v=20261126i" strategy="afterInteractive" />
+      <Script src="/assets/js/academy.js?v=20261128x" strategy="afterInteractive" />
+      <Script src="/assets/js/modal-kit.js?v=20261128x" strategy="afterInteractive" />
+      <Script src="/assets/js/exercises.js?v=20261128x" strategy="afterInteractive" />
+      <Script src="/assets/js/exercise-ficha.js?v=20261128x" strategy="afterInteractive" />
       <Script src="/assets/js/assistant-bridge.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/challenges.js?v=20261126i" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/zona-2-3.js?v=20261126i" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/zona-2-3.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/zona-3-2.js?v=20261126i" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/zona-1-3-1.js?v=20261126i" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/zona-1-3-1.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/pick-and-roll.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/superioridades.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/spacing.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/presion.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/desafios.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/fund-crossover.js?v=20261128a" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/fund-catch-shoot.js?v=20261128a" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/fund-bandeja.js?v=20261128a" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/fund-closeout.js?v=20261128a" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/tl-ventajas.js?v=20261128c" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-catch-shoot.js?v=20261128y" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-bandeja.js?v=20261128y" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-closeout.js?v=20261128y" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/tl-ventajas.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/tl-5-out.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/academy-content/tl-ataque-zona-2-3.js?v=20261128c" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/tl-ataque-zona-2-3.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/tl-drop.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/tl-balance-defensivo.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/fundamentos-academy.js?v=20261128b" strategy="afterInteractive" />
+      <Script src="/assets/js/fundamentos-academy.js?v=20261128x" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-media.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-catalog.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-lab.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/main.js?v=20261128c" strategy="afterInteractive" />
+      <Script src="/assets/js/main.js?v=20261128y" strategy="afterInteractive" />
       <Script id="legacy-toggle-sidebar" strategy="afterInteractive">
         {toggleSidebarScript}
       </Script>

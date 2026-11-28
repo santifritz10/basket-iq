@@ -68,6 +68,26 @@
                     { name: "Llegada al lado débil", note: "X3 tiene que salir desde la línea de ayuda: un closeout largo [S3]. El 3 recibe con ventaja: tiro o ataque.", strokes: [["pass", "o1", "o3"], ["rotation", "x3", [6.0, 12.0]], ["rotation", "x1", [7.6, 8.4]]], zones: [{ x: 5.8, y: 11.8, w: 2.0, h: 2.0, color: "#0d9488" }] }
                 ]
             }
+        },
+        {
+            id: "2c1-decision",
+            title: "2 contra 1: pasar o seguir",
+            kind: "method",
+            intro: "Dos atacantes salen desde mitad de cancha, uno en cada carril (dos conos marcan la salida). El defensor espera en la línea de tiros libres. La pizarra muestra la lectura en la que el defensor sale al balón: pase al compañero. Si el defensor se queda con el compañero, el que dribbla sigue hasta la bandeja.",
+            spec: {
+                view: VIEW,
+                cones: [[13.6, 4.6], [13.6, 10.4]],
+                players: { o1: O("1", 13.0, 4.6), o2: O("2", 13.0, 10.4), x1: D("1", 5.8, 7.5) },
+                phases: [
+                    { name: "Organización", note: "Dos atacantes en mitad de cancha, uno en cada carril. El defensor en la línea de tiros libres.", ball: "o1" },
+                    { name: "Avance", note: "El 1 avanza con dribbling hacia el aro; el 2 corre por su carril, a la misma altura.", strokes: [["dribble", "o1", [8.6, 5.8]], ["move", "o2", [8.4, 11.2]], ["move", "x1", [6.6, 7.0]]] },
+                    { name: "El defensor sale al balón", note: "El defensor da un paso fuerte hacia el 1 para frenarlo.", strokes: [["move", "x1", [7.0, 6.7]], ["dribble", "o1", [8.1, 5.8]]] },
+                    { name: "Pase al compañero libre", note: "El 1 lee al defensor y pasa al 2, que quedó solo. Máximo tres dribblings por atacante.", strokes: [["pass", "o1", "o2"]] },
+                    { name: "Ataque al aro", note: "El 2 ataca el aro; el defensor intenta recuperar.", strokes: [["dribble", "o2", [2.8, 9.4], 0.3], ["move", "x1", [4.0, 8.4]]] },
+                    { name: "Bandeja", note: "Termina con la mano lejos del defensor. Punto extra si la decisión fue la correcta, aunque no entre.", strokes: [["shot", "o2", [1.575, 7.5]]] },
+                    { name: "Rotación", note: "El que tiró pasa a defender; los otros dos vuelven a mitad de cancha.", strokes: [["move", "o2", [5.8, 7.5]], ["move", "x1", [13.0, 10.4], 0.8], ["move", "o1", [13.0, 4.6], -0.8]] }
+                ]
+            }
         }
     ];
 
@@ -229,6 +249,7 @@
             meta: { fundamento: "Ventajas", fundamentos: ["bandeja", "pase-picado", "drible-avance"], objetivo: "Leer al defensor: pasar o seguir", categories: ["Mini", "U13", "U15", "U17"], level: "Inicial", minPlayers: 3, maxPlayers: 15, minutes: [8, 12], court: "half", hoops: 1, materials: ["Balones", "Conos"], optionalMaterials: [], blockType: "tactica" },
             adaptations: [],
             kind: "method",
+            board: "2c1-decision",
             refs: ["S1"],
             objective: "Decidir según el defensor: si va al botador, pasar; si no, seguir hasta la bandeja [S1].",
             secondary: ["Pase a tiempo y a la mano lejana del defensor", "Defensor: fintar para obligar a decidir"],
@@ -318,7 +339,7 @@
         subtitle: "Desequilibrar a la defensa, leer quién ayudó y pasar la ventaja antes de que desaparezca.",
         sectionLabel: "Laboratorio táctico · Principios del juego",
         playCategory: "Ataque",
-        meta: ["Principio ofensivo", "Todas las categorías", "2 pizarras", "1 video", "2 ejercicios"],
+        meta: ["Principio ofensivo", "Todas las categorías", "3 pizarras", "1 video", "2 ejercicios"],
         updated: "2026-11-28",
         tabOrder: ["aprender", "visualizar", "entrenar", "variantes", "fuentes"],
         quickJumps: [

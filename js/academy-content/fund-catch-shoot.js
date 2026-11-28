@@ -41,7 +41,28 @@
                     { name: "Lectura de la penetración", note: "El 1 penetra por el lado del 3. El defensor del 3 se cierra para ayudar.", ball: "o1", strokes: [["dribble", "o1", [4.6, 9.6], 0.3], ["rotation", "x3", [3.2, 10.6]], ["rotation", "x1", [5.6, 8.6]]] },
                     { name: "Preparación antes del pase", note: "El 3 ya tiene los pies y las manos listos: la decisión de tirar se toma antes de recibir.", zones: [{ x: 0.4, y: 12.8, w: 1.8, h: 1.8, color: "#f97316" }] },
                     { name: "Descarga y tiro", note: "Pase al pecho del tirador, recepción con el cuerpo cuadrado y tiro en un solo movimiento. Si el closeout llega largo y a tiempo, la opción es atacarlo con un dribbling.", zones: [], strokes: [["pass", "o1", "o3"], ["rotation", "x3", [1.9, 12.7]]] },
-                    { name: "Tiro", strokes: [["shot", "o3", HOOP]] }
+                    { name: "Tiro", note: "El 3 tira en cuanto recibe, antes de que su defensor recupere la distancia.", strokes: [["shot", "o3", HOOP]] }
+                ]
+            }
+        },
+        {
+            id: "parejas",
+            title: "Tiro de recepción en parejas",
+            kind: "method",
+            intro: "Una pareja con un balón: tirador a 2 o 3 metros del aro y pasador debajo del aro. Puede haber otra pareja del otro lado del mismo aro; la pizarra sigue a una.",
+            spec: {
+                view: VIEW,
+                players: { t1: O("T", 3.4, 4.4), p1: O("P", 2.4, 6.2), t2: O("T", 3.4, 10.6), p2: O("P", 2.4, 8.8) },
+                phases: [
+                    { name: "Organización", note: "Tirador a 2 o 3 metros del aro, pasador debajo. Del otro lado, otra pareja con su balón.", ball: "p1", zones: [{ x: 2.8, y: 3.8, w: 1.2, h: 1.2, color: "#f97316" }] },
+                    { name: "Preparación antes del pase", note: "El tirador muestra las manos, con las rodillas flexionadas y los pies listos. Recién entonces sale el pase.", zones: [{ x: 2.8, y: 3.8, w: 1.2, h: 1.2, color: "#22c55e" }] },
+                    { name: "Pase a las manos", note: "Pase de pecho directo a las manos que el tirador muestra.", zones: [], strokes: [["pass", "p1", "t1"]] },
+                    { name: "Tiro al recibir", note: "Recibe ya preparado y tira sin dribbling. El pasador va al rebote.", strokes: [["shot", "t1", HOOP], ["move", "p1", [2.3, 6.9]]] },
+                    { name: "Rebote y se aleja un paso", note: "Si convirtió 3 de 5, el tirador se aleja un paso. El pasador toma el rebote.", ball: "p1", strokes: [["move", "t1", [4.3, 3.7]]] },
+                    { name: "Nuevo pase", note: "Mismo pase a las manos, ahora más lejos.", strokes: [["pass", "p1", "t1"]] },
+                    { name: "Tiro desde más lejos", note: "La preparación no cambia con la distancia.", strokes: [["shot", "t1", HOOP]] },
+                    { name: "Cambio de roles", note: "Cada 5 tiros cambian: el tirador va al rebote y pasa a ser el pasador.", strokes: [["move", "t1", [2.4, 6.4]], ["move", "p1", [3.4, 4.4]]] },
+                    { name: "Ahora pasa el otro", note: "El nuevo pasador toma el rebote y la rueda sigue.", ball: "t1", strokes: [["pass", "t1", "p1"]] }
                 ]
             }
         }
@@ -185,6 +206,7 @@
             meta: { fundamento: "Catch and shoot", fundamentos: ["catch-shoot", "pase-pecho", "triple-amenaza"], objetivo: "Preparación antes del pase", categories: ["Mini", "U13", "U15", "U17", "Mayores"], level: "Inicial", minPlayers: 2, maxPlayers: 12, minutes: [8, 10], court: "half", hoops: 1, materials: ["Balones"], optionalMaterials: ["Conos"], blockType: "tiro" },
             adaptations: [{ id: "solo", label: "Solo, con autopase", text: "El tirador se autopasa con efecto hacia atrás y se prepara antes de recibir.", req: { minPlayers: 1 } }],
             kind: "method",
+            board: "parejas",
             objective: "Recibir ya preparado para tirar y soltar en un solo movimiento.",
             secondary: ["Manos de objetivo", "Pies orientados al aro", "Caída equilibrada"],
             category: "Minibásquet a mayores",
@@ -275,7 +297,7 @@
         crumbs: "Basket Lab · Fundamentos · Lanzamiento · Tiro desde recepción",
         sectionLabel: "Fundamentos · Lanzamiento",
         playCategory: "Fundamentos",
-        meta: ["Lanzamiento", "Nivel inicial", "1 pizarra", "1 video oficial", "2 ejercicios + 2 compartidos"],
+        meta: ["Lanzamiento", "Nivel inicial", "2 pizarras", "1 video oficial", "2 ejercicios + 2 compartidos"],
         updated: "2026-11-28",
         tabOrder: ["aprender", "visualizar", "entrenar", "evaluar", "fuentes"],
         modes: true,
@@ -290,7 +312,7 @@
             level: "Inicial; la decisión frente al closeout es intermedia.",
             prereqs: ["Tiro en apoyo o en suspensión cerca del aro", "Parada en un tiempo", "Triple amenaza"],
             applications: ["Descarga tras una penetración", "Pase cruzado al lado débil", "Salida de un bloqueo indirecto"],
-            media: "1 video oficial de FIBA relacionado (sin marcas de tiempo), 1 secuencia propia y 1 pizarra.",
+            media: "1 video oficial de FIBA relacionado (sin marcas de tiempo), 1 secuencia propia, 1 pizarra de lectura y 1 pizarra de ejercicio.",
             figure: "catch-shoot-sequence",
             modeIntro: {
                 player: "**Modo jugador:** cómo prepararte, cuándo tirar y cómo practicar solo.",

@@ -42,6 +42,48 @@
                     { name: "Finalización", note: "Bandeja con la mano derecha, la más lejana al defensor que llega desde el centro.", zones: [], strokes: [["shot", "o2", HOOP]] }
                 ]
             }
+        },
+        {
+            id: "paso-a-paso",
+            title: "Bandeja paso a paso, por los dos lados",
+            kind: "method",
+            intro: "Dos filas a 45 grados, una a cada lado del aro. Cada jugador tiene su balón; la pizarra sigue al primero de la fila derecha en los cuatro pasos de la progresión. Los conos (opcionales) marcan los dos apoyos. Muestra el recorrido, no la técnica de pies: para eso está el esquema de apoyos.",
+            spec: {
+                view: VIEW,
+                cones: [[2.55, 5.65], [3.25, 4.95]],
+                players: { r1: O("1", 3.9, 4.3), r2: O("2", 4.6, 3.4), r3: O("3", 5.3, 2.7), l1: O("4", 3.9, 10.7), l2: O("5", 4.6, 11.6), l3: O("6", 5.3, 12.3) },
+                phases: [
+                    { name: "Organización", note: "Dos filas a 45 grados, una de cada lado. Un balón por jugador. Por la derecha se termina con la mano derecha; por la izquierda, con la izquierda.", ball: "r1" },
+                    { name: "Paso 1: desde un paso", note: "Arranca a un paso del aro, sobre el último cono: despegue con el pie izquierdo y bandeja con la derecha.", move: { r1: [2.55, 5.65] }, strokes: [["shot", "r1", HOOP]] },
+                    { name: "Paso 2: con los dos apoyos", note: "Ahora sale desde el primer cono con el balón en las manos: derecha, izquierda y arriba. Sin dribbling.", move: { r1: [3.25, 4.95] }, ball: "r1", strokes: [["move", "r1", [2.55, 5.65]]] },
+                    { name: "Bandeja del paso 2", note: "El último paso es corto para subir, no para ir hacia adelante.", strokes: [["shot", "r1", HOOP]] },
+                    { name: "Paso 3: con un dribbling", note: "Desde unos 3 metros: un dribbling, recoge el balón y hace los dos apoyos sobre los conos.", move: { r1: [3.9, 4.3] }, ball: "r1", strokes: [["dribble", "r1", [3.25, 4.95]]] },
+                    { name: "Apoyos y bandeja del paso 3", note: "Recoge el balón protegido y sube al cuadro del tablero.", strokes: [["move", "r1", [2.55, 5.65]]] },
+                    { name: "Paso 4: dos dribblings desde más lejos", note: "Sale desde unos 5 metros, por fuera de la fila, con dos dribblings hacia el primer cono. Se avanza a este paso cuando salen tres seguidas en el anterior.", move: { r1: [6.6, 4.3] }, ball: "r1", strokes: [["dribble", "r1", [3.25, 4.95]]] },
+                    { name: "Bandeja del paso 4", note: "Mismo final: dos apoyos y arriba.", strokes: [["move", "r1", [2.55, 5.65]]] },
+                    { name: "Finalización", note: "Bandeja con la derecha contra el cuadro.", strokes: [["shot", "r1", HOOP]] },
+                    { name: "Cambio de fila", note: "Toma su rebote y va al final de la otra fila, para hacer la próxima con la otra mano. Mientras tanto sale el primero de la fila izquierda con su balón.", strokes: [["move", "r1", [5.7, 12.5], -0.8]], ball: "l1" }
+                ]
+            }
+        },
+        {
+            id: "dos-filas",
+            title: "Bandejas en dos filas",
+            kind: "method",
+            intro: "Tiradores en el ala derecha y reboteros en el ala izquierda. La pizarra sigue un balón: los primeros tiradores pueden empezar con el suyo, después el balón llega siempre por el pase del rebotero.",
+            spec: {
+                view: VIEW,
+                players: { t1: O("1", 6.2, 2.1), t2: O("2", 7.0, 1.5), t3: O("3", 7.8, 0.9), r1: O("4", 6.2, 12.9), r2: O("5", 7.0, 13.5), r3: O("6", 7.8, 14.1) },
+                phases: [
+                    { name: "Organización", note: "Fila de tiradores en el ala derecha, con balón. Fila de reboteros en el ala izquierda.", ball: "t1" },
+                    { name: "Ataque al aro", note: "El primer tirador dribbla hacia el aro. El primer rebotero se acerca por el otro lado para tomar el rebote.", strokes: [["dribble", "t1", [2.7, 5.5], 0.3], ["move", "r1", [2.6, 9.6]]] },
+                    { name: "Bandeja", note: "Bandeja con la derecha sin frenar.", strokes: [["shot", "t1", HOOP]] },
+                    { name: "Rebote y salida del siguiente", note: "El rebotero toma el balón. El segundo tirador arranca hacia el aro y el primero va a la fila de reboteros.", strokes: [["move", "r1", [2.2, 8.2]], ["move", "t2", [5.3, 3.0]], ["move", "t1", [8.6, 14.3], -1.2]] },
+                    { name: "Pase en carrera", note: "Pase al espacio delante del tirador, que recibe corriendo. El rebotero sale a la fila de tiradores.", ball: "r1", strokes: [["pass", "r1", "t2"], ["move", "r1", [8.6, 0.6], 1.0]] },
+                    { name: "Segunda bandeja", note: "Recibe sin frenar, un dribbling y bandeja. La rueda sigue igual; a los 2 minutos se cambia de lado para usar la otra mano.", strokes: [["dribble", "t2", [2.7, 5.5]]] },
+                    { name: "Finalización", strokes: [["shot", "t2", HOOP]], note: "Cada uno termina en la fila contraria a la que empezó." }
+                ]
+            }
         }
     ];
 
@@ -183,6 +225,7 @@
             meta: { fundamento: "Bandeja", fundamentos: ["bandeja", "stride-stop"], objetivo: "Ritmo de dos apoyos", categories: ["Mini", "U13", "U15"], level: "Inicial", minPlayers: 1, maxPlayers: 12, minutes: [8, 10], court: "half", hoops: 1, materials: ["Balones"], optionalMaterials: ["Conos"], blockType: "fundamentos" },
             adaptations: [{ id: "sin-aro", label: "Sin aro", text: "Ritmo de pies y subida del balón contra una pared o tirando al aire.", req: { hoops: 0 } }],
             kind: "method",
+            board: "paso-a-paso",
             refs: ["S2"],
             objective: "Automatizar el ritmo de los dos apoyos y el despegue con el pie correcto, con las dos manos.",
             secondary: ["Subir el balón protegido", "Usar el tablero"],
@@ -213,6 +256,7 @@
             meta: { fundamento: "Bandeja", fundamentos: ["bandeja", "pase-carrera", "captura"], objetivo: "Bandeja tras recibir en carrera", categories: ["Mini", "U13", "U15", "U17"], level: "Inicial", minPlayers: 4, maxPlayers: 16, minutes: [8, 10], court: "half", hoops: 1, materials: ["Balones"], optionalMaterials: [], blockType: "calentamiento" },
             adaptations: [{ id: "tres", label: "Con 3 jugadores", text: "El entrenador hace de pasador fijo.", req: { minPlayers: 3 } }],
             kind: "method",
+            board: "dos-filas",
             objective: "Terminar la bandeja después de recibir en carrera, con continuidad de rebote y pase.",
             secondary: ["Pase adelantado", "Rebote y salida"],
             category: "Minibásquet a U17",
@@ -302,7 +346,7 @@
         crumbs: "Basket Lab · Fundamentos · Finalizaciones · Bandejas",
         sectionLabel: "Fundamentos · Finalizaciones",
         playCategory: "Fundamentos",
-        meta: ["Finalizaciones", "Nivel inicial", "1 pizarra", "1 video oficial", "3 ejercicios + 2 compartidos"],
+        meta: ["Finalizaciones", "Nivel inicial", "3 pizarras", "1 video oficial", "3 ejercicios + 2 compartidos"],
         updated: "2026-11-28",
         tabOrder: ["aprender", "visualizar", "entrenar", "evaluar", "fuentes"],
         modes: true,
@@ -317,7 +361,7 @@
             level: "Inicial (base de todas las finalizaciones).",
             prereqs: ["Drible de avance", "Parada en dos tiempos"],
             applications: ["Contraataque", "Penetración ganada en uno contra uno", "Corte por detrás del defensor"],
-            media: "1 video oficial de FIBA relacionado (sin marcas de tiempo), 1 esquema propio de apoyos y 1 pizarra.",
+            media: "1 video oficial de FIBA relacionado (sin marcas de tiempo), 1 esquema propio de apoyos, 1 pizarra de lectura y 2 pizarras de ejercicios.",
             figure: "bandeja-steps",
             modeIntro: {
                 player: "**Modo jugador:** el ritmo de pies por cada lado y cómo practicarlo solo.",

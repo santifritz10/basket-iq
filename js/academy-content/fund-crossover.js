@@ -49,6 +49,88 @@
         }
     ];
 
+    // Pizarras de los ejercicios. Organización y recorridos, no la técnica de manos.
+    // Cada jugador tiene su balón: la pizarra muestra solo el del jugador que ejecuta.
+    var ZZ_CONES = [[2.5, 4.6], [5.0, 2.6], [7.5, 4.6], [10.0, 2.6], [12.5, 4.6]];
+    var FULL = { court: "full", rotation: 90 };
+    boards.push(
+        {
+            id: "zigzag",
+            title: "Zigzag de crossover entre conos",
+            kind: "method",
+            intro: "Una fila de cuatro y cinco conos en zigzag (unos 3 metros entre conos) desde la línea de fondo hasta media cancha. Cada jugador tiene su balón; la pizarra sigue solo al que ejecuta. Muestra el recorrido, no la técnica del cambio de mano.",
+            spec: {
+                view: VIEW,
+                cones: ZZ_CONES,
+                players: { o1: O("1", 0.6, 3.6), o2: O("2", 0.6, 2.65), o3: O("3", 0.6, 1.7), o4: O("4", 0.6, 0.75) },
+                phases: [
+                    { name: "Organización", note: "Fila en la línea de fondo, un balón por jugador. Cinco conos en zigzag hasta media cancha, separados unos 3 metros.", ball: "o1" },
+                    { name: "Hacia el primer cono", note: "Dribbla con la mano del lado del cono (acá, la derecha) y se acerca al cono sin frenar.", strokes: [["dribble", "o1", [1.7, 4.6]]] },
+                    { name: "Crossover antes del cono y al segundo", note: "El cambio de mano va antes de llegar al cono, bajo y por delante. Sale hacia el segundo cono con la otra mano.", strokes: [["dribble", "o1", [4.2, 2.6]]] },
+                    { name: "Tercer cono", note: "Otro cambio antes del cono. Cada cono es un cambio: mirada arriba y sin frenar.", strokes: [["dribble", "o1", [6.7, 4.6]]] },
+                    { name: "Cuarto cono", note: "Mismo patrón hacia el otro lado. Los dos primeros botes después del cambio son los más rápidos.", strokes: [["dribble", "o1", [9.2, 2.6]]] },
+                    { name: "Quinto cono", note: "Último cambio antes del cono.", strokes: [["dribble", "o1", [11.7, 4.6]]] },
+                    { name: "Salida", note: "Termina el recorrido hacia media cancha manteniendo el bote bajo.", strokes: [["dribble", "o1", [13.5, 3.4]]] },
+                    { name: "Vuelta por afuera con la mano débil", note: "Vuelve trotando por afuera de los conos, dribblando con la mano débil, y se pone al final de la fila.", strokes: [["dribble", "o1", [1.7, 0.8], 1.3]] },
+                    { name: "Rotación", note: "La fila avanza un lugar y sale el siguiente con su balón. En la práctica, el siguiente puede salir cuando el anterior pasó el segundo cono.", strokes: [["move", "o2", [0.6, 3.6]], ["move", "o3", [0.6, 2.65]], ["move", "o4", [0.6, 1.7]], ["move", "o1", [0.6, 0.75]]] }
+                ]
+            }
+        },
+        {
+            id: "zigzag-bandeja",
+            title: "Progresión: zigzag terminando con bandeja",
+            kind: "interpretation",
+            intro: "Para terminar en el aro, la fila sale desde media cancha y el zigzag va hacia el aro (cuatro conos). Es una forma de organizar la progresión «Terminar con bandeja»; la técnica de la bandeja está en su propia ficha.",
+            spec: {
+                view: VIEW,
+                cones: [[12.0, 5.4], [9.5, 3.4], [7.0, 5.4], [4.5, 3.4]],
+                players: { o1: O("1", 13.5, 4.4), o2: O("2", 13.5, 3.45), o3: O("3", 13.5, 2.5) },
+                phases: [
+                    { name: "Organización", note: "Fila en media cancha, un balón por jugador. Cuatro conos en zigzag hacia el aro.", ball: "o1" },
+                    { name: "Primer cono", note: "Mismo cambio que en el ejercicio original: antes del cono, bajo y cerca.", strokes: [["dribble", "o1", [12.8, 5.4]]] },
+                    { name: "Segundo cono", strokes: [["dribble", "o1", [10.3, 3.4]]], note: "Crossover y salida con la otra mano." },
+                    { name: "Tercer cono", strokes: [["dribble", "o1", [7.8, 5.4]]], note: "Cambio antes del cono, mirada arriba." },
+                    { name: "Cuarto cono", strokes: [["dribble", "o1", [5.3, 3.4]]], note: "Último cambio: ahora el camino al aro queda libre." },
+                    { name: "Ataque al aro", note: "Después del último cambio acelera hacia el aro con dos botes largos.", strokes: [["dribble", "o1", [2.6, 5.8]]] },
+                    { name: "Bandeja", note: "Termina con bandeja. Recoge su rebote y vuelve por afuera al final de la fila.", strokes: [["shot", "o1", HOOP]] }
+                ]
+            }
+        },
+        {
+            id: "zigzag-oposicion",
+            title: "Progresión: el último tramo con un defensor",
+            kind: "interpretation",
+            intro: "Después del cuarto cono espera un defensor pasivo: solo se desplaza para cerrar un lado, no roba. El atacante cambia de mano cuando el defensor se compromete. Es el paso previo al «Uno contra uno en carril».",
+            spec: {
+                view: VIEW,
+                cones: ZZ_CONES,
+                players: { o1: O("1", 9.2, 2.6), x1: D("1", 11.6, 3.4) },
+                phases: [
+                    { name: "Llegada al último tramo", note: "El atacante viene del cuarto cono (después de hacer el zigzag). El defensor espera entre el cuarto y el quinto cono.", ball: "o1" },
+                    { name: "Llevar al defensor", note: "El atacante ataca un lado y el defensor se desplaza para cerrarlo.", strokes: [["dribble", "o1", [10.8, 2.2]], ["rotation", "x1", [11.7, 2.6]]] },
+                    { name: "Crossover y salida", note: "Con el defensor comprometido, cambio de mano por delante y salida hacia el lado libre. El defensor llega tarde.", strokes: [["dribble", "o1", [13.4, 4.6]], ["rotation", "x1", [12.4, 3.5]]] }
+                ]
+            }
+        },
+        {
+            id: "carril",
+            title: "Uno contra uno en carril",
+            kind: "method",
+            intro: "Cancha completa dividida en carriles de unos 5 metros con conos. La pizarra muestra una pareja en el carril central; el resto de las parejas hace lo mismo en su carril.",
+            spec: {
+                view: FULL,
+                cones: [[0.3, 5], [0.3, 10], [7, 5], [7, 10], [14, 5], [14, 10]],
+                players: { o1: O("1", 0.8, 7.5), x1: D("1", 2.0, 7.5) },
+                phases: [
+                    { name: "Organización", note: "Atacante con balón en la línea de fondo y defensor enfrente, a un brazo. No se puede salir del carril.", ball: "o1", zones: [{ x: 0, y: 5, w: 14, h: 5, color: "#f97316" }] },
+                    { name: "Llevar al defensor", note: "El atacante ataca un lado del carril y el defensor se desplaza de frente para cerrarlo.", strokes: [["dribble", "o1", [4.2, 9.0]], ["rotation", "x1", [5.2, 8.8]]] },
+                    { name: "Crossover cuando se compromete", note: "Cuando el defensor cerró ese lado, cambio de mano por delante, a unos dos metros de él, y salida hacia el otro lado.", strokes: [["dribble", "o1", [6.8, 6.2]], ["rotation", "x1", [6.4, 7.6]]] },
+                    { name: "Cruzar media cancha", note: "El atacante suma un punto si cruza media cancha sin salir del carril. Si el defensor toca el balón, se reinicia. En la vuelta cambian los roles.", strokes: [["dribble", "o1", [14.6, 6.6]], ["rotation", "x1", [13.2, 7.2]]] }
+                ]
+            }
+        }
+    );
+
     var aprender = [
         {
             id: "que-es", title: "Qué es", kind: "interpretation",
@@ -186,6 +268,8 @@
             id: "ej-zigzag",
             name: "Zigzag de crossover entre conos",
             solo: true,
+            board: "zigzag",
+            variantBoards: { "p:2": "zigzag-bandeja", "p:3": "zigzag-oposicion" },
             works: ["Crossover", "Drible de avance", "Cambio de ritmo"],
             meta: { fundamento: "Crossover", fundamentos: ["crossover", "drible-avance", "cambio-ritmo"], objetivo: "Cambio de mano bajo y cerca", categories: ["Mini", "U13", "U15", "U17"], level: "Inicial", minPlayers: 1, maxPlayers: 16, minutes: [6, 10], court: "half", hoops: 0, materials: ["Balones", "Conos"], optionalMaterials: [], blockType: "fundamentos" },
             adaptations: [{ id: "sin-conos", label: "Sin conos", text: "Usar líneas de la cancha o zapatillas como referencias.", req: { materials: ["Balones"] } }],
@@ -207,7 +291,7 @@
             errors: ["Bote alto en el cambio", "Mirar el balón", "Frenar en cada cono"],
             corrections: ["Marcar una línea con cinta a la altura de la rodilla", "El entrenador muestra números con los dedos al final", "Acelerar los dos primeros botes después del cambio"],
             variants: ["Con señal: el entrenador levanta un brazo y el jugador cambia en ese momento", "Hesitation crossover en el cono central", "Doble crossover en el último cono"],
-            progressions: ["Más velocidad", "Conos más juntos", "Terminar con bandeja"],
+            progressions: ["Más velocidad", "Conos más juntos", "Terminar con bandeja", "Con oposición: un defensor pasivo entre los dos últimos conos (solo se desplaza)"],
             regressions: ["Caminando", "Sin conos, en el lugar", "Balón más chico"],
             evaluation: ["Cambios por debajo de la rodilla", "Mirada arriba al final", "Sin pérdidas en la vuelta"],
             basis: "Propuesta de Basket Lab. Retoma la idea de las actividades de bote con consignas del manual WABC de minibásquet (cambiar de velocidad, dirección y mano) [S3]."
@@ -215,6 +299,7 @@
         {
             id: "ej-carril",
             name: "Uno contra uno en carril",
+            board: "carril",
             works: ["Crossover", "Contención del dribbling", "Desplazamiento defensivo"],
             meta: { fundamento: "Crossover", fundamentos: ["crossover", "contencion", "desplazamiento"], objetivo: "Cambiar cuando el defensor se compromete", categories: ["U13", "U15", "U17", "Mayores"], level: "Intermedio", minPlayers: 2, maxPlayers: 16, minutes: [8, 12], court: "full", hoops: 0, materials: ["Balones", "Conos"], optionalMaterials: [], blockType: "fundamentos" },
             adaptations: [{ id: "media-cancha", label: "En media cancha", text: "Carriles de 14 metros, ida y vuelta cambiando roles.", req: { court: "half" } }],
@@ -280,7 +365,7 @@
         crumbs: "Basket Lab · Fundamentos · Dominio del balón · Cambios de dirección",
         sectionLabel: "Fundamentos · Dominio del balón",
         playCategory: "Fundamentos",
-        meta: ["Dominio del balón", "Nivel inicial", "1 pizarra", "1 video oficial", "2 ejercicios + 1 compartido"],
+        meta: ["Dominio del balón", "Nivel inicial", "5 pizarras", "1 video oficial", "2 ejercicios + 1 compartido"],
         updated: "2026-11-28",
         tabOrder: ["aprender", "visualizar", "entrenar", "evaluar", "fuentes"],
         modes: true,
@@ -295,7 +380,7 @@
             level: "Inicial (base de las combinaciones de dribbling).",
             prereqs: ["Drible de control con las dos manos", "Drible de avance"],
             applications: ["Uno contra uno desde el perímetro", "Atacar a un defensor que llega en closeout", "Cambiar el lado del ataque en transición"],
-            media: "1 video oficial de FIBA relacionado (sin marcas de tiempo), 1 esquema propio y 1 pizarra.",
+            media: "1 video oficial de FIBA relacionado (sin marcas de tiempo), 1 esquema propio y 5 pizarras (una de lectura y cuatro de ejercicios).",
             figure: "crossover-path",
             modeIntro: {
                 player: "**Modo jugador:** qué hacer, cuándo usarlo y cómo practicarlo solo.",

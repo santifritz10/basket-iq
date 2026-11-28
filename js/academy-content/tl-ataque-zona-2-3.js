@@ -72,6 +72,25 @@
                     { name: "Lectura", note: "Si X5 no sube: tiro. Si X5 sube: pase al short corner o al aro. Si X3 se hunde: el ala queda libre.", strokes: [["pass", "o5", "o4"]] }
                 ]
             }
+        },
+        {
+            id: "inversion-dos-pases",
+            title: "Inversión en dos pases",
+            kind: "method",
+            intro: "Tres atacantes en el perímetro (ala, arriba, ala) contra la zona 2-3 completa. El balón empieza en un ala y tiene que llegar al ala contraria en dos pases como máximo, antes de que la zona termine de desplazarse.",
+            spec: {
+                view: VIEW,
+                players: {
+                    o2: O("2", 5.8, 2.0), o1: O("1", 8.6, 7.5), o3: O("3", 5.8, 13.0),
+                    x1: D("1", 5.4, 3.4), x2: D("2", 6.4, 7.0), x3: D("3", 2.6, 2.6), x5: D("5", 2.0, 6.0), x4: D("4", 2.2, 9.6)
+                },
+                phases: [
+                    { name: "Organización", note: "Balón en el ala derecha. La zona 2-3 está cargada hacia el balón.", ball: "o2" },
+                    { name: "Primer pase: arriba", note: "Pase de pecho al jugador de arriba. La zona empieza a desplazarse en bloque.", strokes: [["pass", "o2", "o1"], ["rotation", "x1", [6.6, 5.0]], ["rotation", "x2", [7.6, 7.8]], ["rotation", "x3", [2.4, 4.4]], ["rotation", "x5", [1.9, 7.2]], ["rotation", "x4", [2.4, 10.4]]] },
+                    { name: "Segundo pase: al ala contraria", note: "Pase por encima de la cabeza al ala contraria, sin dribbling. El defensor de ese lado todavía está en camino.", strokes: [["pass", "o1", "o3"], ["rotation", "x2", [6.2, 11.0]], ["rotation", "x1", [7.4, 8.6]], ["rotation", "x4", [2.8, 11.8]], ["rotation", "x5", [1.9, 8.6]], ["rotation", "x3", [2.2, 5.8]]] },
+                    { name: "Lectura del que recibe", note: "El defensor llega tarde: tiro. Si llegara a tiempo y desequilibrado, el ala ataca el closeout con dribbling.", strokes: [["shot", "o3", HOOP]], zones: [{ x: 5.2, y: 12.4, w: 1.3, h: 1.3, color: "#22c55e" }] }
+                ]
+            }
         }
     ];
 
@@ -451,6 +470,7 @@
             meta: { fundamento: "Ataque contra zona 2-3", fundamentos: ["pase-pecho", "pase-cabeza", "catch-shoot", "skip"], objetivo: "Mover el balón más rápido que la zona", categories: ["U17", "Mayores"], level: "Inicial", minPlayers: 8, maxPlayers: 12, minutes: [8, 12], court: "half", hoops: 1, materials: ["Balones"], optionalMaterials: [], blockType: "tactica" },
             adaptations: [],
             kind: "method",
+            board: "inversion-dos-pases",
             refs: ["S2"],
             objective: "Llevar el balón de un ala a la otra en dos pases como máximo y atacar al defensor que llega tarde.",
             secondary: ["Recepción lista para tirar", "Ataque al closeout"],
@@ -521,7 +541,7 @@
         subtitle: "Ocupar los huecos, usar el poste alto y el short corner, invertir el balón y obligar a cada defensor a decidir.",
         sectionLabel: "Laboratorio táctico · Ataque colectivo",
         playCategory: "Ataque",
-        meta: ["Concepto colectivo", "Desde U17 (según reglamento)", "2 pizarras", "Simulador", "2 ejercicios"],
+        meta: ["Concepto colectivo", "Desde U17 (según reglamento)", "3 pizarras", "Simulador", "2 ejercicios"],
         updated: "2026-11-28",
         tabOrder: ["aprender", "visualizar", "simular", "entrenar", "variantes", "fuentes"],
         quickJumps: [

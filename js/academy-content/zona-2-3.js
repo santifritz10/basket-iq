@@ -476,6 +476,7 @@
                     },
                     {
                         name: "Pase de B a C",
+                        note: "X3 sale a la esquina a tomar el balón, X5 lo acompaña por debajo y el resto de la zona se corre hacia el lado del balón.",
                         strokes: [
                             ["pass", "o2", "o4"],
                             ["rotation", "x3", [1.7, 1.6]],

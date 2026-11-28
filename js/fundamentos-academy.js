@@ -168,15 +168,18 @@
     function exerciseCard(it, host) {
         var ex = it.ex;
         var fav = host && host.isExerciseFavorite ? host.isExerciseFavorite(it.article.id, ex.id) : null;
-        return '<article class="fa-ex">' +
+        var canOpen = host && host.openExercise;
+        return '<article class="fa-ex' + (canOpen ? " bl-card" : "") + '">' +
             '<p class="fa-ex-from">' + esc(it.article.title) + (ex.solo ? " · se puede practicar solo" : "") + "</p>" +
-            "<h4>" + esc(ex.name) + "</h4>" +
+            (canOpen ? '<h4><a class="bl-card-link" href="#" data-open-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '">' + esc(ex.name) + "</a></h4>" : "<h4>" + esc(ex.name) + "</h4>") +
             '<p class="fa-ex-obj">' + esc(String(ex.objective || "").replace(/\*\*/g, "")) + "</p>" +
             '<p class="fa-ex-meta"><span>' + esc(ex.level) + "</span><span>" + esc(ex.playersShort || ex.players) + "</span><span>" + esc(ex.duration) + "</span></p>" +
             '<div class="fa-ex-actions">' +
             (host && host.addExercise ? '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-add-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '">Añadir al entrenamiento</button>' : "") +
             (fav != null ? '<button type="button" class="tb-btn tb-btn--small fa-exfav' + (fav ? " is-on" : "") + '" data-fav-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ Guardado" : "☆ Guardar") + "</button>" : "") +
-            '<button type="button" class="tb-btn tb-btn--small" data-open-article="' + esc(it.article.id) + '" data-open-section="' + esc(ex.id) + '">' + (ex.board ? "Ver con pizarra y variantes" : "Ver variantes") + "</button>" +
+            (canOpen
+                ? '<button type="button" class="tb-btn tb-btn--small" data-open-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '" data-ex-tab="variantes">Ver variantes</button>'
+                : '<button type="button" class="tb-btn tb-btn--small" data-open-article="' + esc(it.article.id) + '" data-open-section="' + esc(ex.id) + '">' + (ex.board ? "Ver con pizarra y variantes" : "Ver variantes") + "</button>") +
             "</div></article>";
     }
 
@@ -571,6 +574,13 @@
                 fav.classList.toggle("is-on", on);
                 fav.textContent = on ? "★ Guardado" : "☆ Guardar";
                 host.setExerciseFavorite(fav.getAttribute("data-fav-ex"), fav.getAttribute("data-ex"), on);
+                return;
+            }
+            var ox = e.target.closest("[data-open-ex]");
+            if (ox && host && host.openExercise) {
+                e.preventDefault();
+                if (scrollKey) rememberScroll(scrollKey, fa);
+                host.openExercise(ox.getAttribute("data-open-ex"), ox.getAttribute("data-ex"), ox.getAttribute("data-ex-tab") ? { tab: ox.getAttribute("data-ex-tab") } : null);
                 return;
             }
             var t = e.target.closest("[data-concept],[data-area],[data-home],[data-open-article]");

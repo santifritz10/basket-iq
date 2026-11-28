@@ -170,7 +170,10 @@
      *     move: { x1: [x, y] },          // posiciones nuevas (el resto se conserva)
      *     ball: "o1" | [x, y],           // poseedor o posición libre
      *     strokes: [[type, from, to, bend]],   // from/to: id de jugador o [x, y]; bend: curvatura en metros
-     *     zones: [{ x, y, w, h, color }], texts: [{ x, y, text, size, color }]
+     *     zones: [{ x, y, w, h, color }], texts: [{ x, y, text, size, color }],
+     *     cones: [[x, y]]                // conos de esta fase en adelante (reemplaza a los anteriores)
+     *   }],
+     *   cones: [[x, y]]                  // conos (materiales) desde la primera fase
      *   }]
      * }
      */
@@ -184,6 +187,7 @@
         var texts = [];
         var carry = {};
         var carryBall;
+        var cones = Array.isArray(spec.cones) ? spec.cones : [];
         var MOVES = { move: 1, cut: 1, dribble: 1, screen_on: 1, screen_off: 1, rotation: 1 };
         var phases = (spec.phases || []).map(function (ph, i) {
             // Lo que dibujan los trazos de la fase anterior pasa a ser la posición de esta fase.
@@ -229,6 +233,10 @@
             // Zonas y textos se mantienen de una fase a la siguiente salvo que la fase los redefina.
             if (ph.zones !== undefined) zones = ph.zones;
             if (ph.texts !== undefined) texts = ph.texts;
+            if (ph.cones !== undefined) cones = ph.cones;
+            cones.forEach(function (c, k) {
+                objects.unshift({ id: "c" + k, kind: "cone", x: c[0], y: c[1] });
+            });
             zones.forEach(function (z, k) {
                 objects.unshift({ id: z.id || "z" + k, kind: "zone", x: z.x, y: z.y, w: z.w, h: z.h, color: z.color || "#f97316" });
             });
@@ -403,6 +411,7 @@
             '<p class="ac-ex-objective">' + fmt(ex.objective) + "</p>" +
             (ex.works && ex.works.length ? '<p class="ac-ex-works">Trabaja: ' + ex.works.map(esc).join(" · ") + "</p>" : "") +
             '<div class="ac-ex-actions">' +
+            (ctx.canOpenEx ? '<button type="button" class="tb-btn" data-open-exercise="' + esc(ex.id) + '">Abrir ficha del ejercicio</button>' : "") +
             (ctx.canAdd ? '<button type="button" class="tb-btn tb-btn--accent" data-add-exercise="' + esc(ex.id) + '">Añadir al entrenamiento</button>' : "") +
             (fav != null ? '<button type="button" class="tb-btn ac-exfav' + (fav ? " is-on" : "") + '" data-fav-exercise="' + esc(ex.id) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ Guardado" : "☆ Guardar") + "</button>" : "") +
             (hasVariants ? '<button type="button" class="tb-btn" data-show-variants="' + esc(ex.id) + '">Ver variantes</button>' : "") +
@@ -429,7 +438,8 @@
             (ex.board ? '<div class="ac-board-slot" data-board="' + esc(ex.board) + '"></div>' : "") +
             '<dl class="ac-ex-grid">' + rows + "</dl>" +
             '<p class="ac-ex-basis"><strong>Fuente o fundamento técnico:</strong> ' + fmt(ex.basis) + "</p>" +
-            (ctx.canAdd || ctx.canAsk ? '<div class="ac-ex-actions">' +
+            (ctx.canAdd || ctx.canAsk || ctx.canOpenEx ? '<div class="ac-ex-actions">' +
+                (ctx.canOpenEx ? '<button type="button" class="tb-btn" data-open-exercise="' + esc(ex.id) + '">Abrir ficha del ejercicio</button>' : "") +
                 (ctx.canAdd ? '<button type="button" class="tb-btn tb-btn--accent" data-add-exercise="' + esc(ex.id) + '">Añadir al entrenamiento</button>' : "") +
                 (ctx.canAsk ? '<button type="button" class="tb-btn" data-ask-exercise="' + esc(ex.id) + '">Analizar con mi Asistente IA</button>' : "") +
                 (ctx.canLibrary ? '<button type="button" class="tb-btn" data-open-library>Ver biblioteca de ejercicios</button>' : "") + "</div>" : "") +
@@ -585,16 +595,19 @@
         var usedStrokes = {};
         var hasZone = false;
         var hasBall = false;
+        var hasCone = false;
         doc.phases.forEach(function (ph) {
             ph.strokes.forEach(function (s) { usedStrokes[s.type] = true; });
             ph.objects.forEach(function (o) {
                 if (o.kind === "zone") hasZone = true;
+                if (o.kind === "cone") hasCone = true;
                 if (o.kind === "ball") hasBall = true;
             });
         });
         var legendItems = ['<li>' + PLAYER_ICON.offense + " Atacante</li>", "<li>" + PLAYER_ICON.defense + " Defensor</li>"];
         if (hasBall) legendItems.push("<li>" + PLAYER_ICON.ball + " Balón</li>");
         if (hasZone) legendItems.push("<li>" + PLAYER_ICON.zone + " Espacio relevante</li>");
+        if (hasCone) legendItems.push('<li><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 4l6 15H6z" fill="#f97316" stroke="#7c2d12" stroke-width="1.2"/></svg> Cono</li>');
         Board.STROKE_ORDER.forEach(function (k) {
             if (usedStrokes[k]) legendItems.push('<li><span class="ac-legend-stroke">' + ((Board.ICONS && Board.ICONS[k]) || "") + "</span>" + esc(Board.STROKE_TYPES[k].label) + "</li>");
         });
@@ -884,7 +897,7 @@
             });
             activeViewers.forEach(function (v) { v.stop(); });
             activeViewers = [];
-            var ctx = { compact: !!media, isExFav: host.isExerciseFavorite ? function (exId) { return host.isExerciseFavorite(article.id, exId); } : null, mode: current.mode, conceptId: article.conceptId || null, boardsById: boardsById, canAdd: !!host.onAddExercise, canLibrary: !!host.onOpenLibrary, canAsk: !!host.onAskAssistant, challenges: host.onOpenChallenge ? challenges : [], canStudy: !!host.setStudied, isStudied: isStudied };
+            var ctx = { compact: !!media, isExFav: host.isExerciseFavorite ? function (exId) { return host.isExerciseFavorite(article.id, exId); } : null, mode: current.mode, conceptId: article.conceptId || null, boardsById: boardsById, canAdd: !!host.onAddExercise, canOpenEx: !!host.onOpenExercise, canLibrary: !!host.onOpenLibrary, canAsk: !!host.onAskAssistant, challenges: host.onOpenChallenge ? challenges : [], canStudy: !!host.setStudied, isStudied: isStudied };
             content.innerHTML = renderTab(article, tab, ctx);
             var secs = tabSections(article, tab, ctx);
             toc.innerHTML = '<p class="ac-toc-title">En esta pestaña</p><ol>' + secs.map(function (s) {
@@ -1056,6 +1069,11 @@
                 var card = showVar.closest(".ac-exercise");
                 var fold = card && card.querySelector('[data-fold="variants"]');
                 if (fold) { fold.open = true; fold.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+                return;
+            }
+            var openEx = e.target.closest("[data-open-exercise]");
+            if (openEx && host.onOpenExercise) {
+                host.onOpenExercise(article, openEx.getAttribute("data-open-exercise"));
                 return;
             }
             var addEx = e.target.closest("[data-add-exercise]");
