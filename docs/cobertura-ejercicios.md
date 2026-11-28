@@ -11,32 +11,32 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 31 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 10 |
+| Subáreas con al menos un ejercicio | 34 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 15 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 22 |
-| Conceptos sin ejercicios | 53 |
-| Conceptos con el mínimo cumplido (3 completos) | 9 |
-| Conceptos con el objetivo cumplido (5) | 2 |
-| Ejercicios en la Academia | 39 |
-| Ejercicios completos | 39 |
-| Con pizarra válida | 39 |
-| Con secuencia animada | 39 |
+| Conceptos con al menos un ejercicio | 35 |
+| Conceptos sin ejercicios | 40 |
+| Conceptos con el mínimo cumplido (3 completos) | 22 |
+| Conceptos con el objetivo cumplido (5) | 4 |
+| Ejercicios en la Academia | 66 |
+| Ejercicios completos | 66 |
+| Con pizarra válida | 66 |
+| Con secuencia animada | 66 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 39 |
-| Con representación para el PDF | 39 |
+| Se pueden añadir al entrenamiento | 66 |
+| Con representación para el PDF | 66 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 181 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **12 %** |
+| Ejercicios completos que faltan para el mínimo | 142 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **29.3 %** |
 
 ## Por fundamento
 
 | Fundamento | Subáreas | Conceptos | Con ejercicios | Completos | Pendientes | Ejercicios | Con pizarra | Animados | Interactivos | Planificador | PDF | Cobertura |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dominio del balón | 6 | 15 | 3 | 2 | 13 | 9 | 9 | 9 | 0 | 9 | 9 | 13.3 % |
+| Dominio del balón | 6 | 15 | 15 | 15 | 0 | 36 | 36 | 36 | 0 | 36 | 36 | 100 % |
 | Pase y recepción | 6 | 15 | 6 | 2 | 13 | 10 | 10 | 10 | 0 | 10 | 10 | 13.3 % |
-| Lanzamiento | 8 | 10 | 1 | 1 | 9 | 9 | 9 | 9 | 0 | 9 | 9 | 10 % |
+| Lanzamiento | 8 | 10 | 2 | 1 | 9 | 10 | 10 | 10 | 0 | 10 | 10 | 10 % |
 | Finalizaciones | 7 | 8 | 2 | 1 | 7 | 4 | 4 | 4 | 0 | 4 | 4 | 12.5 % |
 | Juego de pies | 7 | 10 | 3 | 0 | 10 | 4 | 4 | 4 | 0 | 4 | 4 | 0 % |
 | Juego en el poste | 6 | 7 | 1 | 0 | 7 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
@@ -59,21 +59,21 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Control y coordinación | Drible de control | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Protección y avance | Drible de protección | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Protección y avance | Drible de avance | Inicial | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
-| Cambios de ritmo | Cambio de ritmo | Inicial | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Cambios de ritmo | Hesitation | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Cambios de dirección | Crossover | Inicial | sí | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Cambios de dirección | Cambio entre las piernas | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Cambios de dirección | Cambio por detrás de la espalda | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Cambios de dirección | Reverso con dribbling | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de ventajas | In & out | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de ventajas | Shamgod | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de ventajas | Combinaciones de dribbling | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Aplicación frente a defensores | Drible lateral | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Aplicación frente a defensores | Drible de retroceso | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Aplicación frente a defensores | Drible de escape | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Control y coordinación | Drible de control | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Protección y avance | Drible de protección | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Protección y avance | Drible de avance | Inicial | no | 12 | 12 | 12 | 12 | Objetivo cumplido |
+| Cambios de ritmo | Cambio de ritmo | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Cambios de ritmo | Hesitation | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Cambios de dirección | Crossover | Inicial | sí | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Cambios de dirección | Cambio entre las piernas | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Cambios de dirección | Cambio por detrás de la espalda | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Cambios de dirección | Reverso con dribbling | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de ventajas | In & out | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de ventajas | Shamgod | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de ventajas | Combinaciones de dribbling | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Aplicación frente a defensores | Drible lateral | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Aplicación frente a defensores | Drible de retroceso | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Aplicación frente a defensores | Drible de escape | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 
 ### Pase y recepción
 
@@ -103,7 +103,7 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Mecánica | Tiro en suspensión | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
 | Tiro libre | Tiro libre | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
 | Tiro desde recepción | Catch and shoot | Inicial | sí | 9 | 9 | 9 | 9 | Objetivo cumplido |
-| Tiro después de dribbling | Tiro tras dribbling | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Tiro después de dribbling | Tiro tras dribbling | Intermedio | no | 1 | 1 | 1 | 1 | Menos del mínimo |
 | Tiro en movimiento | Paso adentro y tiro | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
 | Creación de espacio | Step back | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
 | Creación de espacio | Paso lateral y tiro | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
@@ -174,6 +174,33 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Ejercicio | Clave | Conceptos | Pizarra | Fases | Planificador | PDF | Falta |
 | --- | --- | --- | --- | ---: | --- | --- | --- |
+| Estaciones de control | `biblioteca-dominio:ej-estaciones-control` | drible-control | sí | 5 | sí | sí | — |
+| Mirada arriba: contá los dedos | `biblioteca-dominio:ej-mirada-arriba` | drible-control, drible-avance | sí | 4 | sí | sí | — |
+| Robá balones en la zona | `biblioteca-dominio:ej-roba-balones` | drible-control, drible-proteccion | sí | 5 | sí | sí | — |
+| Protección en el cuadrado | `biblioteca-dominio:ej-proteccion-cuadrado` | drible-proteccion, drible-control | sí | 4 | sí | sí | — |
+| Avance contra la presión en un carril | `biblioteca-dominio:ej-carril-presion` | drible-proteccion, drible-avance, retreat, escape | sí | 6 | sí | sí | — |
+| Semáforo | `biblioteca-dominio:ej-semaforo` | cambio-ritmo, drible-avance, drible-control | sí | 6 | sí | sí | — |
+| 1 contra 1 en carril: solo cambios de ritmo | `biblioteca-dominio:ej-carril-ritmo-1c1` | cambio-ritmo, hesitation, in-out | sí | 5 | sí | sí | — |
+| Hesitation entre conos | `biblioteca-dominio:ej-hesitation-conos` | hesitation, cambio-ritmo | sí | 7 | sí | sí | — |
+| Hesitation y ataque al aro con defensor en retroceso | `biblioteca-dominio:ej-hesitation-aro` | hesitation, drible-avance | sí | 6 | sí | sí | — |
+| Entre las piernas: de parado a trotando | `biblioteca-dominio:ej-entre-piernas-progresion` | between-legs | sí | 5 | sí | sí | — |
+| Puertas de cambios | `biblioteca-dominio:ej-puertas-cambios` | combos, crossover, between-legs, behind-back | sí | 6 | sí | sí | — |
+| Crear espacio con entre las piernas y retroceso | `biblioteca-dominio:ej-espacio-entre-piernas` | between-legs, retreat, combos | sí | 6 | sí | sí | — |
+| Detrás de la espalda en carrera, a la palmada | `biblioteca-dominio:ej-detras-espalda-carrera` | behind-back | sí | 5 | sí | sí | — |
+| Detrás de la espalda para esquivar al que corta el camino | `biblioteca-dominio:ej-esquivar-corte` | behind-back, escape | sí | 6 | sí | sí | — |
+| Reverso alrededor del cono | `biblioteca-dominio:ej-reverso-conos` | spin | sí | 7 | sí | sí | — |
+| Reverso de escape contra el que cierra | `biblioteca-dominio:ej-reverso-escape` | spin, escape, drible-proteccion | sí | 6 | sí | sí | — |
+| Reverso para finalizar desde la línea de fondo | `biblioteca-dominio:ej-reverso-finalizar` | spin, drible-avance | sí | 5 | sí | sí | — |
+| In & out a lo largo de la banda | `biblioteca-dominio:ej-in-out-banda` | in-out | sí | 7 | sí | sí | — |
+| 1 contra 1 desde el ala con in & out | `biblioteca-dominio:ej-in-out-ala` | in-out, drible-avance | sí | 5 | sí | sí | — |
+| Shamgod paso a paso con un cono | `biblioteca-dominio:ej-shamgod-pasos` | shamgod | sí | 6 | sí | sí | — |
+| Crossover y shamgod contra conos | `biblioteca-dominio:ej-shamgod-conos` | shamgod, combos, crossover | sí | 7 | sí | sí | — |
+| Shamgod contra el defensor que salta al balón | `biblioteca-dominio:ej-shamgod-defensor` | shamgod | sí | 6 | sí | sí | — |
+| Dos cambios contra el closeout | `biblioteca-dominio:ej-combos-closeout` | combos, crossover, between-legs | sí | 6 | sí | sí | — |
+| Drible lateral por el arco con la vista en el aro | `biblioteca-dominio:ej-lateral-arco` | drible-lateral | sí | 6 | sí | sí | — |
+| Drible lateral para abrir la línea de pase | `biblioteca-dominio:ej-lateral-pase` | drible-lateral | sí | 5 | sí | sí | — |
+| Drible lateral y tiro | `biblioteca-dominio:ej-lateral-tiro` | drible-lateral, pull-up | sí | 4 | sí | sí | — |
+| Dos botes atrás para respirar | `biblioteca-dominio:ej-retroceso-pareja` | retreat, escape | sí | 5 | sí | sí | — |
 | Bandeja paso a paso | `fund-bandeja:ej-paso-a-paso` | bandeja, stride-stop | sí | 10 | sí | sí | — |
 | Bandejas en dos filas | `fund-bandeja:ej-dos-filas` | bandeja, pase-carrera, captura | sí | 7 | sí | sí | — |
 | Persecución desde media cancha | `fund-bandeja:ej-persecucion` | bandeja, drible-avance, mano-finalizacion | sí | 3 | sí | sí | — |

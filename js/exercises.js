@@ -31,6 +31,40 @@
     ];
     var LEVELS = ["Inicial", "Intermedio", "Avanzado"];
 
+    /** Etapa metodológica (meta.etapa): orienta la progresión, no impone un orden. */
+    var STAGES = [
+        ["iniciacion", "Iniciación"],
+        ["desarrollo", "Desarrollo técnico"],
+        ["aplicacion", "Aplicación dinámica"],
+        ["oposicion", "Oposición"],
+        ["transferencia", "Transferencia al juego"]
+    ];
+    /** Tipo de tarea (meta.tipo): la metodología con la que está planteado. */
+    var TASK_TYPES = [
+        ["analitico", "Analítico"],
+        ["global", "Global"],
+        ["juego-reducido", "Juego reducido"],
+        ["descubrimiento", "Descubrimiento guiado"],
+        ["problema", "Basado en un problema"],
+        ["restricciones", "Con restricciones"],
+        ["oposicion-progresiva", "Oposición progresiva"],
+        ["situacion-real", "Situación real de juego"]
+    ];
+    function labelOf(list, id) { var f = list.filter(function (x) { return x[0] === id; })[0]; return f ? f[1] : ""; }
+    /**
+     * ¿El ejercicio tiene oposición? Usa meta.opposition si está cargado; si no, lo deduce de la
+     * pizarra (hay defensores dibujados). Sin pizarra ni dato, se considera sin oposición.
+     */
+    function hasOpposition(it) {
+        var m = it.ex.meta || {};
+        if (typeof m.opposition === "boolean") return m.opposition;
+        var b = it.ex.board && (it.article.boards || []).filter(function (x) { return x.id === it.ex.board; })[0];
+        var players = (b && b.spec && b.spec.players) || {};
+        return Object.keys(players).some(function (k) { return players[k].team === "defense"; });
+    }
+    function stageLabel(id) { return labelOf(STAGES, id); }
+    function taskTypeLabel(id) { return labelOf(TASK_TYPES, id); }
+
     function esc(str) {
         return String(str == null ? "" : str)
             .replace(/&/g, "&amp;")
@@ -231,6 +265,9 @@
             if (f.nivel && m.level !== f.nivel) return false;
             if (f.favoritos && !(f.favSet && f.favSet[it.key])) return false;
             if (f.visual && visualLevel(it) < Number(f.visual)) return false;
+            if (f.etapa && m.etapa !== f.etapa) return false;
+            if (f.oposicion === "con" && !hasOpposition(it)) return false;
+            if (f.oposicion === "sin" && hasOpposition(it)) return false;
             if (f.jugadores) {
                 // Entra si el ejercicio, o alguna de sus adaptaciones, funciona con esa cantidad.
                 var n = Number(f.jugadores);
@@ -263,19 +300,21 @@
     }
 
     function facetValues(list) {
-        var out = { fundamento: {}, objetivo: {}, categoria: {}, nivel: {}, materiales: {} };
+        var out = { fundamento: {}, objetivo: {}, categoria: {}, nivel: {}, materiales: {}, etapa: {} };
         list.forEach(function (it) {
             var m = it.ex.meta;
             out.fundamento[m.fundamento] = true;
             out.objetivo[m.objetivo] = true;
             (m.categories || []).forEach(function (c) { out.categoria[c] = true; });
             out.nivel[m.level] = true;
+            if (m.etapa) out.etapa[m.etapa] = true;
             (m.materials || []).concat(m.optionalMaterials || []).forEach(function (x) { out.materiales[x] = true; });
         });
         var res = {};
         Object.keys(out).forEach(function (k) {
             res[k] = Object.keys(out[k]).filter(Boolean).sort(function (a, b) {
                 if (k === "nivel") return LEVELS.indexOf(a) - LEVELS.indexOf(b);
+                if (k === "etapa") return STAGES.map(function (x) { return x[0]; }).indexOf(a) - STAGES.map(function (x) { return x[0]; }).indexOf(b);
                 return a.localeCompare(b, "es");
             });
         });
@@ -523,6 +562,10 @@
             '<label class="exl-f"><span>Cancha</span><select name="cancha"><option value="">Cualquiera</option><option value="half"' + (f.cancha === "half" ? " selected" : "") + '>Tengo media cancha</option><option value="full"' + (f.cancha === "full" ? " selected" : "") + ">Solo de cancha completa</option></select></label>" +
             '<label class="exl-f"><span>Aros disponibles</span><input type="number" min="0" max="12" name="aros" value="' + esc(f.aros || "") + '" placeholder="Ej: 2"></label>' +
             '<label class="exl-f"><span>Visualización</span><select name="visual"><option value="">Cualquiera</option><option value="1"' + (f.visual === "1" ? " selected" : "") + '>Con pizarra</option><option value="2"' + (f.visual === "2" ? " selected" : "") + ">Con secuencia animada</option></select></label>" +
+            (facets.etapa.length ? '<label class="exl-f"><span>Etapa metodológica</span><select name="etapa"><option value="">Todas</option>' + facets.etapa.map(function (e) {
+                return '<option value="' + esc(e) + '"' + (f.etapa === e ? " selected" : "") + ">" + esc(stageLabel(e)) + "</option>";
+            }).join("") + "</select></label>" : "") +
+            '<label class="exl-f"><span>Oposición</span><select name="oposicion"><option value="">Con y sin</option><option value="con"' + (f.oposicion === "con" ? " selected" : "") + '>Con oposición</option><option value="sin"' + (f.oposicion === "sin" ? " selected" : "") + ">Sin oposición</option></select></label>" +
             '<fieldset class="exl-f exl-f--mat"><legend>Materiales disponibles</legend>' + facets.materiales.map(function (m) {
                 var on = (f.materiales || []).indexOf(m) >= 0;
                 return '<label class="exl-check"><input type="checkbox" name="materiales" value="' + esc(m) + '"' + (on ? " checked" : "") + "> " + esc(m) + "</label>";
@@ -552,6 +595,8 @@
                 cancha: fd.get("cancha") || "",
                 aros: fd.get("aros") || "",
                 visual: fd.get("visual") || "",
+                etapa: fd.get("etapa") || "",
+                oposicion: fd.get("oposicion") || "",
                 materiales: fd.getAll("materiales"),
                 favoritos: !!fd.get("favoritos")
             };
@@ -988,6 +1033,11 @@
     return {
         COURT_LABEL: COURT_LABEL,
         BLOCK_TYPES: BLOCK_TYPES,
+        STAGES: STAGES,
+        TASK_TYPES: TASK_TYPES,
+        stageLabel: stageLabel,
+        taskTypeLabel: taskTypeLabel,
+        hasOpposition: hasOpposition,
         VISUAL_LEVELS: VISUAL_LEVELS,
         exerciseKey: exerciseKey,
         parseKey: parseKey,

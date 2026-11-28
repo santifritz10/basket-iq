@@ -5978,6 +5978,8 @@ function renderExerciseFichaSection(sectionId) {
         },
         openArticle: function (it) {
             if (it.article.conceptId) { openFundamentosArticle(it.article.id, { tab: "entrenar", section: it.ex.id }); return; }
+            // Biblioteca de un área (sin página propia): vuelve al área de Fundamentos.
+            if (it.article.libraryArea && cat && cat.areaSection) { loadContent(cat.areaSection(it.article.libraryArea)); return; }
             openAcademyExercise(it.article.id, it.ex.id);
         },
         openLibrary: function () { loadContent("biblioteca_ejercicios"); },
