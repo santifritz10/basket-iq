@@ -1455,6 +1455,8 @@ function buildEntrenamientoPrintHtml(ent) {
     .bloquePdfPlayHead{ display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px; color:#1e3a5f; }
     .bloquePdfPlayMeta{ font-size:12px; color:var(--muted); font-weight:600; }
     .bloquePdfPlayDesc{ margin:0 0 8px; font-size:12px; line-height:1.45; color:#374151; white-space:pre-wrap; }
+    .bloquePdfPlaySeq{ grid-column:1/-1; margin:4px 0 0 18px; padding:0; font-size:11.5px; line-height:1.4; color:#374151; }
+    .bloquePdfPlaySeq li{ margin:0 0 2px; }
     .bloquePdfPlaySteps{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
     .bloquePdfPlayStep{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#f8fafc; }
     .bloquePdfPlayStepNum{ display:block; padding:6px 10px; font-size:11px; font-weight:700; background:#1e3a5f; color:#fff; }
@@ -1547,6 +1549,14 @@ function buildEntrenamientoPrintHtml(ent) {
 
 /** Datos del entrenamiento para PDF: si estás en el editor, usa lo que hay en el formulario (aunque no guardaste). */
 /** Pizarra del ejercicio de la Academia (o de su variante) para el PDF, sin copiarla a "Jugadas". */
+/** Índices de fotogramas para el PDF: todos si son pocos; si no, inicio, intermedios repartidos y final. */
+function pdfBoardFramePicks(n, max) {
+    if (n <= max) return Array.from({ length: n }, (_, i) => i);
+    const out = [];
+    for (let k = 0; k < max; k++) out.push(Math.round(k * (n - 1) / (max - 1)));
+    return out.filter((v, i, a) => a.indexOf(v) === i);
+}
+
 function buildBloqueAcademyBoardPrintHtml(b) {
     var ref = b && b.academy_ref;
     var engine = getBoardEngine();
@@ -1556,14 +1566,23 @@ function buildBloqueAcademyBoardPrintHtml(b) {
     if (!def) return "";
     try {
         var doc = window.BasketAcademy.boardFromSpec(def.spec, engine);
-        var steps = doc.phases.map(function (ph, i) {
+        // Secuencias largas: hasta 4 fotogramas representativos (inicio, intermedios y final)
+        // y la secuencia completa numerada en texto, para que el PDF no se vuelva pesado.
+        var picks = pdfBoardFramePicks(doc.phases.length, 4);
+        var steps = picks.map(function (i) {
+            var ph = doc.phases[i];
             return '<div class="bloquePdfPlayStep"><span class="bloquePdfPlayStepNum">Paso ' + (i + 1) + "</span>" +
                 '<img src="' + engine.renderPhaseImage(doc, i, { width: 900 }) + '" alt="Paso ' + (i + 1) + '" />' +
                 (ph.note ? '<p class="bloquePdfPlayDesc">' + escapeHtml(ph.name + ": " + ph.note) + "</p>" : "") + "</div>";
         }).join("");
+        if (picks.length < doc.phases.length) {
+            steps += '<ol class="bloquePdfPlaySeq">' + doc.phases.map(function (ph) {
+                return "<li><strong>" + escapeHtml(ph.name) + "</strong>" + (ph.note ? ": " + escapeHtml(ph.note) : "") + "</li>";
+            }).join("") + "</ol>";
+        }
         var extra = "";
         if (Array.isArray(b.consignas_propias) && b.consignas_propias.length) extra += '<p class="bloquePdfPlayDesc"><strong>Consignas de esta sesión:</strong> ' + escapeHtml(b.consignas_propias.join(" · ")) + "</p>";
-        return '<div class="bloquePdfPlay"><div class="bloquePdfPlayHead"><strong>' + escapeHtml(def.title) + '</strong><span class="bloquePdfPlayMeta">Pizarra del ejercicio · ' + doc.phases.length + " paso(s)</span></div>" +
+        return '<div class="bloquePdfPlay"><div class="bloquePdfPlayHead"><strong>' + escapeHtml(def.title) + '</strong><span class="bloquePdfPlayMeta">Pizarra del ejercicio · ' + doc.phases.length + " paso(s)" + (picks.length < doc.phases.length ? " · " + picks.length + " fotogramas" : "") + "</span></div>" +
             extra + '<div class="bloquePdfPlaySteps">' + steps + "</div></div>";
     } catch (e) {
         console.warn("[PDF] no se pudo dibujar la pizarra del ejercicio", e);

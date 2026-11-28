@@ -10,7 +10,8 @@
     "migrate:player-domain": "node scripts/migrate-player-domain.mjs",
     "reconcile:player-domain": "node scripts/reconcile-player-domain.mjs",
     "repair:players": "node scripts/repair-player-duplicates.mjs",
-    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/*.test.mjs"
+    "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON tests/*.test.mjs",
+    "audit:ejercicios": "node scripts/audit-ejercicios.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.32.0",
