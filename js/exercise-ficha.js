@@ -179,7 +179,7 @@
             '<p class="xf-kicker">Ejercicio · ' + esc(m.fundamento || "") + '<span class="xf-prov xf-prov--' + esc(E.provenance(ex).id) + '">' + esc(E.provenance(ex).label) + "</span></p>" +
             "<h2>" + esc(ex.name) + "</h2>" +
             '<p class="xf-lead">' + fmt(ex.objective) + "</p>" +
-            '<div class="ac-ex-chips xf-chips">' + chips([ex.level, ex.playersShort || ex.players, ex.duration, ex.space, (m.hoops === 0 ? "Sin aro" : null)]) + "</div>" +
+            '<div class="ac-ex-chips xf-chips">' + chips([ex.level, ex.playersShort || ex.players, ex.duration, ex.space, (m.hoops === 0 ? "Sin aro" : null), E.stageLabel ? E.stageLabel(m.etapa) : null, E.taskTypeLabel ? E.taskTypeLabel(m.tipo) : null, E.hasOpposition ? (E.hasOpposition(item) ? "Con oposición" : "Sin oposición") : null]) + "</div>" +
             '<dl class="xf-meta">' +
             (concepts.length ? '<div><dt>Fundamentos</dt><dd>' + concepts.map(function (c) { return '<button type="button" class="xf-tag" data-concept="' + esc(c.id) + '">' + esc(c.name) + "</button>"; }).join("") + "</dd></div>" : "") +
             (tactical.length ? '<div><dt>Trabaja también</dt><dd>' + chips(tactical, "xf-tag xf-tag--plain") + "</dd></div>" : "") +

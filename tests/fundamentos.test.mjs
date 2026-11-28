@@ -11,6 +11,7 @@ const Cat = require("../js/fundamentos-catalog.js");
 const Videos = require("../js/video-catalog.js");
 const Figures = require("../js/fundamentos-figures.js");
 const fichas = ["crossover", "catch-shoot", "bandeja", "closeout"].map((f) => require(`../js/academy-content/fund-${f}.js`));
+Academy.register(require("../js/academy-content/biblioteca-dominio.js")); // ejercicios de biblioteca enlazados desde las fichas
 fichas.forEach((a) => Academy.register(a));
 
 const legacy = (() => {

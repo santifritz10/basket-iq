@@ -90,8 +90,42 @@ test("la cobertura no retrocede", () => {
   const t = report.totals;
   assert.equal(t.areas, 8);
   assert.equal(t.concepts, Cat.CONCEPTS.length);
-  // Piso al 28/11/2026. Subirlo a medida que se completan conceptos; nunca bajarlo.
-  assert.ok(t.exercises >= 39, "ejercicios " + t.exercises);
-  assert.ok(t.conceptsAtMinimum >= 9, "conceptos con el mínimo " + t.conceptsAtMinimum);
-  assert.ok(t.conceptsWithExercises >= 22, "conceptos con ejercicios " + t.conceptsWithExercises);
+  // Piso al 28/11/2026 (etapa 4: Dominio del balón). Subirlo a medida que se completan conceptos; nunca bajarlo.
+  assert.ok(t.exercises >= 66, "ejercicios " + t.exercises);
+  assert.ok(t.conceptsAtMinimum >= 22, "conceptos con el mínimo " + t.conceptsAtMinimum);
+  assert.ok(t.conceptsWithExercises >= 35, "conceptos con ejercicios " + t.conceptsWithExercises);
+});
+
+test("Dominio del balón: todos sus conceptos tienen al menos tres ejercicios completos", () => {
+  const area = Cat.AREAS.find((a) => a.id === "dominio-balon");
+  const ids = Cat.CONCEPTS.filter((c) => c.area === area.id).map((c) => c.id);
+  assert.ok(ids.length >= 15);
+  ids.forEach((id) => {
+    const c = report.concepts.find((x) => x.id === id);
+    assert.ok(c && c.exercises >= 3 && c.complete, id + " " + (c ? c.exercises : "sin datos"));
+  });
+});
+
+test("los ejercicios de biblioteca declaran etapa, tipo y oposición válidos, con pizarra propia", () => {
+  const libs = articles.filter((a) => a.libraryArea);
+  assert.ok(libs.length >= 1);
+  const boards = new Set();
+  libs.forEach((a) => a.exercises.forEach((ex) => {
+    assert.ok(Ex.STAGES.some((s) => s[0] === ex.meta.etapa), ex.id + " etapa");
+    assert.ok(Ex.TASK_TYPES.some((s) => s[0] === ex.meta.tipo), ex.id + " tipo");
+    assert.equal(typeof ex.meta.opposition, "boolean", ex.id + " oposición");
+    assert.ok(ex.board && !boards.has(ex.board), ex.id + " pizarra propia");
+    boards.add(ex.board);
+  }));
+});
+
+test("filtros de etapa y oposición", () => {
+  const lib = articles.find((a) => a.id === "biblioteca-dominio");
+  const list = lib.exercises.map((ex) => ({ key: lib.id + ":" + ex.id, ex, article: lib }));
+  const inic = Ex.filterList(list, { etapa: "iniciacion" });
+  assert.ok(inic.length > 0 && inic.every((x) => x.ex.meta.etapa === "iniciacion"));
+  const con = Ex.filterList(list, { oposicion: "con" });
+  const sin = Ex.filterList(list, { oposicion: "sin" });
+  assert.equal(con.length + sin.length, list.length);
+  assert.ok(con.length > 0 && sin.length > 0);
 });

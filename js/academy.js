@@ -365,7 +365,9 @@
             if (!oex) return "";
             return '<div class="ac-exlink"><div><span class="ac-muted">Ejercicio compartido · está en la ficha de ' + esc(other.title) + "</span><strong>" + fmt(oex.name) + "</strong><p>" + fmt(oex.objective) + "</p>" +
                 (oex.works && oex.works.length ? '<p class="ac-ex-works">Trabaja: ' + oex.works.map(esc).join(" · ") + "</p>" : "") + "</div>" +
-                '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-open-article="' + esc(other.id) + '" data-open-section="' + esc(oex.id) + '">Ver ejercicio</button></div>';
+                (other.libraryArea
+                    ? '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-open-lib-exercise="' + esc(other.id + ":" + oex.id) + '">Ver ejercicio</button></div>'
+                    : '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-open-article="' + esc(other.id) + '" data-open-section="' + esc(oex.id) + '">Ver ejercicio</button></div>');
         }
         if (bl.links) {
             // Relaciones con otros contenidos (laboratorio táctico, fundamentos...). Navegan por host.go.
@@ -1069,6 +1071,13 @@
                 var card = showVar.closest(".ac-exercise");
                 var fold = card && card.querySelector('[data-fold="variants"]');
                 if (fold) { fold.open = true; fold.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+                return;
+            }
+            var openLib = e.target.closest("[data-open-lib-exercise]");
+            if (openLib && host.onOpenExercise) {
+                var libKey = openLib.getAttribute("data-open-lib-exercise").split(":");
+                var libArt = get(libKey[0]);
+                if (libArt) host.onOpenExercise(libArt, libKey[1]);
                 return;
             }
             var openEx = e.target.closest("[data-open-exercise]");

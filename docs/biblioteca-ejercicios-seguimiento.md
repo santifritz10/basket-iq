@@ -4,7 +4,7 @@ Documento para retomar el trabajo entre sesiones. Los números de cobertura no s
 salen de `npm run audit:ejercicios`, que regenera `docs/cobertura-ejercicios.md` (matriz legible) y
 `docs/cobertura-ejercicios.json` (datos).
 
-Rama de trabajo: `claude/project-thread-rngln8` (PR #22, sin merge a `main` hasta que lo apruebe pili).
+Rama de trabajo: `claude/project-thread-rngln8`. Etapas 1 y 2 en `main` (PR #22). Cada entrega nueva va en un PR desde `main`, sin merge hasta que lo apruebe pili.
 
 ## Objetivo
 
@@ -60,17 +60,33 @@ Hallazgos estructurales:
 - Hay subáreas del menú sin ninguna tarjeta de concepto (ver la matriz). Hay que crear sus conceptos antes de cargarles ejercicios: hoy los ejercicios se asocian a conceptos, no a subáreas.
 - Varios ejercicios del Laboratorio táctico declaran conceptos de Fundamentos en `meta.fundamentos` (por ejemplo, pase de pecho en un ejercicio contra zona). Cuentan para la cobertura, pero su pertinencia como ejercicio de enseñanza de la técnica requiere revisión humana.
 
-### Etapa 3: arquitectura reutilizable (pendiente)
+### Etapa 3: arquitectura reutilizable (terminada el 28/11/2026)
 
-- Agregar a cada ejercicio `meta.etapa` (iniciación, desarrollo técnico, aplicación dinámica, oposición, transferencia) y `meta.tipo` (analítico, global, juego reducido, etc.) para los filtros y para medir progresiones.
-- Plantillas de organización parametrizables (filas, parejas, circuito de conos, tiro con pasador, 1c1, 2c1, 2c2, 3c3) que devuelvan un `spec` base; cada ejercicio define sus propias posiciones y trazos.
-- Contenido nuevo en archivos de datos por fundamento (por ejemplo `js/academy-content/biblioteca-dominio.js`), registrados como artículos de la Academia, para que el planificador, la ficha y el PDF funcionen sin código nuevo.
+- `js/exercises.js`: `STAGES` (iniciación, desarrollo técnico, aplicación dinámica, oposición, transferencia al juego) y `TASK_TYPES` (analítico, global, juego reducido, descubrimiento guiado, resolución de problemas, con restricciones, oposición progresiva, situación real de juego). `meta.etapa`, `meta.tipo` y `meta.opposition`.
+- Filtros nuevos en la biblioteca: etapa metodológica (solo aparece si hay ejercicios con etapa) y oposición (con o sin; si el ejercicio no lo declara, se deduce de si la pizarra tiene defensores).
+- La ficha muestra la etapa, el tipo de tarea y si hay oposición.
+- `js/drill-templates.js` (`BasketDrillTemplates`): funciones puras para filas, conos, zigzag, puertas, carriles, zonas y entrenador. Devuelven el mismo `spec` de siempre; no hay motor nuevo.
+- Biblioteca por fundamento: un artículo de datos con `libraryArea` (por ejemplo `js/academy-content/biblioteca-dominio.js`). No tiene página propia: sus ejercicios aparecen en las tarjetas de cada concepto y en la biblioteca, y «Volver» desde la ficha lleva al área.
+- Página del concepto: sección «Ejercicios para entrenar este fundamento» arriba, con cantidad, ordenados por etapa, con nivel, jugadores, duración, etapa, pizarra y botón de añadir.
+- Enlaces a ejercicios de biblioteca desde las fichas técnicas (`exerciseLink`) abren la ficha del ejercicio.
 
-### Etapa 4: desarrollo por fundamento (pendiente)
+**Pendiente de la etapa 3:** cargar etapa y tipo en los 39 ejercicios anteriores (hoy solo los tiene la biblioteca nueva).
+
+### Etapa 4: desarrollo por fundamento (en curso)
 
 Orden pedido: dominio del balón, pase, lanzamiento, finalizaciones, juego de pies, poste, defensa y rebote.
 Cada fundamento se da por terminado solo cuando todos sus conceptos alcanzan el mínimo en la matriz.
 La cantidad que falta por fundamento está en `docs/cobertura-ejercicios.md`.
+
+#### Dominio del balón (terminado el 28/11/2026)
+
+27 ejercicios nuevos en `biblioteca-dominio.js`, cada uno con su pizarra (revisadas una por una: posiciones, mano de bote según el lado, superposiciones y textos). Con los 9 que ya existían, el área suma 36 ejercicios y sus 15 conceptos tienen el mínimo de 3 completos.
+
+Validado en la app con una cuenta simulada: tarjeta del concepto con la sección de ejercicios, ficha con pizarra y chips de etapa, alta al entrenamiento sincronizada, lectura desde la cuenta tras recargar, PDF (una pizarra por ejercicio, como máximo 4 fotogramas), enlace desde el crossover y móvil sin desborde.
+
+Fuente: las fichas dicen «Propuesta de Basket Lab.». No se citaron fuentes externas que no se verificaron.
+
+**Siguiente:** Pase y recepción (13 conceptos sin el mínimo).
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 

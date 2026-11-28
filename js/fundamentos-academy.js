@@ -61,7 +61,7 @@
         if (!A) return [];
         var out = [];
         A.list().forEach(function (a) {
-            if (!a.conceptId) return;
+            if (!a.conceptId && !a.libraryArea) return;
             (a.exercises || []).forEach(function (ex) { out.push({ article: a, ex: ex }); });
         });
         return out;
@@ -164,6 +164,21 @@
             "</button>";
     }
 
+    function stageName(ex) {
+        var E = root.BasketExercises;
+        return E && E.stageLabel && ex.meta ? E.stageLabel(ex.meta.etapa) : "";
+    }
+    /** Ordena por etapa metodológica (los que no la tienen, al final), sin cambiar el orden dentro de cada etapa. */
+    function byStage(list) {
+        var E = root.BasketExercises;
+        var order = E && E.STAGES ? E.STAGES.map(function (x) { return x[0]; }) : [];
+        return list.map(function (it, i) { return { it: it, i: i }; }).sort(function (a, b) {
+            var sa = order.indexOf((a.it.ex.meta || {}).etapa); var sb = order.indexOf((b.it.ex.meta || {}).etapa);
+            sa = sa < 0 ? 99 : sa; sb = sb < 0 ? 99 : sb;
+            return sa - sb || a.i - b.i;
+        }).map(function (x) { return x.it; });
+    }
+
     /** Tarjeta de ejercicio con acciones reales (planificador, favoritos, ficha). */
     function exerciseCard(it, host) {
         var ex = it.ex;
@@ -173,7 +188,8 @@
             '<p class="fa-ex-from">' + esc(it.article.title) + (ex.solo ? " · se puede practicar solo" : "") + "</p>" +
             (canOpen ? '<h4><a class="bl-card-link" href="#" data-open-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '">' + esc(ex.name) + "</a></h4>" : "<h4>" + esc(ex.name) + "</h4>") +
             '<p class="fa-ex-obj">' + esc(String(ex.objective || "").replace(/\*\*/g, "")) + "</p>" +
-            '<p class="fa-ex-meta"><span>' + esc(ex.level) + "</span><span>" + esc(ex.playersShort || ex.players) + "</span><span>" + esc(ex.duration) + "</span></p>" +
+            '<p class="fa-ex-meta"><span>' + esc(ex.level) + "</span><span>" + esc(ex.playersShort || ex.players) + "</span><span>" + esc(ex.duration) + "</span>" +
+            (stageName(ex) ? "<span>" + esc(stageName(ex)) + "</span>" : "") + (ex.board ? '<span class="fa-ex-board">Con pizarra</span>' : "") + "</p>" +
             '<div class="fa-ex-actions">' +
             (host && host.addExercise ? '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-add-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '">Añadir al entrenamiento</button>' : "") +
             (fav != null ? '<button type="button" class="tb-btn tb-btn--small fa-exfav' + (fav ? " is-on" : "") + '" data-fav-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '" aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ Guardado" : "☆ Guardar") + "</button>" : "") +
@@ -528,14 +544,16 @@
             (videos.length ? '<button type="button" class="tb-btn tb-btn--accent" data-scroll="fa-c-videos">Ver video</button>' : "") +
             (exs.length ? '<button type="button" class="tb-btn" data-scroll="fa-c-ejercicios">Ejercicios</button>' : "") +
             "</div></div></header>" +
-            '<p class="fa-notice">Esta ficha todavía no se renovó: muestra el contenido anterior de Basket Lab ordenado en el modelo nuevo, sin ejercicios, evaluación ni fuentes verificadas.</p>' +
+            '<p class="fa-notice">' + (exs.length
+                ? "La explicación técnica de esta ficha todavía no se renovó (contenido anterior, sin evaluación ni fuentes verificadas). Los ejercicios de abajo sí están completos, con pizarra y listos para el entrenamiento."
+                : "Esta ficha todavía no se renovó: muestra el contenido anterior de Basket Lab ordenado en el modelo nuevo, sin ejercicios, evaluación ni fuentes verificadas.") + "</p>" +
+            (exs.length ? '<section class="fa-family" id="fa-c-ejercicios"><header class="fa-family-head"><h2>Ejercicios para entrenar este fundamento</h2><span class="fa-count">' + exs.length + (exs.length === 1 ? " ejercicio" : " ejercicios") + '</span></header><p class="fa-ex-intro">Ordenados de la iniciación a la transferencia al juego. No es un orden obligatorio: elegí según lo que necesita tu equipo.</p><div class="fa-exgrid">' + byStage(exs).map(function (it) { return exerciseCard(it, host); }).join("") + "</div></section>" : "") +
             (facts.length ? '<dl class="fa-facts">' + facts.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + f[1] + "</dd></div>"; }).join("") + "</dl>" : "") +
             (c.merge ? '<aside class="fa-aside"><strong>Cómo se reorganizó.</strong> ' + esc(c.merge) + "</aside>" : "") +
             (c.pending ? '<aside class="fa-aside fa-aside--warn"><strong>Pendiente de validar.</strong> ' + esc(c.pending) + "</aside>" : "") +
             (c.variants.length ? '<section class="fa-family"><header class="fa-family-head"><h2>Variantes</h2></header><ul class="fa-variants">' + c.variants.map(function (v) { return "<li><strong>" + esc(v.name) + "</strong>" + (v.note ? "<span>" + esc(v.note) + "</span>" : "") + "</li>"; }).join("") + "</ul></section>" : "") +
             '<section class="fa-family"><header class="fa-family-head"><h2>Contenido</h2></header>' + (legacyHtml || '<p class="fa-empty">Sin contenido anterior.</p>') + "</section>" +
             (videos.length ? '<section class="fa-family" id="fa-c-videos"><header class="fa-family-head"><h2>Video</h2></header><div class="fa-videos">' + videos.map(function (v) { return Vid().renderCard(v.id, { conceptId: c.id, compact: true }); }).join("") + "</div></section>" : "") +
-            (exs.length ? '<section class="fa-family" id="fa-c-ejercicios"><header class="fa-family-head"><h2>Ejercicios que lo trabajan</h2></header><div class="fa-exgrid">' + exs.map(function (it) { return exerciseCard(it, host); }).join("") + "</div></section>" : "") +
             "</div>";
 
         var fa = target.querySelector(".fa");

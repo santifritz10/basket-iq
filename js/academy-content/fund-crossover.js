@@ -248,7 +248,10 @@
             id: "compartidos", title: "Ejercicios compartidos", kind: "method",
             blocks: [
                 { p: "La toma de decisiones después del crossover se entrena en un ejercicio que también trabaja el pase de descarga, el catch and shoot y el closeout. Está guardado una sola vez:" },
-                { exerciseLink: { article: "fund-closeout", id: "ej-penetrar-descargar" } }
+                { exerciseLink: { article: "fund-closeout", id: "ej-penetrar-descargar" } },
+                { p: "En la biblioteca de Dominio del balón hay más progresiones del cambio de mano: puertas, encadenamientos tras un closeout y el Shamgod entre conos." },
+                { exerciseLink: { article: "biblioteca-dominio", id: "ej-puertas-cambios" } },
+                { exerciseLink: { article: "biblioteca-dominio", id: "ej-combos-closeout" } }
             ]
         },
         {
