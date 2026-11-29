@@ -104,7 +104,7 @@ Las consignas de mano y pie están escritas para un tirador diestro; lo aclara e
 
 20 ejercicios nuevos en `biblioteca-finalizaciones.js`, cada uno con su pizarra (revisadas fase por fase). Los 8 conceptos del área tienen el mínimo de 3 completos: bandeja (ya cumplido), bandeja de potencia, pro hop, bandeja reversa, eurostep, elección de mano al finalizar, finalización alta al tablero y floater. Cada concepto pasa por una etapa sin oposición y otra con oposición o transferencia. La mano de finalización se nombra según el defensor («la mano lejos del defensor»), no como derecha o izquierda.
 
-La subárea «Extensiones» sigue sin ningún concepto en el catálogo, así que no tiene tarjeta donde colgar ejercicios. «Lecturas según la posición defensiva» se cubre con la reversa y la elección de mano, que también figuran ahí.
+La subárea «Extensiones» no tenía concepto; se completó el 29/11/2026 (ver «Subáreas que estaban vacías»). «Lecturas según la posición defensiva» se cubre con la reversa y la elección de mano, que también figuran ahí.
 
 #### Juego de pies (terminado el 29/11/2026)
 
@@ -128,9 +128,19 @@ La única referencia reglamentaria es el semicírculo de no carga del reglamento
 
 12 ejercicios nuevos en `biblioteca-rebote.js`, cada uno con su pizarra (revisadas fase por fase). Los 4 conceptos del área tienen el objetivo de 5 o más: bloqueo de rebote, captura, palmeo y segundo salto. Hay trabajo analítico (captura al tablero, palmeos continuos, saltos encadenados), oposición progresiva (bloqueo en parejas, closeout y bloqueo, ganar el lado) y transferencia (3 contra 3 con salida, guerra de rebote 2 contra 2).
 
-La subárea «Lectura de trayectoria» sigue sin concepto propio en el catálogo, así que no tiene tarjeta donde colgar ejercicios (la lectura del rebote largo se trabaja dentro de «Palmeo tras el tiro del entrenador»).
+La subárea «Lectura de trayectoria» no tenía concepto propio; se completó el 29/11/2026 (ver «Subáreas que estaban vacías»).
 
 **Etapa 4 completa:** los 75 conceptos de Fundamentos tienen al menos 3 ejercicios completos. Quedan las etapas 5 y 6.
+
+#### Subáreas que estaban vacías (29/11/2026)
+
+Tres subáreas no tenían ningún concepto: «Extensiones» (Finalizaciones), «Lecturas» (Juego en el poste) y «Lectura de trayectoria» (Rebote). Se agregaron 5 conceptos nuevos, cada uno con ficha completa como las fichas modelo (Aprender, Visualizar, Entrenar, Evaluar y Fuentes; modo jugador y entrenador; esquema SVG propio; pizarra de lectura) y 3 ejercicios con pizarra animada, etapa, tipo, planificador y PDF:
+
+- Extensiones: **Bandeja en extensión** (`fund-extension.js`) y **Finger roll** (`fund-finger-roll.js`). Video oficial relacionado: FIBA WABC «Finishing Skills» (sin marcas de tiempo; contenido no revisado minuto a minuto).
+- Lecturas del poste: **Lectura del defensor en el poste** (`fund-lectura-poste.js`) y **Pase desde el poste** (`fund-pase-poste.js`). Sin video: ninguno de los nueve capítulos de la serie WABC trata el juego en el poste.
+- Lectura de trayectoria: **Lectura de la trayectoria del tiro** (`fund-trayectoria.js`). Sin video. Las tendencias de dónde cae el rebote se presentan como orientación, sin porcentajes.
+
+Total: 80 conceptos, 210 ejercicios, 54 de 54 subáreas con conceptos y ejercicios.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 

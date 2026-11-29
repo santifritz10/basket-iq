@@ -10,7 +10,7 @@ const Academy = require("../js/academy.js");
 const Cat = require("../js/fundamentos-catalog.js");
 const Videos = require("../js/video-catalog.js");
 const Figures = require("../js/fundamentos-figures.js");
-const fichas = ["crossover", "catch-shoot", "bandeja", "closeout"].map((f) => require(`../js/academy-content/fund-${f}.js`));
+const fichas = ["crossover", "catch-shoot", "bandeja", "closeout", "extension", "finger-roll", "lectura-poste", "pase-poste", "trayectoria"].map((f) => require(`../js/academy-content/fund-${f}.js`));
 Academy.register(require("../js/academy-content/biblioteca-dominio.js")); // ejercicios de biblioteca enlazados desde las fichas
 fichas.forEach((a) => Academy.register(a));
 
@@ -54,6 +54,19 @@ test("duplicaciones conocidas: una sola ficha principal", () => {
   assert.deepEqual([Cat.resolve("fund_runner").concept, Cat.resolve("fund_runner").variant], ["floater", "runner"]);
 });
 
+test("ninguna subárea queda vacía (Extensiones, Lecturas del poste y Lectura de trayectoria tienen ficha completa)", () => {
+  for (const a of Cat.AREAS) for (const [sub, name] of a.subs) {
+    const list = Cat.conceptsInArea(a.id).filter((c) => (c.area === a.id && c.sub === sub) || c.also.some((x) => x[0] === a.id && x[1] === sub));
+    assert.ok(list.length > 0, a.id + "/" + name);
+  }
+  for (const [area, sub] of [["finalizaciones", "extensiones"], ["poste", "lecturas"], ["rebote", "trayectoria"]]) {
+    const own = Cat.CONCEPTS.filter((c) => c.area === area && c.sub === sub);
+    assert.ok(own.length > 0 && own.every((c) => c.article), area + "/" + sub);
+  }
+  assert.ok(Videos.hasVideo("extension") && Videos.hasVideo("finger-roll"));
+  assert.ok(!Videos.hasVideo("lectura-defensor-poste") && !Videos.hasVideo("lectura-trayectoria"), "sin videos no verificados");
+});
+
 test("un concepto aparece en varias áreas sin duplicarse", () => {
   const inLanz = Cat.conceptsInArea("lanzamiento").map((c) => c.id);
   const inFin = Cat.conceptsInArea("finalizaciones").map((c) => c.id);
@@ -75,7 +88,7 @@ test("buscador: español, inglés, alias y sin acentos", () => {
   assert.ok(!conVideo.some((c) => c.id === "closeout"), "Closeout no tiene video verificado");
 });
 
-test("las cuatro fichas modelo son válidas y están enlazadas a su concepto", () => {
+test("las fichas completas son válidas y están enlazadas a su concepto", () => {
   for (const a of fichas) {
     assert.deepEqual(Academy.validateArticle(a), [], a.id);
     const c = Cat.getConcept(a.conceptId);

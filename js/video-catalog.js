@@ -110,7 +110,9 @@
             duration: null,
             type: "clinic",
             concepts: [
-                { id: "bandeja", why: "Capítulo oficial sobre habilidades de finalización cerca del aro.", timestamps: [] }
+                { id: "bandeja", why: "Capítulo oficial sobre habilidades de finalización cerca del aro.", timestamps: [] },
+                { id: "extension", why: "Mismo capítulo oficial de finalizaciones cerca del aro; relacionado por tema, no revisamos si muestra la extensión.", timestamps: [] },
+                { id: "finger-roll", why: "Mismo capítulo oficial de finalizaciones cerca del aro; relacionado por tema, no revisamos si muestra el finger roll.", timestamps: [] }
             ],
             availability: "available",
             embed: "allowed",
