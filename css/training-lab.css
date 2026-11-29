@@ -3199,6 +3199,78 @@
     }
 }
 
+/* Descargar entrenamiento */
+.trl-dl .trl-paths {
+    display: grid;
+    gap: 8px;
+}
+
+.trl-dl-main {
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 139, 43, 0.16);
+    color: #ffb070;
+    font-style: normal;
+    font-size: 11px;
+    font-weight: 700;
+    vertical-align: 1px;
+}
+
+.trl-dl-opts {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.trl-dl-opts legend {
+    font-weight: 700;
+    margin-bottom: 6px;
+    padding: 0;
+}
+
+.trl-dl-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 6px 14px;
+}
+
+.trl-dl-list .trl-check {
+    align-items: flex-start;
+}
+
+.trl-dl-list .trl-check input {
+    margin-top: 3px;
+    flex: 0 0 auto;
+}
+
+.trl-dl-list .trl-check span {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.trl-dl-list .trl-check small {
+    color: #a4b2cf;
+    font-size: 12px;
+}
+
+.trl-dl-list .trl-check:has(input:disabled) {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.trl-dl-list > p {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    font-size: 12.5px;
+}
+
+.trl-dl-note {
+    margin: 0;
+    font-size: 12.5px;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .trl *,
     .trl-toast,

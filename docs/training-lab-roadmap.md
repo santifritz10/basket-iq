@@ -145,12 +145,25 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
   - Resumen: sesiones, minutos planificados, frecuencia semanal y minutos por área de la Academia. Las sesiones canceladas se listan pero no se cuentan.
 - **Continuidad:** en el editor, la sesión anterior y la siguiente de la misma categoría (sin canceladas ni archivadas), con su objetivo, para abrirlas con un clic.
 
-### PDF
-- Misma exportación (`printEntrenamiento`), ahora agrupada por bloque con horarios, objetivos, condiciones, cronología y la variante elegida.
-- "Vista previa" abre el mismo documento sin imprimir.
+### Fase 5 · Descargar (PDF)
+- **Nombre:** en Training Lab los botones y menús dicen **"Descargar"** (antes "PDF" / "Exportar PDF"). Fuera de Training Lab quedan textos con "PDF": la pizarra táctica ("Exportar PDF"), "Mi libro de juego" (botón "PDF") e informes de jugadores ("Imprimir / PDF"). No se cambiaron porque no son parte de Training Lab.
+- **Cómo funciona:** sigue siendo el exportador de siempre (documento HTML + diálogo de impresión del navegador → "Guardar como PDF"). No se agregó ninguna librería ni servicio. El armado se movió a `js/training-pdf.js` (función pura, con tests) y `main.js` le pasa pizarras, jugadas, logo y fechas.
+- **Diálogo "Descargar entrenamiento":** elegir formato, qué incluir, y "Vista previa" o "Descargar". Recuerda la última elección en ese navegador. "Vista previa" (topbar y menús) abre directo el último formato, con su propio botón Descargar.
+- **Formatos:**
+  - **Entrenamiento completo** (principal): información general, objetivos, condiciones y materiales, cronología, cada ejercicio con objetivo, organización, desarrollo, reglas, consignas, materiales, variante elegida, otras variantes, errores frecuentes y cómo intervenir, qué observar, observaciones, pizarras (hasta 4 fotogramas + la secuencia completa en texto) y fuente.
+  - **Resumen de cancha:** tabla por bloque con horario, ejercicio, hasta 3 consignas principales (las propias de la sesión o las de la ficha) y minutos. Con pizarras: la pizarra inicial chica. 1–2 hojas para 90 min.
+  - **Informe técnico:** planificación, objetivos, distribución metodológica (minutos y % por bloque y por área de la Academia; Academia vs. propias vs. pausas), contenidos trabajados, observaciones. **Duración real: "Sin registrar"**, **evaluación posterior y aspectos a retomar: "Pendiente"** (no hay datos todavía; llegan con el modo cancha).
+- **Opciones (todas cambian el documento):** pizarras, correcciones, otras variantes, observaciones personales y análisis. Se muestran solo las que aplican a cada formato; "Pizarras" se deshabilita si el entrenamiento no tiene. No hay opción "evaluación posterior" porque todavía no existe ese dato.
+- **Diseño A4:** logo oficial (PNG incrustado, el mismo de los correos), naranja sobre fondo blanco, sin fondos oscuros, encabezado de ejercicio que no queda solo al final de la hoja, fotogramas que no se cortan, numeración "Página X de Y" y nombre del entrenamiento al pie (márgenes de página de Chrome/Edge; Safari y Firefox no los muestran y queda el pie de documento al final).
+- La variante elegida usa su pizarra propia cuando la tiene (la misma lógica de antes).
 
 ## 5. Pruebas
 
+- Fase 5:
+  - `node --test tests/*.test.mjs`: **267 de 267 OK** (8 nuevas en `tests/training-pdf.test.mjs`: lectura del texto guardado, formato completo, opciones apagadas que sacan contenido, resumen, informe sin datos inventados, opciones por formato, entrenamiento anterior sin Core, escape de texto).
+  - Navegador: sesión U15 de 90 min con 7 ejercicios reales → los 3 formatos en vista previa y PDF (Chromium): completo 15 hojas, resumen 2, informe 2. Opciones apagadas sacan pizarras y correcciones. "Descargar" abre el documento y cierra el diálogo. Entrenamiento del planificador anterior: fecha correcta (24/11/2026), "Pizarras" deshabilitado. Ningún texto "PDF" visible en Training Lab. Diálogo sin desborde a 390 px. Pruebas de fases 1–4 repetidas: OK.
+  - PDFs de muestra: `/mnt/project-files/training-lab/pdf/fase5-*.pdf`. Capturas: `capturas/fase5-*.png`.
+  - **No verificado:** el diálogo de impresión real (headless no lo muestra) y Safari/Firefox.
 - Fase 4:
   - `node --test tests/*.test.mjs`: **259 de 259 OK** (7 nuevas: grilla y navegación del calendario, filtros, plantillas sin fecha ni estado, crear desde plantilla sin modificarla, tipos/duplicar/filtrar, historial y resumen, canceladas fuera del resumen, continuidad).
   - Navegador (Playwright, datos de prueba con 15 sesiones U13/U15/U17/Primera): calendario mes/semana/agenda, filtro por equipo, arrastrar para reprogramar y deshacer, "Cambiar fecha" por menú, crear desde un día (fecha precargada), guardar como plantilla, plantilla desde cero en el editor (sin fecha ni estado), usar plantilla y editar el entrenamiento (la plantilla queda idéntica), continuidad, duplicar en otra fecha, historial y eliminar plantilla (el entrenamiento creado sigue). Sin desborde horizontal a 390 px. Se repitieron las pruebas de fases 1–3 (aceptación U15, PDF, teclado, anchos): OK.
@@ -181,6 +194,7 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Sin migración:** el blob crece con cada entrenamiento. Con cientos de sesiones conviene pasar a una tabla `trainings` por fila (ver fase 7).
 - **Biblioteca sin "trabajo por jugador":** las condiciones son de la sesión, no del equipo.
 - **Plantillas sin migración:** hasta correr 017 quedan solo en el dispositivo; si el usuario cambia de navegador no las ve.
+- **Descarga:** depende del diálogo de impresión del navegador y de que permita ventanas emergentes. No hay archivo .pdf generado en el servidor.
 - **Historial:** filtra por período, equipo y contenido; el filtro por objetivo queda para la fase 7 (los objetivos son texto libre y no hay todavía una clasificación confiable).
 - **Arrastrar en el calendario:** usa arrastre nativo del navegador, que en pantallas táctiles no siempre funciona. Para eso está "Cambiar fecha".
 - **Miniaturas:** se generan en el navegador la primera vez (después quedan en memoria). En equipos lentos la primera carga de la biblioteca puede tardar un poco.
@@ -191,7 +205,6 @@ Según el orden del pedido original:
 
 | Fase | Contenido |
 | --- | --- |
-| 5 · PDF | Formatos resumen y completo, informe técnico cuando haya datos, validación de pizarras |
 | 6 · Modo cancha | Interfaz móvil, cronómetro, navegación entre ejercicios, pizarras, registro de ejecución, duración real y evaluación posterior |
 | 7 · Análisis | Distribución temporal, contenidos, características metodológicas, historial ampliado, continuidad de objetivos |
 | 8 · Integraciones | Asistente (solo sobre una sesión armada, nunca para cálculos), Shooting Lab, Seguimiento de jugadores, offline, modelo de juego |
