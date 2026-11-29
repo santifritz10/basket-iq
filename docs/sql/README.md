@@ -23,6 +23,13 @@ Ejecutar en **Supabase SQL Editor** en este orden:
   (favoritos y punto de lectura de los contenidos educativos). Solo amplía la restricción CHECK
   de `data_type`; no toca datos. Mientras no se ejecute, favoritos y lectura quedan solo en el dispositivo.
 
+## Training Lab
+
+- `017-training-templates.sql` — permite guardar en `user_app_data` el tipo `training_templates`
+  (plantillas del planificador). Solo amplía la restricción CHECK de `data_type`; no toca datos.
+  Mientras no se ejecute, las plantillas funcionan pero quedan solo en el dispositivo.
+  Verificación: `017-training-templates-verificacion.sql`. Reversión: `017-training-templates-rollback.sql`.
+
 ## Autenticación
 
 - `010-auth-profiles.sql` — columnas opcionales de onboarding en `profiles` (rol deportivo, club,

@@ -74,7 +74,14 @@ Compatibilidad hacia atrás: un entrenamiento sin `secciones` se muestra agrupan
 
 ### Migraciones SQL
 
-**Ninguna.** Todo vive en el blob JSON existente. No hubo cambios de esquema, ni de RLS, ni destructivos.
+- Fases 0–3: **ninguna**. Todo vive en el blob JSON existente.
+- Fase 4: **`docs/sql/017-training-templates.sql`** (aditiva). Solo agrega `training_templates` a la restricción CHECK de `user_app_data.data_type`; no crea tablas, no cambia RLS ni toca filas. Verificación y reversión en `017-training-templates-verificacion.sql` y `017-training-templates-rollback.sql`. Copia en `/mnt/project-files/training-lab/sql/`.
+  - **Mientras no se ejecute:** las plantillas funcionan igual pero se guardan solo en el dispositivo. La pantalla Plantillas lo avisa. Los entrenamientos no se ven afectados.
+  - Cómo aplicarla: Supabase → SQL Editor → pegar `017-training-templates.sql` → Run → correr la verificación (tiene que dar `incluye_plantillas = true`, `restricciones = 1`).
+
+### Plantillas (fase 4)
+
+Las plantillas viven en un tipo de dato propio (`training_templates`, clave local `basketLab_trainingTemplates`) y no dentro de `trainings`. Así el asistente, el plan del jugador y el PDF no confunden una plantilla con una sesión real. Tienen la misma forma que un entrenamiento más `es_plantilla: true`, `tipo_plantilla` (`completa`, `estructura` o `ejercicios`), `descripcion` y `origen`; no tienen fecha, horario ni estado. Un entrenamiento creado desde una plantilla guarda `plantilla_origen { id, nombre }`. Las actividades conservan su referencia a la Academia (pizarra incluida): no se copia el catálogo.
 
 ## 4. Qué quedó hecho
 
@@ -118,13 +125,38 @@ Compatibilidad hacia atrás: un entrenamiento sin `secciones` se muestra agrupan
 - Añadido rápido al bloque elegido, con bloqueo de doble clic y "Deshacer". Añadido personalizado con variante, minutos y observaciones.
 - Sugerencia: reutilizar las condiciones del último entrenamiento de la misma categoría.
 
+### Fase 4 · Organización
+- **Navegación:** Inicio, Calendario, Mis entrenamientos, Plantillas, Historial y Biblioteca.
+- **Calendario:**
+  - Vistas mes, semana y agenda (4 semanas), con anterior/siguiente y "Hoy". Semanas de lunes a domingo, fechas locales (sin corrimientos por UTC).
+  - Filtros por equipo/categoría y estado.
+  - Cada evento muestra horario, nombre, equipo, duración y estado. El color es por categoría pero nunca es la única señal: el texto siempre está, y en celular las barras de color llevan texto para lectores de pantalla.
+  - "+" en cada día crea un entrenamiento con esa fecha.
+  - Reprogramar arrastrando a otro día (con "Deshacer") o, sin arrastre, con "Cambiar fecha" en el menú del evento (semana y agenda).
+- **Duplicar en otra fecha:** desde Mis entrenamientos, el calendario o el editor. La copia queda como borrador con la misma hora y actividades.
+- **Plantillas:**
+  - Crear desde cero, o "Guardar como plantilla" desde un entrenamiento (sesión completa, solo estructura de bloques, o conjunto de ejercicios).
+  - Buscar y filtrar por tipo y categoría. Editar (con el mismo editor, sin fecha ni estado), duplicar, vista previa y eliminar con confirmación.
+  - "Usar" crea un entrenamiento nuevo en borrador; la plantilla no cambia (probado).
+  - **No se incluyen plantillas "originales de Basket Lab":** el pedido las permite solo si están bien fundamentadas, y no hay hoy una base desarrollada para eso. Ninguna plantilla se presenta como universal.
+- **Historial básico:**
+  - Sesiones con fecha pasada o marcadas como realizadas, de la más nueva a la más vieja. Filtros por período, equipo y contenido de la Academia.
+  - Muestra minutos **planificados**. Duración real: "sin registrar". Evaluación: "No evaluado". No se inventa ningún dato: ambas cosas llegan con el modo cancha (fase 6).
+  - Resumen: sesiones, minutos planificados, frecuencia semanal y minutos por área de la Academia. Las sesiones canceladas se listan pero no se cuentan.
+- **Continuidad:** en el editor, la sesión anterior y la siguiente de la misma categoría (sin canceladas ni archivadas), con su objetivo, para abrirlas con un clic.
+
 ### PDF
 - Misma exportación (`printEntrenamiento`), ahora agrupada por bloque con horarios, objetivos, condiciones, cronología y la variante elegida.
 - "Vista previa" abre el mismo documento sin imprimir.
 
 ## 5. Pruebas
 
-- `node --test tests/*.test.mjs`: **252 de 252 OK**. Incluye 12 nuevas en `tests/training-lab.test.mjs`:
+- Fase 4:
+  - `node --test tests/*.test.mjs`: **259 de 259 OK** (7 nuevas: grilla y navegación del calendario, filtros, plantillas sin fecha ni estado, crear desde plantilla sin modificarla, tipos/duplicar/filtrar, historial y resumen, canceladas fuera del resumen, continuidad).
+  - Navegador (Playwright, datos de prueba con 15 sesiones U13/U15/U17/Primera): calendario mes/semana/agenda, filtro por equipo, arrastrar para reprogramar y deshacer, "Cambiar fecha" por menú, crear desde un día (fecha precargada), guardar como plantilla, plantilla desde cero en el editor (sin fecha ni estado), usar plantilla y editar el entrenamiento (la plantilla queda idéntica), continuidad, duplicar en otra fecha, historial y eliminar plantilla (el entrenamiento creado sigue). Sin desborde horizontal a 390 px. Se repitieron las pruebas de fases 1–3 (aceptación U15, PDF, teclado, anchos): OK.
+  - Capturas: `/mnt/project-files/training-lab/capturas/fase4-*.png`.
+  - **No verificado:** la migración 017 en Supabase real y la sincronización de plantillas entre dispositivos (sin credenciales en el entorno).
+- Fases 0–3: `node --test tests/*.test.mjs`: **252 de 252 OK**. Incluye 12 nuevas en `tests/training-lab.test.mjs`:
   - Entrenamientos anteriores, cronología y operaciones con deshacer.
   - Fechas locales y marcas de borrado.
   - Fusión y conflictos.
@@ -148,19 +180,23 @@ Compatibilidad hacia atrás: un entrenamiento sin `secciones` se muestra agrupan
 - **Página Next `/trainings` (DataTypeModule):** escribe el blob completo y muestra las marcas de borrado como filas. Si se usa, puede eliminar marcas de borrado (no entrenamientos). Conviene retirarla o filtrarla.
 - **Sin migración:** el blob crece con cada entrenamiento. Con cientos de sesiones conviene pasar a una tabla `trainings` por fila (ver fase 7).
 - **Biblioteca sin "trabajo por jugador":** las condiciones son de la sesión, no del equipo.
+- **Plantillas sin migración:** hasta correr 017 quedan solo en el dispositivo; si el usuario cambia de navegador no las ve.
+- **Historial:** filtra por período, equipo y contenido; el filtro por objetivo queda para la fase 7 (los objetivos son texto libre y no hay todavía una clasificación confiable).
+- **Arrastrar en el calendario:** usa arrastre nativo del navegador, que en pantallas táctiles no siempre funciona. Para eso está "Cambiar fecha".
 - **Miniaturas:** se generan en el navegador la primera vez (después quedan en memoria). En equipos lentos la primera carga de la biblioteca puede tardar un poco.
 
 ## 7. Próximas fases (pendientes, no implementadas)
 
+Según el orden del pedido original:
+
 | Fase | Contenido |
 | --- | --- |
-| 4 · Plantillas | Guardar un entrenamiento como plantilla, plantillas por objetivo y categoría |
-| 5 · Modo cancha | Vista en vivo con cronómetro por actividad, marcar como realizado, notas rápidas |
-| 6 · Ciclos y semana | Vista semanal y mensual, vínculo con la planificación anual y los objetivos |
-| 7 · Datos por fila | Tabla `trainings` (migración aditiva, RLS por usuario), guardado por entrenamiento sin fusión del blob |
-| 8 · Asistente | Sugerencias del asistente sobre una sesión ya armada (solo lectura, nunca para cálculos deterministas) |
-| 9 · Compartir | Compartir con el cuerpo técnico, comentarios |
-| 10 · Evaluación | Registro post-entrenamiento (cumplimiento, asistencia), vínculo con Seguimiento de jugadores |
+| 5 · PDF | Formatos resumen y completo, informe técnico cuando haya datos, validación de pizarras |
+| 6 · Modo cancha | Interfaz móvil, cronómetro, navegación entre ejercicios, pizarras, registro de ejecución, duración real y evaluación posterior |
+| 7 · Análisis | Distribución temporal, contenidos, características metodológicas, historial ampliado, continuidad de objetivos |
+| 8 · Integraciones | Asistente (solo sobre una sesión armada, nunca para cálculos), Shooting Lab, Seguimiento de jugadores, offline, modelo de juego |
+
+También queda pendiente, sin fase asignada: tabla `trainings` por fila (guardado por entrenamiento) y vínculo del calendario con la planificación anual.
 
 ## 8. Decisiones
 
@@ -169,3 +205,4 @@ Compatibilidad hacia atrás: un entrenamiento sin `secciones` se muestra agrupan
 - No hay migración SQL en esta etapa: todos los campos son aditivos dentro del JSON existente.
 - La distribución del editor depende del ancho del propio editor (ResizeObserver), porque el menú lateral cambia el espacio disponible.
 - Nada de lo determinista usa Gemini.
+- Las plantillas usan el mismo editor (modo plantilla del host) en vez de una pantalla aparte, y un tipo de dato propio para no mezclarse con las sesiones reales.

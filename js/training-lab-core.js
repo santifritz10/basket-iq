@@ -955,6 +955,269 @@
         return withCond[0] ? { from: withCond[0], condiciones: clone(withCond[0].condiciones) } : null;
     }
 
+    // ------------------------------------------------------------------
+    // Calendario (fechas locales, semanas de lunes a domingo)
+    // ------------------------------------------------------------------
+    /** Semanas del mes (6 x 7 claves "YYYY-MM-DD") que cubren el mes de `key`. */
+    function monthGrid(key) {
+        var d = parseLocalDate(key) || startOfDay(new Date());
+        var first = new Date(d.getFullYear(), d.getMonth(), 1);
+        var start = parseLocalDate(weekRange(first).start);
+        var weeks = [];
+        for (var w = 0; w < 6; w++) {
+            var row = [];
+            for (var i = 0; i < 7; i++) row.push(localKey(new Date(start.getFullYear(), start.getMonth(), start.getDate() + w * 7 + i)));
+            weeks.push(row);
+        }
+        return { month: d.getMonth(), year: d.getFullYear(), monthKey: localKey(first).slice(0, 7), weeks: weeks };
+    }
+
+    function weekDays(key) {
+        var r = weekRange(parseLocalDate(key) || new Date());
+        var out = [];
+        for (var i = 0; i < 7; i++) out.push(addDays(r.start, i));
+        return out;
+    }
+
+    /** Mueve la fecha de referencia del calendario según la vista. */
+    function shiftCursor(key, view, delta) {
+        var d = parseLocalDate(key) || startOfDay(new Date());
+        if (view === "mes") return localKey(new Date(d.getFullYear(), d.getMonth() + delta, 1));
+        return addDays(localKey(d), 7 * delta);
+    }
+
+    /** Entrenamientos (no archivados) con fecha entre from y to, agrupados por día y ordenados por horario. */
+    function eventsByDay(list, from, to, f) {
+        f = f || {};
+        var out = {};
+        visible(list).forEach(function (t) {
+            if (isArchived(t) || !parseLocalDate(t.fecha)) return;
+            if (t.fecha < from || t.fecha > to) return;
+            if (f.categoria && String(t.categoria || "") !== f.categoria) return;
+            if (f.estado === "sin" && t.estado) return;
+            if (f.estado && f.estado !== "sin" && t.estado !== f.estado) return;
+            (out[t.fecha] = out[t.fecha] || []).push(t);
+        });
+        Object.keys(out).forEach(function (k) { out[k].sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0; }); });
+        return out;
+    }
+
+    /** Color estable por categoría (el texto de la categoría se muestra siempre: el color no es la única señal). */
+    function categoryColor(cat) {
+        var c = String(cat || "").trim();
+        if (!c) return "#8a96ad";
+        var h = 0;
+        for (var i = 0; i < c.length; i++) h = (h * 31 + c.charCodeAt(i)) >>> 0;
+        return COLORS[h % COLORS.length][1];
+    }
+
+    /** Cambia la fecha de un entrenamiento (reprogramar). No toca el estado. */
+    function reschedule(t, fecha) {
+        var c = clone(t);
+        c.fecha = parseLocalDate(fecha) ? fecha : "";
+        return c;
+    }
+
+    // ------------------------------------------------------------------
+    // Plantillas: estructura reutilizable, sin fecha, horario ni estado de ejecución
+    // ------------------------------------------------------------------
+    var TEMPLATE_KINDS = [
+        ["completa", "Sesión completa"],
+        ["estructura", "Estructura de bloques"],
+        ["ejercicios", "Conjunto de ejercicios"]
+    ];
+
+    function cloneSectionsAndItems(src, newId) {
+        var t = normalize(src);
+        var idMap = {};
+        var secciones = (t.secciones || []).map(function (s) { var n = uid("sec"); idMap[s.id] = n; return Object.assign({}, s, { id: n, colapsada: false }); });
+        var used = [];
+        var bloques = (t.bloques || []).map(function (b) {
+            var c = Object.assign({}, b, { id: newItemId(used), entrenamiento_id: newId, seccion_id: idMap[b.seccion_id] || b.seccion_id, op_id: null });
+            delete c.added_at;
+            used.push(c);
+            return c;
+        });
+        return { secciones: secciones, bloques: bloques };
+    }
+
+    /*
+     * Plantilla a partir de un entrenamiento. kind:
+     *   completa   → bloques y actividades (con sus referencias a la Academia y sus textos guardados)
+     *   estructura → solo los bloques (nombres, tipos, colores), sin actividades
+     *   ejercicios → las actividades en un solo bloque
+     * Nunca guarda fecha, horario, estado ni evaluación.
+     */
+    function templateFromTraining(src, opts) {
+        opts = opts || {};
+        var now = opts.now || new Date().toISOString();
+        var id = opts.newId || Date.now();
+        var parts = cloneSectionsAndItems(src, id);
+        var kind = opts.kind || "completa";
+        if (kind === "estructura") parts.bloques = [];
+        if (kind === "ejercicios") {
+            var sec = { id: uid("sec"), nombre: "Ejercicios", tipo: "ejercicio", color: "naranja", colapsada: false };
+            parts.bloques.forEach(function (b) { b.seccion_id = sec.id; });
+            parts.secciones = [sec];
+        }
+        var tpl = {
+            id: id,
+            es_plantilla: true,
+            tipo_plantilla: kind,
+            nombre: String(opts.nombre || src.nombre || "Plantilla").slice(0, 140),
+            descripcion: String(opts.descripcion || "").slice(0, 500),
+            categoria: String(src.categoria || "").slice(0, 60),
+            duracion_objetivo: num(src.duracion_objetivo) > 0 ? Math.round(num(src.duracion_objetivo)) : null,
+            objetivos: clone(src.objetivos) || { principal: "", secundarios: [], contenidos: [], reforzar: [] },
+            condiciones: kind === "estructura" ? null : clone(src.condiciones) || null,
+            contexto: null,
+            notas_generales: kind === "completa" ? String(src.notas_generales || "") : "",
+            secciones: parts.secciones,
+            bloques: parts.bloques,
+            origen: src.es_plantilla ? { plantilla_id: src.id } : { entrenamiento_id: src.id, fecha: src.fecha || "" },
+            created_at: now,
+            updated_at: now
+        };
+        if (!tpl.condiciones) delete tpl.condiciones;
+        return flatten(tpl);
+    }
+
+    function newTemplate(data, ctx) {
+        ctx = ctx || {};
+        var t = newTraining(Object.assign({}, data, { fecha: "", hora: "" }), ctx);
+        delete t.estado;
+        delete t.ciclo_id;
+        t.es_plantilla = true;
+        t.tipo_plantilla = data && data.tipo_plantilla || "completa";
+        t.descripcion = String(data && data.descripcion || "").slice(0, 500);
+        return t;
+    }
+
+    function duplicateTemplate(tpl, ctx) {
+        ctx = ctx || {};
+        var c = templateFromTraining(tpl, { now: ctx.now, newId: ctx.newId, kind: "completa", nombre: ((tpl.nombre || "Plantilla") + " (copia)"), descripcion: tpl.descripcion });
+        c.tipo_plantilla = tpl.tipo_plantilla || "completa";
+        if (tpl.condiciones) c.condiciones = clone(tpl.condiciones);
+        else delete c.condiciones;
+        return c;
+    }
+
+    /** Entrenamiento nuevo (borrador) a partir de una plantilla. La plantilla no se modifica. */
+    function trainingFromTemplate(tpl, data, ctx) {
+        data = data || {};
+        ctx = ctx || {};
+        var now = ctx.now || new Date().toISOString();
+        var id = ctx.newId || Date.now();
+        var parts = cloneSectionsAndItems(tpl, id);
+        var t = {
+            id: id,
+            nombre: String(data.nombre || tpl.nombre || "").slice(0, 140),
+            fecha: parseLocalDate(data.fecha) ? data.fecha : "",
+            hora: /^\d{2}:\d{2}$/.test(String(data.hora || "")) ? data.hora : "",
+            categoria: String(data.categoria || tpl.categoria || "").slice(0, 60),
+            duracion_objetivo: num(data.duracion_objetivo) > 0 ? Math.round(num(data.duracion_objetivo)) : (tpl.duracion_objetivo || null),
+            estado: "borrador",
+            ciclo_id: null,
+            notas_generales: String(tpl.notas_generales || ""),
+            objetivos: clone(tpl.objetivos) || { principal: "", secundarios: [], contenidos: [], reforzar: [] },
+            secciones: parts.secciones,
+            bloques: parts.bloques,
+            plantilla_origen: { id: tpl.id, nombre: tpl.nombre || "" },
+            created_at: now,
+            updated_at: now
+        };
+        if (tpl.condiciones) t.condiciones = clone(tpl.condiciones);
+        return flatten(t);
+    }
+
+    function filterTemplates(list, f) {
+        f = f || {};
+        var q = normText(f.q);
+        return visible(list).filter(function (t) {
+            if (f.categoria && String(t.categoria || "") !== f.categoria) return false;
+            if (f.tipo && (t.tipo_plantilla || "completa") !== f.tipo) return false;
+            if (q) {
+                var o = t.objetivos || {};
+                var hay = normText([t.nombre, t.descripcion, t.categoria, o.principal, (t.bloques || []).map(function (b) { return b.titulo; }).join(" ")].join(" "));
+                if (q.split(/\s+/).some(function (tok) { return hay.indexOf(tok) < 0; })) return false;
+            }
+            return true;
+        }).sort(function (a, b) { return String(b.updated_at || "").localeCompare(String(a.updated_at || "")); });
+    }
+
+    // ------------------------------------------------------------------
+    // Historial y continuidad (solo datos registrados; nada se deduce de la fecha)
+    // ------------------------------------------------------------------
+    /*
+     * Sesiones pasadas (fecha anterior a hoy) o marcadas como realizadas, más recientes primero.
+     * f: { categoria, desde, hasta, tema, estado }
+     */
+    function historyList(list, today, f, topicOf) {
+        f = f || {};
+        var todayKey = localKey(startOfDay(today || new Date()));
+        return visible(list).filter(function (t) {
+            var hasDate = !!parseLocalDate(t.fecha);
+            if (!(t.estado === "realizado" || (hasDate && t.fecha < todayKey))) return false;
+            if (f.categoria && String(t.categoria || "") !== f.categoria) return false;
+            if (f.desde && (!hasDate || t.fecha < f.desde)) return false;
+            if (f.hasta && (!hasDate || t.fecha > f.hasta)) return false;
+            if (f.estado === "sin" && t.estado) return false;
+            if (f.estado && f.estado !== "sin" && t.estado !== f.estado) return false;
+            if (f.tema && trainingTopics(t, topicOf).indexOf(f.tema) < 0) return false;
+            return true;
+        }).sort(function (a, b) { return sortKey(b) < sortKey(a) ? -1 : sortKey(b) > sortKey(a) ? 1 : num(b.id) - num(a.id); });
+    }
+
+    /*
+     * Resumen del historial filtrado: sesiones, minutos planificados, frecuencia semanal y
+     * contenidos más trabajados (minutos por tema; cada actividad cuenta una sola vez).
+     */
+    function historySummary(items, topicOf) {
+        var minutes = 0;
+        var weeks = {};
+        var topics = {};
+        var unclassified = 0;
+        var cancelled = items.filter(function (t) { return t.estado === "cancelado"; }).length;
+        items = items.filter(function (t) { return t.estado !== "cancelado"; });
+        items.forEach(function (t) {
+            minutes += totalMinutes(t);
+            if (parseLocalDate(t.fecha)) weeks[weekRange(parseLocalDate(t.fecha)).start] = (weeks[weekRange(parseLocalDate(t.fecha)).start] || 0) + 1;
+            (t.bloques || []).forEach(function (b) {
+                if (isPause(b)) return;
+                var topic = topicOf ? topicOf(b) : null;
+                var m = num(b.duracion_minutos);
+                if (topic) topics[topic] = (topics[topic] || 0) + m;
+                else unclassified += m;
+            });
+        });
+        var weekKeys = Object.keys(weeks).sort();
+        var span = 0;
+        if (weekKeys.length) {
+            var a = parseLocalDate(weekKeys[0]), b = parseLocalDate(weekKeys[weekKeys.length - 1]);
+            span = Math.round((b - a) / (7 * 86400000)) + 1;
+        }
+        return {
+            sessions: items.length,
+            minutes: minutes,
+            perWeek: span ? Math.round(items.filter(function (t) { return parseLocalDate(t.fecha); }).length / span * 10) / 10 : null,
+            done: items.filter(function (t) { return t.estado === "realizado"; }).length,
+            topics: Object.keys(topics).map(function (k) { return { topic: k, minutes: topics[k] }; }).sort(function (x, y) { return y.minutes - x.minutes || x.topic.localeCompare(y.topic); }),
+            unclassified: unclassified,
+            cancelled: cancelled
+        };
+    }
+
+    /** Sesiones anterior y siguiente de la misma categoría (por fecha), para planificar con continuidad. */
+    function neighbors(list, t) {
+        var c = String(t && t.categoria || "").trim();
+        if (!c || !parseLocalDate(t.fecha)) return { prev: null, next: null };
+        var same = visible(list).filter(function (x) { return !isArchived(x) && String(x.id) !== String(t.id) && String(x.categoria || "").trim() === c && parseLocalDate(x.fecha) && x.estado !== "cancelado"; });
+        var me = sortKey(t);
+        var prev = same.filter(function (x) { return sortKey(x) < me; }).sort(function (a, b) { return sortKey(b).localeCompare(sortKey(a)); })[0] || null;
+        var next = same.filter(function (x) { return sortKey(x) > me; }).sort(function (a, b) { return sortKey(a).localeCompare(sortKey(b)); })[0] || null;
+        return { prev: prev, next: next };
+    }
+
     return {
         STATUSES: STATUSES,
         COLORS: COLORS,
@@ -1019,6 +1282,21 @@
         searchLibrary: searchLibrary,
         recentExercises: recentExercises,
         categoriesOf: categoriesOf,
-        lastConditionsFor: lastConditionsFor
+        lastConditionsFor: lastConditionsFor,
+        monthGrid: monthGrid,
+        weekDays: weekDays,
+        shiftCursor: shiftCursor,
+        eventsByDay: eventsByDay,
+        categoryColor: categoryColor,
+        reschedule: reschedule,
+        TEMPLATE_KINDS: TEMPLATE_KINDS,
+        templateFromTraining: templateFromTraining,
+        newTemplate: newTemplate,
+        duplicateTemplate: duplicateTemplate,
+        trainingFromTemplate: trainingFromTemplate,
+        filterTemplates: filterTemplates,
+        historyList: historyList,
+        historySummary: historySummary,
+        neighbors: neighbors
     };
 });
