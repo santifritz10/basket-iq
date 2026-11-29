@@ -94,7 +94,13 @@ Las bibliotecas usan `BasketDrillTemplates.exercise` y `BasketDrillTemplates.lib
 
 Validado en la app con una cuenta simulada: tarjeta de Pocket pass con su sección, 6 fichas, alta al entrenamiento sincronizada, lectura desde la cuenta tras recargar, PDF y móvil.
 
-**Siguiente:** Lanzamiento.
+#### Lanzamiento (terminado el 29/11/2026)
+
+23 ejercicios nuevos en `biblioteca-lanzamiento.js`, cada uno con su pizarra (revisadas fase por fase). Los 10 conceptos del área tienen el mínimo de 3 completos: tiro en apoyo, tiro en suspensión, tiro libre (rutina, con fatiga y con el rectángulo ocupado según el reglamento), catch and shoot (ya cumplido), tiro tras dribbling, paso adentro y tiro, step back, paso lateral, fadeaway y tiro con giro. Cada concepto pasa por al menos una etapa sin oposición y otra con oposición o transferencia.
+
+Las consignas de mano y pie están escritas para un tirador diestro; lo aclara el encabezado del archivo.
+
+**Siguiente:** Finalizaciones.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 
