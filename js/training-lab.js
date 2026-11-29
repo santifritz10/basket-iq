@@ -242,6 +242,43 @@
             "</article>";
     }
 
+    /** Tarjeta de "Mis entrenamientos": toda la tarjeta abre el editor; las acciones van en un menú. */
+    function listCard(t, rows) {
+        var o = t.objetivos || {};
+        var n = C().exerciseCount(t);
+        var min = C().totalMinutes(t);
+        var target = Number(t.duracion_objetivo) || 0;
+        var d = C().parseLocalDate(t.fecha);
+        var name = t.nombre || "Entrenamiento sin nombre";
+        var cal = d
+            ? '<div class="trl-lc-cal"><span>' + esc(d.toLocaleDateString("es-AR", { weekday: "short" }).replace(".", "")) + "</span><strong>" + d.getDate() + "</strong><span>" + esc(d.toLocaleDateString("es-AR", { month: "short" }).replace(".", "")) + "</span></div>"
+            : '<div class="trl-lc-cal trl-lc-cal--none"><span>Sin</span><strong>–</strong><span>fecha</span></div>';
+        var bar = "";
+        if (min > 0) {
+            var tl = C().timeline(t);
+            bar = '<div class="trl-lc-bar" aria-hidden="true">' + tl.sections.filter(function (x) { return x.minutes > 0; }).map(function (x) {
+                return '<span style="flex:' + x.minutes + ";background:" + C().colorHex(x.section.color) + '"></span>';
+            }).join("") + (target > min ? '<span class="trl-lc-bar-rest" style="flex:' + (target - min) + '"></span>' : "") + "</div>";
+        }
+        var meta = [t.categoria ? '<span class="trl-lc-cat">' + esc(t.categoria) + "</span>" : ""];
+        if (n || min) {
+            meta.push("<span>" + min + (target ? " / " + target : "") + " min</span>", "<span>" + n + (n === 1 ? " ejercicio" : " ejercicios") + "</span>");
+        } else {
+            meta.push('<span class="trl-lc-empty">Sin actividades todavía</span>');
+        }
+        return '<article class="trl-lcard' + (rows ? " trl-lcard--row" : "") + (C().isArchived(t) ? " is-archived" : "") + '" data-open="' + esc(t.id) + '">' +
+            '<div class="trl-lc-when">' + cal + (t.hora ? '<span class="trl-lc-time">' + esc(t.hora) + "</span>" : "") + "</div>" +
+            '<div class="trl-lc-body">' +
+            '<h3><a href="#" class="trl-card-link" data-open="' + esc(t.id) + '">' + esc(name) + "</a></h3>" +
+            '<p class="trl-lc-meta">' + meta.filter(Boolean).join("") + "</p>" +
+            (o.principal ? '<p class="trl-lc-obj">' + esc(o.principal) + "</p>" : "") +
+            '<div class="trl-lc-foot">' + (bar || '<span class="trl-lc-bar-gap"></span>') +
+            '<div class="trl-lc-side">' + (t.estado ? statusPill(t.estado) : "") + (C().isArchived(t) ? '<span class="trl-status">Archivado</span>' : "") + "</div>" +
+            "</div></div>" +
+            '<button type="button" class="trl-icon-btn trl-lc-menu" data-act="menu" data-id="' + esc(t.id) + '" aria-haspopup="menu" aria-label="Acciones para «' + esc(name) + '»">' + icon("dots") + "</button>" +
+            "</article>";
+    }
+
     function renderHome() {
         var list = host.list();
         var st = C().homeStats(list, new Date());
@@ -361,13 +398,7 @@
                 return;
             }
             res.innerHTML = '<div class="trl-tgrid' + (listState.view === "rows" ? " trl-tgrid--rows" : "") + '">' + page.map(function (t) {
-                return '<div class="trl-tcard-wrap">' + trainingCard(t, listState.view === "rows") +
-                    '<div class="trl-tcard-actions">' +
-                    '<button type="button" class="tb-btn tb-btn--small" data-act="pdf" data-id="' + esc(t.id) + '">' + icon("file") + "PDF</button>" +
-                    '<button type="button" class="tb-btn tb-btn--small" data-act="dup" data-id="' + esc(t.id) + '">' + icon("copy") + "Duplicar</button>" +
-                    '<button type="button" class="tb-btn tb-btn--small" data-act="archive" data-id="' + esc(t.id) + '">' + icon("archive") + (C().isArchived(t) ? "Desarchivar" : "Archivar") + "</button>" +
-                    '<button type="button" class="tb-btn tb-btn--small trl-danger" data-act="delete" data-id="' + esc(t.id) + '">' + icon("trash") + "Eliminar</button>" +
-                    "</div></div>";
+                return listCard(t, listState.view === "rows");
             }).join("") + "</div>" +
                 (shown.length > page.length ? '<div class="trl-more"><button type="button" class="tb-btn" data-more>Mostrar más (' + (shown.length - page.length) + ")</button></div>" : "");
         }
@@ -387,6 +418,18 @@
             var t = host.get(a.getAttribute("data-id"));
             if (!t) return;
             var act = a.getAttribute("data-act");
+            if (act === "menu") {
+                var arch = C().isArchived(t);
+                popMenu(a, [["open", "Abrir", "note"], ["preview", "Vista previa", "eye"], ["pdf", "Exportar PDF", "file"], ["dup", "Duplicar", "copy"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
+                    if (m === "open") host.navigate("trlab_editor__" + t.id);
+                    else if (m === "preview") host.print(t, { preview: true });
+                    else runAct(m, t);
+                });
+                return;
+            }
+            runAct(act, t);
+        });
+        function runAct(act, t) {
             if (act === "pdf") host.print(t, {});
             else if (act === "dup") duplicate(t);
             else if (act === "archive") {
@@ -397,7 +440,7 @@
                 toast(C().isArchived(copy) ? "Entrenamiento archivado. Lo encontrás en Período › Archivados." : "Entrenamiento desarchivado.");
                 draw();
             } else if (act === "delete") confirmDelete(t, draw);
-        });
+        }
         draw();
     }
 
@@ -1394,6 +1437,12 @@
             C().COLORS.forEach(function (c) { entries.push(["color:" + c[0], "Color " + c[0] + (s.color === c[0] ? " ✓" : ""), "dot:" + c[1]]); });
             entries.push(["sdel", "Eliminar bloque", "trash", true]);
         }
+        popMenu(btn, entries, function (act) { menuAction(kind, id, act, btn); });
+    }
+
+    /** Menú contextual genérico: entries = [[acción, texto, ícono, peligroso?]]. */
+    function popMenu(btn, entries, onPick) {
+        closeMenu();
         var menu = root.document.createElement("div");
         menu.className = "trl-menu";
         menu.setAttribute("role", "menu");
@@ -1423,7 +1472,7 @@
             if (!x) return;
             var act = x.getAttribute("data-m");
             closeMenu();
-            menuAction(kind, id, act, btn);
+            onPick(act);
         });
         setTimeout(function () {
             root.document.addEventListener("pointerdown", function outside(ev) {
