@@ -927,6 +927,7 @@ function renderTrainingLabSection(route) {
     var contentDiv = document.getElementById("content");
     if (!contentDiv) return;
     entrenamientos = getEntrenamientos();
+    preloadTrainingPdfLogo();
     if (!window.BasketTrainingLab || !window.BasketTrainingLabCore) {
         contentDiv.innerHTML = '<section class="manual-section"><h2>Training Lab</h2><p>No se pudo cargar el planificador. Recargá la página: tus entrenamientos siguen guardados.</p></section>';
         return;
@@ -975,337 +976,47 @@ function getTipoBloqueLabel(value) {
     return t ? t.label : (value || "—");
 }
 
+/*
+ * Documento para descargar de un entrenamiento (formatos completo, resumen e informe técnico).
+ * El armado vive en js/training-pdf.js; acá se le pasa lo que depende de la app:
+ * pizarras de la Academia, jugadas guardadas, logo, fechas y el catálogo (cuando lo da Training Lab).
+ */
+// El logo va incrustado en el documento (data URL) para que la ventana de impresión no dependa
+// de volver a pedirlo a la red. Se usa el PNG oficial (el mismo de los correos): el SVG tiene
+// degradados y sombras que algunos visores de PDF dibujan mal. Si todavía no se cargó, va la dirección.
+var TRAINING_PDF_LOGO_URL = "/assets/images/logo-basketlab-email.png";
+var trainingPdfLogo = null;
+function preloadTrainingPdfLogo() {
+    if (trainingPdfLogo || typeof fetch !== "function" || typeof FileReader !== "function") return;
+    fetch(window.location.origin + TRAINING_PDF_LOGO_URL)
+        .then(function (r) { return r.ok ? r.blob() : null; })
+        .then(function (blob) {
+            if (!blob || !/^image\//.test(blob.type)) return;
+            var fr = new FileReader();
+            fr.onload = function () { if (typeof fr.result === "string") trainingPdfLogo = fr.result; };
+            fr.readAsDataURL(blob);
+        })
+        .catch(function () { /* se usa la dirección normal */ });
+}
+
 function buildEntrenamientoPrintHtml(ent, opts) {
     opts = opts || {};
+    preloadTrainingPdfLogo();
     const user = getCurrentUser();
-    const coachName = (user && (user.name || user.username)) ? (user.name || user.username) : "—";
-    const total = calcularDuracionTotal(ent.bloques);
-    // Training Lab: las actividades se agrupan por los bloques del entrenador (secciones) y llevan su horario.
-    // Un entrenamiento anterior sin secciones se adapta igual que en el editor (sin modificarlo).
-    const Core = window.BasketTrainingLabCore;
-    const norm = Core ? Core.normalize(ent) : null;
-    const tl = norm ? Core.timeline(norm) : null;
-    const bloques = norm ? norm.bloques : (ent.bloques || []).slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
-    const clockOf = {};
-    const sectionOf = {};
-    if (tl) tl.sections.forEach(function (s) { s.items.forEach(function (x) { clockOf[String(x.item.id)] = Core.fmtClock(x.start) + "–" + Core.fmtClock(x.end); sectionOf[String(x.item.id)] = s; }); });
-    let num = 0;
-    let lastSection = null;
-
-    const bloquesCards = bloques.map((b) => {
-        const sec = sectionOf[String(b.id)];
-        let head = "";
-        if (sec && sec !== lastSection) {
-            lastSection = sec;
-            head = `<div class="secPdf"><span class="secPdfDot" style="background:${Core.colorHex(sec.section.color)}"></span><strong>${escapeHtml(sec.section.nombre)}</strong><span>${Core.fmtClock(sec.start)}–${Core.fmtClock(sec.end)} · ${sec.minutes} min</span></div>`;
-        }
-        const titulo = escapeHtml(b.titulo || "Sin título");
-        const dur = Number(b.duracion_minutos) || 0;
-        if (Core && Core.isPause(b)) {
-            return head + `<div class="pausaPdf"><span>${clockOf[String(b.id)] || ""}</span><strong>${titulo}</strong><span>${dur} min</span></div>`;
-        }
-        num++;
-        const desc = b.descripcion ? escapeHtml(b.descripcion) : "";
-        const fundamento = escapeHtml(sec ? sec.section.nombre : getTipoBloqueLabel(b.tipo_bloque));
-        const playsHtml = buildBloquePlaysPrintHtml(getBloquePlayIds(b)) + buildBloqueAcademyBoardPrintHtml(b);
-        // Observaciones editadas después de añadir el ejercicio (el resumen guardado solo tiene las del momento).
-        const obs = String(b.observaciones || "").trim();
-        const obsHtml = obs && String(b.descripcion || "").indexOf(obs) < 0 ? `<p class="bloquePdfObs"><strong>Observaciones de esta sesión:</strong> ${escapeHtml(obs)}</p>` : "";
-        const variant = b.academy_ref && b.academy_ref.variant_label ? `<p class="bloquePdfVar">${escapeHtml(b.academy_ref.variant_label)}</p>` : "";
-        return head + `
-            <div class="bloquePdf">
-              <div class="bloquePdfBar">
-                <span class="bloquePdfNum">${num}${clockOf[String(b.id)] ? " · " + clockOf[String(b.id)] : ""}</span>
-                <span class="bloquePdfFundamento">${fundamento}</span>
-                <span class="bloquePdfDur">${dur} min</span>
-              </div>
-              <div class="bloquePdfBody">
-                <h3 class="bloquePdfTitulo">${titulo}</h3>
-                ${variant}
-                ${desc ? `<div class="bloquePdfDesc">${desc}</div>` : `<div class="bloquePdfDesc muted">Sin descripción.</div>`}
-                ${obsHtml}
-                ${playsHtml ? `<div class="bloquePdfPlays">${playsHtml}</div>` : ""}
-              </div>
-            </div>
-        `;
-    }).join("");
-
-    const notas = ent.notas_generales ? escapeHtml(ent.notas_generales) : "";
-    const obj = ent.objetivos || {};
-    const objList = [obj.principal].concat(Array.isArray(obj.secundarios) ? obj.secundarios : []).filter(Boolean);
-    const condText = window.BasketExercises ? window.BasketExercises.describeConditions(ent) : "";
-    const target = Number(ent.duracion_objetivo) || 0;
-    const cronologia = tl && tl.sections.some(function (s) { return s.minutes > 0; })
-        ? `<div class="section cronoPdf"><div class="sectionHeader"><p class="sectionTitle">Cronología</p><p class="sub" style="margin:0;">${total} min${target ? " de " + target + " objetivo" : ""}</p></div><div class="cronoBody">` +
-          tl.sections.filter(function (s) { return s.minutes > 0; }).map(function (s) {
-              return `<div class="cronoRow"><span class="secPdfDot" style="background:${Core.colorHex(s.section.color)}"></span><span class="cronoClock">${Core.fmtClock(s.start)}–${Core.fmtClock(s.end)}</span><strong>${escapeHtml(s.section.nombre)}</strong><span class="cronoMin">${s.minutes} min · ${s.count} ${s.count === 1 ? "ejercicio" : "ejercicios"}</span></div>`;
-          }).join("") + "</div></div>"
-        : "";
-
-    return `
-<!doctype html>
-<html lang="es">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Entrenamiento — ${escapeHtml(ent.nombre || "Basket Lab")}</title>
-  <style>
-    :root{
-      --ink:#111827;
-      --muted:#6b7280;
-      --border:#e5e7eb;
-      --soft:#f9fafb;
-      --accent:#ff9800;
-      --accentDeep:#e65100;
-    }
-    *{box-sizing:border-box}
-    body{
-      margin:0;
-      padding:28px;
-      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-      color:var(--ink);
-      background:#fff;
-    }
-    .page{
-      max-width:900px;
-      margin:0 auto;
-    }
-    .header{
-      display:flex;
-      align-items:center;
-      gap:18px;
-      padding-bottom:16px;
-      border-bottom:2px solid var(--border);
-    }
-    .logo{
-      width:74px;
-      height:74px;
-      flex:0 0 auto;
-    }
-    .hgroup{flex:1; min-width:0}
-    h1{
-      margin:0;
-      font-size:26px;
-      letter-spacing:-0.02em;
-      line-height:1.15;
-    }
-    .sub{
-      margin:6px 0 0;
-      color:var(--muted);
-      font-size:13px;
-    }
-    .badge{
-      display:inline-block;
-      padding:6px 10px;
-      border-radius:999px;
-      background:linear-gradient(135deg, rgba(255,152,0,0.16), rgba(230,81,0,0.10));
-      color:#7c2d12;
-      font-weight:700;
-      font-size:12px;
-      border:1px solid rgba(255,152,0,0.35);
-    }
-    .meta{
-      margin-top:16px;
-      display:grid;
-      grid-template-columns: 1fr 1fr;
-      gap:12px;
-    }
-    .metaCard{
-      border:1px solid var(--border);
-      border-radius:12px;
-      padding:12px 14px;
-      background:var(--soft);
-    }
-    .metaLabel{
-      color:var(--muted);
-      font-size:12px;
-      margin:0 0 4px;
-    }
-    .metaValue{
-      margin:0;
-      font-size:14px;
-      font-weight:700;
-    }
-    .section{
-      margin-top:18px;
-      border:1px solid var(--border);
-      border-radius:14px;
-      overflow:hidden;
-    }
-    .sectionHeader{
-      background:linear-gradient(135deg, rgba(17,24,39,0.04), rgba(255,152,0,0.06));
-      padding:12px 14px;
-      display:flex;
-      justify-content:space-between;
-      align-items:center;
-      gap:12px;
-      border-bottom:1px solid var(--border);
-    }
-    .sectionTitle{
-      margin:0;
-      font-size:14px;
-      font-weight:800;
-      letter-spacing:0.02em;
-      text-transform:uppercase;
-    }
-    .sectionBody{ padding:14px; background:#fafafa; }
-    .bloquePdf{
-      margin-bottom:16px;
-      border:2px solid #e65100;
-      border-radius:12px;
-      overflow:hidden;
-      page-break-inside:avoid;
-      box-shadow:0 2px 8px rgba(0,0,0,0.06);
-    }
-    .bloquePdf:last-child{ margin-bottom:0; }
-    .bloquePdfBar{
-      display:flex;
-      align-items:center;
-      flex-wrap:wrap;
-      gap:10px;
-      padding:10px 14px;
-      background:linear-gradient(135deg, #fff3e0, #ffe0b2);
-      border-bottom:2px solid #ff9800;
-    }
-    .bloquePdfNum{
-      font-size:11px;
-      font-weight:800;
-      text-transform:uppercase;
-      letter-spacing:0.06em;
-      color:#e65100;
-    }
-    .bloquePdfFundamento{
-      flex:1;
-      font-size:14px;
-      font-weight:800;
-      color:#1a1a1a;
-    }
-    .bloquePdfDur{
-      font-size:15px;
-      font-weight:800;
-      color:#fff;
-      background:#e65100;
-      padding:6px 14px;
-      border-radius:999px;
-    }
-    .bloquePdfBody{ padding:14px 16px; background:#fff; }
-    .bloquePdfTitulo{ margin:0 0 8px; font-size:16px; color:#111; }
-    .bloquePdfDesc{ font-size:13px; line-height:1.5; color:#374151; white-space:pre-line; }
-    .bloquePdfDesc.muted{ color:var(--muted); font-style:italic; }
-    .bloquePdfPlays{ margin-top:14px; padding-top:12px; border-top:1px dashed var(--border); }
-    .bloquePdfPlay{ margin-bottom:14px; page-break-inside:avoid; }
-    .bloquePdfPlay:last-child{ margin-bottom:0; }
-    .bloquePdfPlayHead{ display:flex; align-items:center; gap:10px; margin-bottom:6px; font-size:14px; color:#1e3a5f; }
-    .bloquePdfPlayMeta{ font-size:12px; color:var(--muted); font-weight:600; }
-    .bloquePdfPlayDesc{ margin:0 0 8px; font-size:12px; line-height:1.45; color:#374151; white-space:pre-wrap; }
-    .bloquePdfPlaySeq{ grid-column:1/-1; margin:4px 0 0 18px; padding:0; font-size:11.5px; line-height:1.4; color:#374151; }
-    .bloquePdfPlaySeq li{ margin:0 0 2px; }
-    .bloquePdfPlaySteps{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
-    .bloquePdfPlayStep{ border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#f8fafc; }
-    .bloquePdfPlayStepNum{ display:block; padding:6px 10px; font-size:11px; font-weight:700; background:#1e3a5f; color:#fff; }
-    .bloquePdfPlayStep img{ width:100%; height:auto; display:block; }
-    .bloquePdfPlayEmpty{ margin:0; padding:10px; font-size:12px; color:var(--muted); font-style:italic; }
-    .secPdf{ display:flex; align-items:center; gap:10px; margin:18px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--border); font-size:15px; break-after:avoid; page-break-after:avoid; }
-    .secPdf:first-child{ margin-top:0; }
-    .secPdf span:last-child{ margin-left:auto; color:var(--muted); font-size:12px; font-weight:700; }
-    .secPdfDot{ width:12px; height:12px; border-radius:999px; flex:0 0 auto; }
-    .pausaPdf{ display:flex; gap:12px; align-items:center; margin:0 0 12px; padding:8px 14px; border:1px dashed #cbd5e1; border-radius:10px; font-size:13px; color:#374151; page-break-inside:avoid; }
-    .pausaPdf span:last-child{ margin-left:auto; font-weight:700; }
-    .bloquePdfVar{ margin:0 0 8px; font-size:12px; font-weight:700; color:#7c2d12; }
-    .bloquePdfObs{ margin:10px 0 0; padding:8px 10px; background:#fff8e1; border-radius:8px; font-size:12.5px; line-height:1.45; }
-    .cronoBody{ padding:10px 14px; display:grid; gap:6px; }
-    .cronoRow{ display:flex; align-items:center; gap:10px; font-size:13px; }
-    .cronoClock{ font-variant-numeric:tabular-nums; color:var(--muted); font-weight:700; min-width:92px; }
-    .cronoMin{ margin-left:auto; color:var(--muted); font-size:12px; }
-    .objList{ margin:0; padding-left:18px; font-size:13px; line-height:1.5; }
-    .previewBar{ position:sticky; top:0; display:flex; gap:10px; align-items:center; justify-content:space-between; margin:-28px -28px 18px; padding:10px 28px; background:#111827; color:#fff; font-size:13px; z-index:2; }
-    .previewBar button{ font:inherit; font-weight:700; padding:8px 14px; border-radius:8px; border:0; background:#ff9800; color:#1a1206; cursor:pointer; }
-    .notas{
-      padding:12px 14px;
-      font-size:13px;
-      color:var(--ink);
-      line-height:1.45;
-      white-space:pre-wrap;
-    }
-    .footer{
-      margin-top:18px;
-      display:flex;
-      justify-content:space-between;
-      gap:12px;
-      color:var(--muted);
-      font-size:12px;
-    }
-    .printHint{
-      margin-top:14px;
-      padding:10px 12px;
-      border:1px dashed rgba(17,24,39,0.25);
-      border-radius:12px;
-      color:var(--muted);
-      font-size:12px;
-    }
-    @media print{
-      body{ padding:0; }
-      .page{ max-width:none; margin:0; padding:0; }
-      .printHint, .previewBar{ display:none; }
-      @page { size: A4; margin: 14mm; }
-    }
-  </style>
-</head>
-<body>
-  <div class="page">
-    ${opts.preview ? '<div class="previewBar"><span>Vista previa del PDF · formato completo</span><button type="button" onclick="window.print()">Imprimir o guardar como PDF</button></div>' : ""}
-    <div class="header">
-      <img class="logo" src="${window.location.origin}/assets/images/logo-basketlab.svg" alt="Basket Lab" />
-      <div class="hgroup">
-        <h1>${escapeHtml(ent.nombre || "Entrenamiento")}</h1>
-        <p class="sub"><span class="badge">${escapeHtml(ent.categoria || "General")}</span> &nbsp;•&nbsp; Fecha: <strong>${formatFechaAR(ent.fecha)}</strong>${ent.hora ? " · " + escapeHtml(ent.hora) : ""} &nbsp;•&nbsp; Duración total: <strong>${total} min</strong>${target ? " (objetivo " + target + " min)" : ""}</p>
-        <p class="sub">Coach: <strong>${escapeHtml(coachName)}</strong></p>
-      </div>
-    </div>
-
-    <div class="meta">
-      <div class="metaCard">
-        <p class="metaLabel">Fecha</p>
-        <p class="metaValue">${formatFechaAR(ent.fecha)}</p>
-      </div>
-      <div class="metaCard">
-        <p class="metaLabel">Duración total</p>
-        <p class="metaValue">${total} min${target ? " / " + target + " objetivo" : ""}</p>
-      </div>
-      ${objList.length ? `<div class="metaCard" style="grid-column:1/-1"><p class="metaLabel">Objetivos</p><ul class="objList">${objList.map(function (x) { return "<li>" + escapeHtml(x) + "</li>"; }).join("")}</ul></div>` : ""}
-      ${condText ? `<div class="metaCard" style="grid-column:1/-1"><p class="metaLabel">Condiciones</p><p class="metaValue" style="font-weight:600">${escapeHtml(condText)}${ent.condiciones && ent.condiciones.restricciones ? " · " + escapeHtml(ent.condiciones.restricciones) : ""}</p></div>` : ""}
-    </div>
-
-    ${cronologia}
-
-    <div class="section">
-      <div class="sectionHeader">
-        <p class="sectionTitle">Plan de la sesión</p>
-        <p class="sub" style="margin:0;">${num} ${num === 1 ? "ejercicio" : "ejercicios"}</p>
-      </div>
-      <div class="sectionBody">
-        ${bloquesCards || `<p style="margin:0; color:var(--muted); padding:8px;">No hay bloques cargados.</p>`}
-      </div>
-    </div>
-
-    <div class="section">
-      <div class="sectionHeader">
-        <p class="sectionTitle">Notas generales</p>
-      </div>
-      <div class="notas">${notas || `<span style="color:var(--muted);">Sin notas.</span>`}</div>
-    </div>
-
-    <div class="footer">
-      <div>Basket Lab · By Coach Fritz</div>
-      <div>Generado: ${formatFechaAR(new Date().toISOString())}</div>
-    </div>
-
-    <div class="printHint">Tip: en el diálogo de impresión elegí <strong>“Guardar como PDF”</strong>.</div>
-  </div>
-  ${opts.preview ? "" : "<script>window.addEventListener('load', function () { window.focus(); window.print(); });<\/script>"}
-</body>
-</html>
-    `;
+    const env = {
+        Core: window.BasketTrainingLabCore,
+        esc: escapeHtml,
+        fmtDate: formatFechaAR,
+        coach: user && (user.name || user.username) ? user.name || user.username : "",
+        logo: trainingPdfLogo || window.location.origin + TRAINING_PDF_LOGO_URL,
+        generatedAt: formatFechaAR(new Date().toISOString()),
+        describeConditions: window.BasketExercises ? window.BasketExercises.describeConditions : null,
+        boardFrames: academyBoardFrames,
+        playsHtml: function (b) { return buildBloquePlaysPrintHtml(getBloquePlayIds(b)); },
+        exerciseFor: typeof opts.exerciseFor === "function" ? opts.exerciseFor : null,
+        topicOf: typeof opts.topicOf === "function" ? opts.topicOf : null
+    };
+    return window.BasketTrainingPdf.build(ent, opts, env);
 }
 
 /** Datos del entrenamiento para PDF: si estás en el editor, usa lo que hay en el formulario (aunque no guardaste). */
@@ -1313,41 +1024,39 @@ function buildEntrenamientoPrintHtml(ent, opts) {
 /** Índices de fotogramas para el PDF: todos si son pocos; si no, inicio, intermedios repartidos y final. */
 function pdfBoardFramePicks(n, max) {
     if (n <= max) return Array.from({ length: n }, (_, i) => i);
+    if (max <= 1) return [0];
     const out = [];
     for (let k = 0; k < max; k++) out.push(Math.round(k * (n - 1) / (max - 1)));
     return out.filter((v, i, a) => a.indexOf(v) === i);
 }
 
-function buildBloqueAcademyBoardPrintHtml(b) {
+/**
+ * Fotogramas de la pizarra del ejercicio de la Academia (o de la variante elegida) para el documento.
+ * Devuelve { title, total, frames: [{ n, src, name, note }], phases: [{ name, note }] } o null.
+ */
+function academyBoardFrames(b, max, width) {
     var ref = b && b.academy_ref;
     var engine = getBoardEngine();
-    if (!ref || !ref.board_id || !engine || !window.BasketAcademy) return "";
+    if (!ref || !ref.board_id || !engine || !window.BasketAcademy) return null;
     var art = window.BasketAcademy.get(ref.article_id);
     var def = art && (art.boards || []).find(function (x) { return x.id === ref.board_id; });
-    if (!def) return "";
+    if (!def) return null;
     try {
         var doc = window.BasketAcademy.boardFromSpec(def.spec, engine);
-        // Secuencias largas: hasta 4 fotogramas representativos (inicio, intermedios y final)
-        // y la secuencia completa numerada en texto, para que el PDF no se vuelva pesado.
-        var picks = pdfBoardFramePicks(doc.phases.length, 4);
-        var steps = picks.map(function (i) {
-            var ph = doc.phases[i];
-            return '<div class="bloquePdfPlayStep"><span class="bloquePdfPlayStepNum">Paso ' + (i + 1) + "</span>" +
-                '<img src="' + engine.renderPhaseImage(doc, i, { width: 900 }) + '" alt="Paso ' + (i + 1) + '" />' +
-                (ph.note ? '<p class="bloquePdfPlayDesc">' + escapeHtml(ph.name + ": " + ph.note) + "</p>" : "") + "</div>";
-        }).join("");
-        if (picks.length < doc.phases.length) {
-            steps += '<ol class="bloquePdfPlaySeq">' + doc.phases.map(function (ph) {
-                return "<li><strong>" + escapeHtml(ph.name) + "</strong>" + (ph.note ? ": " + escapeHtml(ph.note) : "") + "</li>";
-            }).join("") + "</ol>";
-        }
-        var extra = "";
-        if (Array.isArray(b.consignas_propias) && b.consignas_propias.length) extra += '<p class="bloquePdfPlayDesc"><strong>Consignas de esta sesión:</strong> ' + escapeHtml(b.consignas_propias.join(" · ")) + "</p>";
-        return '<div class="bloquePdfPlay"><div class="bloquePdfPlayHead"><strong>' + escapeHtml(def.title) + '</strong><span class="bloquePdfPlayMeta">Pizarra del ejercicio · ' + doc.phases.length + " paso(s)" + (picks.length < doc.phases.length ? " · " + picks.length + " fotogramas" : "") + "</span></div>" +
-            extra + '<div class="bloquePdfPlaySteps">' + steps + "</div></div>";
+        // Secuencias largas: fotogramas representativos (inicio, intermedios y final) y la secuencia completa en texto.
+        var picks = pdfBoardFramePicks(doc.phases.length, max || 4);
+        return {
+            title: def.title,
+            total: doc.phases.length,
+            frames: picks.map(function (i) {
+                var ph = doc.phases[i];
+                return { n: i + 1, src: engine.renderPhaseImage(doc, i, { width: width || 900 }), name: ph.name || "", note: ph.note || "" };
+            }),
+            phases: doc.phases.map(function (ph) { return { name: ph.name || "", note: ph.note || "" }; })
+        };
     } catch (e) {
-        console.warn("[PDF] no se pudo dibujar la pizarra del ejercicio", e);
-        return "";
+        console.warn("[Descarga] no se pudo dibujar la pizarra del ejercicio", e);
+        return null;
     }
 }
 
@@ -1365,7 +1074,7 @@ function printEntrenamientoRecord(ent, opts) {
     const html = buildEntrenamientoPrintHtml(ent, opts);
     const w = window.open("", "_blank");
     if (!w) {
-        alert("Permití ventanas emergentes para generar el PDF.");
+        alert("Permití ventanas emergentes para descargar el entrenamiento.");
         return;
     }
     w.document.open();
@@ -1478,7 +1187,7 @@ function printPlayRecord(play) {
     const html = buildPlayPrintHtml(play);
     const w = window.open("", "_blank");
     if (!w) {
-        alert("Permití ventanas emergentes para descargar el PDF.");
+        alert("Permití ventanas emergentes para descargar la jugada.");
         return;
     }
     w.document.open();
@@ -4800,7 +4509,7 @@ function buildPlayCardHtml(play) {
         '    <button type="button" class="tb-btn" onclick="openEditPlayModal(\'' + id + '\')">Editar datos</button>' +
         '    <button type="button" class="tb-btn" onclick="duplicatePlay(\'' + id + '\')">Duplicar</button>' +
         '    <button type="button" class="tb-btn" onclick="exportPlayPng(\'' + id + '\')">PNG</button>' +
-        '    <button type="button" class="tb-btn" onclick="printPlayPdf(\'' + id + '\')">PDF</button>' +
+        '    <button type="button" class="tb-btn" onclick="printPlayPdf(\'' + id + '\')">Descargar</button>' +
         '    <button type="button" class="tb-btn tb-btn--danger" onclick="deletePlay(\'' + id + '\')">Borrar</button>' +
         "  </div>" +
         "</article>"

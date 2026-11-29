@@ -24,7 +24,7 @@ export default function ReportPrint({ id }) {
     <div className={lab.stack}>
       <style>{"@media print{header,nav{display:none!important}html,body,#lab-scroll,main,div{background:#fff!important;overflow:visible!important;height:auto!important}}"}</style>
       <div className={cx(lab.btnRow, s.noPrint)}>
-        <button type="button" className={cx(lab.btn, lab.btnPrimary)} onClick={() => window.print()}>Imprimir o guardar como PDF</button>
+        <button type="button" className={cx(lab.btn, lab.btnPrimary)} onClick={() => window.print()}>Descargar</button>
         {r.status === "draft" ? <span className={lab.subtle}>Es un borrador: todavía no está compartido.</span> : null}
       </div>
       <article className={s.print}>

@@ -1,0 +1,499 @@
+/*
+ * Basket Lab · Training Lab — documento para descargar (window.BasketTrainingPdf)
+ *
+ * Arma el HTML imprimible de un entrenamiento en tres formatos:
+ *   "completo"  Entrenamiento completo (el principal; conserva lo que ya exportaba el planificador)
+ *   "resumen"   Resumen de cancha: una o dos hojas para tener a mano
+ *   "informe"   Informe técnico: planificación, distribución y contenidos; la evaluación
+ *               posterior y la duración real figuran como pendientes hasta que existan
+ *
+ * Es una función pura sobre (entrenamiento, opciones, entorno): no toca el DOM ni guarda nada.
+ * El entorno (env) le pasa lo que vive en la app: Core, pizarras, jugadas, catálogo y textos.
+ * Se prueba desde Node: tests/training-pdf.test.mjs.
+ *
+ * Opciones (todas tienen efecto real en el documento):
+ *   pizarras       pizarras de los ejercicios de la Academia y jugadas adjuntas
+ *   correcciones   errores frecuentes, cómo intervenir y qué observar (de la ficha del ejercicio)
+ *   variantes      otras variantes y progresiones del ejercicio (la variante elegida sale siempre)
+ *   observaciones  observaciones de cada ejercicio y notas generales del entrenador
+ *   analisis       distribución del tiempo por bloque y por área (siempre incluida en el informe)
+ */
+(function (root, factory) {
+    var api = factory();
+    if (typeof module === "object" && module.exports) module.exports = api;
+    if (root) root.BasketTrainingPdf = api;
+})(typeof window !== "undefined" ? window : null, function () {
+    "use strict";
+
+    var FORMATS = {
+        completo: { label: "Entrenamiento completo", hint: "Cada ejercicio con su explicación, organización, consignas, pizarras y observaciones." },
+        resumen: { label: "Resumen de cancha", hint: "Una o dos hojas: horarios, ejercicios y consignas principales." },
+        informe: { label: "Informe técnico", hint: "Planificación, distribución del tiempo y contenidos. La evaluación queda pendiente si todavía no existe." }
+    };
+
+    var OPTIONS = {
+        pizarras: "Pizarras",
+        correcciones: "Correcciones",
+        variantes: "Otras variantes",
+        observaciones: "Observaciones personales",
+        analisis: "Análisis de la sesión"
+    };
+
+    // Qué opciones tienen sentido en cada formato y su valor inicial.
+    var FORMAT_OPTIONS = {
+        completo: { pizarras: true, correcciones: true, variantes: true, observaciones: true, analisis: false },
+        resumen: { pizarras: false, observaciones: true },
+        informe: { observaciones: true }
+    };
+
+    function defaults(format) {
+        return Object.assign({}, FORMAT_OPTIONS[format] || FORMAT_OPTIONS.completo);
+    }
+
+    /** Opciones efectivas: solo las que aplican al formato, con sus valores por defecto. */
+    function resolveOptions(format, given) {
+        var base = defaults(format);
+        given = given || {};
+        Object.keys(base).forEach(function (k) { if (typeof given[k] === "boolean") base[k] = given[k]; });
+        if (format === "informe") base.analisis = true;
+        return base;
+    }
+
+    // Títulos que usa el resumen guardado en cada actividad de la Academia (exercises.js · buildBlock).
+    var SNAPSHOT_HEADINGS = {
+        "OBJETIVO PRINCIPAL": "objetivo",
+        "OBJETIVOS SECUNDARIOS": "secundarios",
+        "ADAPTACIÓN ELEGIDA": "adaptacion",
+        "VARIANTE ELEGIDA": "variante",
+        "ORGANIZACIÓN": "organizacion",
+        "DESARROLLO": "desarrollo",
+        "REGLAS": "reglas",
+        "CONSIGNAS": "consignas",
+        "MATERIALES": "materiales",
+        "VARIANTES": "variantes",
+        "OBSERVACIONES": "observaciones"
+    };
+
+    /**
+     * Separa el texto guardado de una actividad en partes. Si no tiene los títulos conocidos
+     * (actividad propia o entrenamiento anterior) queda todo en "texto", tal cual.
+     */
+    function parseSnapshot(text) {
+        var out = { texto: [], fuente: "" };
+        var current = "texto";
+        var found = false;
+        String(text || "").split(/\r?\n/).forEach(function (raw) {
+            var line = raw.trim();
+            if (SNAPSHOT_HEADINGS[line]) { current = SNAPSHOT_HEADINGS[line]; found = true; out[current] = out[current] || []; return; }
+            if (/^Fuente: Basket Lab/.test(line)) { out.fuente = line; return; }
+            if (!line) return;
+            out[current] = out[current] || [];
+            out[current].push(line.replace(/^•\s*/, ""));
+        });
+        out.estructurado = found;
+        if (!found) out.texto = String(text || "").trim() ? [String(text || "").trim()] : [];
+        return out;
+    }
+
+    function list(v) { return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []; }
+    function plainText(s) { return String(s == null ? "" : s).replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[(S\d+)\]/g, "").trim(); }
+    function cssString(s) { return '"' + String(s || "").replace(/["\\\n\r<>]/g, " ") + '"'; }
+    function pct(part, total) { return total > 0 ? Math.round(part / total * 100) : 0; }
+
+    /** Consignas principales para el resumen: las propias de esta sesión o, si no hay, las de la ficha. */
+    function mainCues(b, snap, max) {
+        var own = list(b.consignas_propias).map(String);
+        var cues = own.length ? own : list(snap.consignas);
+        return cues.slice(0, max || 3);
+    }
+
+    function build(ent, opts, env) {
+        opts = opts || {};
+        env = env || {};
+        var format = FORMATS[opts.formato] ? opts.formato : "completo";
+        var inc = resolveOptions(format, opts.incluir);
+        var Core = env.Core;
+        var esc = env.esc || function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+        var fmtDate = env.fmtDate || function (s) { return s || "—"; };
+        var norm = Core ? Core.normalize(ent) : ent;
+        var tl = Core ? Core.timeline(norm) : null;
+        var items = (norm.bloques || []).slice();
+        if (!Core) items.sort(function (a, b) { return (a.orden || 0) - (b.orden || 0); });
+        var clockOf = {}, sectionOf = {};
+        if (tl) tl.sections.forEach(function (s) {
+            s.items.forEach(function (x) { clockOf[String(x.item.id)] = Core.fmtClock(x.start) + "–" + Core.fmtClock(x.end); sectionOf[String(x.item.id)] = s; });
+        });
+        var isPause = function (b) { return Core ? Core.isPause(b) : b && b.tipo_bloque === "pausa"; };
+        var total = items.reduce(function (s, b) { return s + (Number(b.duracion_minutos) || 0); }, 0);
+        var target = Number(ent.duracion_objetivo) || 0;
+        var obj = ent.objetivos || {};
+        var objList = [obj.principal].concat(list(obj.secundarios)).filter(Boolean);
+        var cond = env.describeConditions ? env.describeConditions(ent) : "";
+        var c = ent.condiciones || {};
+        var exercisesCount = items.filter(function (b) { return !isPause(b); }).length;
+        var docTitle = [ent.fecha || "", ent.nombre || "Entrenamiento", FORMATS[format].label].filter(Boolean).join(" · ");
+        var sectionColor = function (s) { return Core && s ? Core.colorHex(s.section.color) : "#ff9800"; };
+
+        // ---------- piezas comunes ----------
+        function header() {
+            var when = fmtDate(ent.fecha) + (ent.hora ? " · " + esc(ent.hora) : "");
+            return '<header class="doc-head">' +
+                (env.logo ? '<img class="doc-logo" src="' + esc(env.logo) + '" alt="Basket Lab" />' : "") +
+                '<div class="doc-hgroup"><p class="doc-kicker">' + esc(FORMATS[format].label) + "</p>" +
+                "<h1>" + esc(ent.nombre || "Entrenamiento") + "</h1>" +
+                '<p class="doc-sub"><span class="doc-badge">' + esc(ent.categoria || "Sin categoría") + "</span>" +
+                "<span>" + when + "</span><span>" + total + " min" + (target ? " de " + target + " planificados" : "") + "</span>" +
+                (ent.lugar ? "<span>" + esc(ent.lugar) + "</span>" : "") + "</p>" +
+                (env.coach ? '<p class="doc-coach">Entrenador/a: <strong>' + esc(env.coach) + "</strong></p>" : "") +
+                "</div></header>";
+        }
+
+        function objetivosHtml(compact) {
+            var extra = [];
+            if (list(obj.contenidos).length) extra.push(["Contenidos", list(obj.contenidos).join(" · ")]);
+            if (list(obj.reforzar).length) extra.push(["A reforzar", list(obj.reforzar).join(" · ")]);
+            if (!objList.length && !extra.length) return compact ? "" : '<p class="muted">Sin objetivos cargados.</p>';
+            return (objList.length ? '<ul class="obj">' + objList.map(function (x, i) { return "<li" + (i === 0 && obj.principal ? ' class="obj-main"' : "") + ">" + esc(x) + "</li>"; }).join("") + "</ul>" : "") +
+                (compact ? "" : extra.map(function (r) { return '<p class="kv"><strong>' + esc(r[0]) + ":</strong> " + esc(r[1]) + "</p>"; }).join(""));
+        }
+
+        function cronologia() {
+            if (!tl) return "";
+            var secs = tl.sections.filter(function (s) { return s.minutes > 0; });
+            if (!secs.length) return "";
+            return '<div class="crono">' + secs.map(function (s) {
+                return '<div class="crono-row"><span class="dot" style="background:' + sectionColor(s) + '"></span><span class="clock">' + Core.fmtClock(s.start) + "–" + Core.fmtClock(s.end) + "</span><strong>" + esc(s.section.nombre) + '</strong><span class="crono-min">' + s.minutes + " min · " + s.count + (s.count === 1 ? " ejercicio" : " ejercicios") + "</span></div>";
+            }).join("") + "</div>";
+        }
+
+        function analisis() {
+            var secs = tl ? tl.sections.filter(function (s) { return s.minutes > 0; }) : [];
+            var topics = {}, own = 0, pauses = 0, academy = 0;
+            items.forEach(function (b) {
+                var m = Number(b.duracion_minutos) || 0;
+                if (isPause(b)) { pauses += m; return; }
+                var t = env.topicOf ? env.topicOf(b) : null;
+                if (t) topics[t] = (topics[t] || 0) + m;
+                if (b.academy_ref) academy += m; else own += m;
+            });
+            var tk = Object.keys(topics).sort(function (a, b) { return topics[b] - topics[a] || a.localeCompare(b); });
+            var bars = function (rows) {
+                return '<div class="bars">' + rows.map(function (r) {
+                    return '<div class="bar-row"><span class="bar-label">' + esc(r[0]) + '</span><span class="bar"><span style="width:' + pct(r[1], total) + "%;background:" + (r[2] || "#ff9800") + '"></span></span><span class="bar-val">' + r[1] + " min · " + pct(r[1], total) + "%</span></div>";
+                }).join("") + "</div>";
+            };
+            return '<div class="grid2">' +
+                '<div><h3 class="h3">Por bloque</h3>' + (secs.length ? bars(secs.map(function (s) { return [s.section.nombre, s.minutes, sectionColor(s)]; })) : '<p class="muted">Sin bloques con minutos.</p>') + "</div>" +
+                '<div><h3 class="h3">Por área de la Academia</h3>' + (tk.length ? bars(tk.map(function (k) { return [k, topics[k]]; })) : '<p class="muted">Ninguna actividad viene de la Academia.</p>') + "</div>" +
+                "</div>" +
+                '<p class="kv">Ejercicios de la Academia: <strong>' + academy + " min</strong> · Actividades propias: <strong>" + own + " min</strong>" + (pauses ? " · Pausas: <strong>" + pauses + " min</strong>" : "") + "</p>";
+        }
+
+        function notasGenerales() {
+            var n = String(ent.notas_generales || "").trim();
+            return n ? '<div class="note">' + esc(n) + "</div>" : '<p class="muted">Sin notas generales.</p>';
+        }
+
+        function boardHtml(b, max, width) {
+            var bf = env.boardFrames ? env.boardFrames(b, max, width) : null;
+            if (!bf || !bf.frames || !bf.frames.length) return "";
+            var partial = bf.frames.length < bf.total;
+            return '<div class="board"><p class="board-head"><strong>' + esc(bf.title) + "</strong> · pizarra del ejercicio" + (b.academy_ref && b.academy_ref.variant_label ? " (" + esc(b.academy_ref.variant_label) + ")" : "") + " · " + bf.total + (bf.total === 1 ? " paso" : " pasos") + (partial ? ", se muestran " + bf.frames.length : "") + "</p>" +
+                '<div class="frames">' + bf.frames.map(function (f) {
+                    return '<figure class="frame"><figcaption>Paso ' + f.n + (f.name ? " · " + esc(f.name) : "") + "</figcaption>" +
+                        '<img src="' + f.src + '" alt="Paso ' + f.n + '" />' + (f.note ? "<p>" + esc(f.note) + "</p>" : "") + "</figure>";
+                }).join("") + "</div>" +
+                (partial ? '<ol class="seq">' + (bf.phases || []).map(function (p) { return "<li><strong>" + esc(p.name) + "</strong>" + (p.note ? ": " + esc(p.note) : "") + "</li>"; }).join("") + "</ol>" : "") +
+                "</div>";
+        }
+
+        function field(title, lines, cls) {
+            lines = list(lines);
+            if (!lines.length) return "";
+            return '<div class="field' + (cls ? " " + cls : "") + '"><h4>' + esc(title) + "</h4>" +
+                (lines.length === 1 ? "<p>" + esc(lines[0]) + "</p>" : "<ul>" + lines.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>") + "</div>";
+        }
+
+        function corrections(b) {
+            var hit = env.exerciseFor ? env.exerciseFor(b) : null;
+            var ex = hit && hit.ex;
+            var out = "";
+            if (!ex) return out;
+            var errs = list(ex.errors).map(plainText), cors = list(ex.corrections).map(plainText);
+            if (errs.length && errs.length === cors.length) {
+                out += '<div class="field"><h4>Errores frecuentes y cómo intervenir</h4><table class="tbl"><thead><tr><th>Error</th><th>Intervención</th></tr></thead><tbody>' +
+                    errs.map(function (e, i) { return "<tr><td>" + esc(e) + "</td><td>" + esc(cors[i]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+            } else {
+                out += field("Errores frecuentes", errs) + field("Correcciones", cors);
+            }
+            out += field("Qué observar", list(ex.evaluation).map(plainText));
+            return out;
+        }
+
+        // ---------- formato completo ----------
+        function exerciseCard(b, n) {
+            var snap = parseSnapshot(b.descripcion);
+            var sec = sectionOf[String(b.id)];
+            var obs = String(b.observaciones || "").trim();
+            var obsLines = list(snap.observaciones);
+            if (obs && obsLines.join(" ").indexOf(obs) < 0) obsLines = obsLines.concat([obs]);
+            var body = "";
+            if (b.academy_ref && b.academy_ref.variant_label) body += '<p class="variant">' + esc(b.academy_ref.variant_label) + "</p>";
+            if (snap.estructurado) {
+                body += field("Objetivo", snap.objetivo) + field("Objetivos secundarios", snap.secundarios) +
+                    field("Adaptación elegida", snap.adaptacion) + field("Variante elegida", snap.variante) +
+                    field("Organización", snap.organizacion) + field("Desarrollo", snap.desarrollo) +
+                    field("Reglas", snap.reglas) + field("Consignas", snap.consignas) + field("Materiales", snap.materiales) +
+                    (snap.texto.length ? field("Notas", snap.texto) : "") +
+                    (inc.variantes ? field("Otras variantes y progresiones", snap.variantes) : "");
+            } else {
+                body += snap.texto.length ? '<div class="field"><p class="pre">' + esc(snap.texto[0]) + "</p></div>" : '<p class="muted">Sin descripción.</p>';
+            }
+            if (list(b.consignas_propias).length) body += field("Tus consignas para esta sesión", list(b.consignas_propias).map(String));
+            if (inc.correcciones) body += corrections(b);
+            if (inc.observaciones && obsLines.length) body += field("Observaciones de esta sesión", obsLines, "field--obs");
+            if (inc.pizarras) {
+                var boards = boardHtml(b, 4, 900) + (env.playsHtml ? env.playsHtml(b) : "");
+                if (boards) body += '<div class="boards">' + boards + "</div>";
+            }
+            if (snap.fuente) body += '<p class="source">' + esc(snap.fuente) + "</p>";
+            return '<article class="ex">' +
+                '<div class="ex-keep"><div class="ex-bar"><span class="ex-num">' + n + "</span>" +
+                '<span class="ex-when">' + (clockOf[String(b.id)] || "") + (sec ? " · " + esc(sec.section.nombre) : "") + "</span>" +
+                '<span class="ex-min">' + (Number(b.duracion_minutos) || 0) + " min</span></div>" +
+                '<h3 class="ex-title">' + esc(b.titulo || "Sin título") + "</h3></div>" +
+                body + "</article>";
+        }
+
+        function planCompleto() {
+            var n = 0, last = null;
+            var html = items.map(function (b) {
+                var sec = sectionOf[String(b.id)];
+                var head = "";
+                if (sec && sec !== last) {
+                    last = sec;
+                    head = '<h2 class="sec" style="--c:' + sectionColor(sec) + '"><span class="dot" style="background:' + sectionColor(sec) + '"></span>' + esc(sec.section.nombre) + '<span class="sec-meta">' + Core.fmtClock(sec.start) + "–" + Core.fmtClock(sec.end) + " · " + sec.minutes + " min</span></h2>";
+                }
+                if (isPause(b)) return head + '<div class="pause"><span>' + (clockOf[String(b.id)] || "") + "</span><strong>" + esc(b.titulo || "Pausa") + "</strong><span>" + (Number(b.duracion_minutos) || 0) + " min</span></div>";
+                n++;
+                return head + exerciseCard(b, n);
+            }).join("");
+            return html || '<p class="muted">No hay actividades cargadas.</p>';
+        }
+
+        function infoGeneral() {
+            var rows = [
+                ["Equipo o categoría", ent.categoria || "—"],
+                ["Fecha", fmtDate(ent.fecha) + (ent.hora ? " · " + ent.hora : "")],
+                ["Duración", total + " min" + (target ? " (objetivo " + target + " min)" : "")],
+                ["Ejercicios", String(exercisesCount)]
+            ];
+            if (ent.lugar) rows.push(["Lugar", ent.lugar]);
+            if (ent.estado && Core && Core.statusLabel) rows.push(["Estado", Core.statusLabel(ent.estado)]);
+            var mats = list(c.materiales).slice();
+            if (c.balones != null && c.balones !== "") mats.push(c.balones + " balones");
+            if (c.conos != null && c.conos !== "") mats.push(c.conos + " conos");
+            if (c.otros) mats.push(c.otros);
+            return '<div class="facts">' + rows.map(function (r) { return '<div class="fact"><span>' + esc(r[0]) + "</span><strong>" + esc(r[1]) + "</strong></div>"; }).join("") + "</div>" +
+                (cond || c.restricciones ? '<p class="kv"><strong>Condiciones:</strong> ' + esc([cond, c.restricciones].filter(Boolean).join(" · ")) + "</p>" : "") +
+                (mats.length ? '<p class="kv"><strong>Materiales:</strong> ' + esc(mats.join(" · ")) + "</p>" : "");
+        }
+
+        // ---------- formato resumen ----------
+        function planResumen() {
+            var n = 0, last = null, rows = "";
+            items.forEach(function (b) {
+                var sec = sectionOf[String(b.id)];
+                if (sec && sec !== last) {
+                    last = sec;
+                    rows += '<tr class="sum-sec"><td colspan="4"><span class="dot" style="background:' + sectionColor(sec) + '"></span>' + esc(sec.section.nombre) + ' <span class="sec-meta">' + sec.minutes + " min</span></td></tr>";
+                }
+                var clock = clockOf[String(b.id)] || "";
+                if (isPause(b)) { rows += '<tr class="sum-pause"><td class="clock">' + clock + "</td><td colspan=\"2\">" + esc(b.titulo || "Pausa") + '</td><td class="min">' + (Number(b.duracion_minutos) || 0) + "’</td></tr>"; return; }
+                n++;
+                var snap = parseSnapshot(b.descripcion);
+                var cues = mainCues(b, snap, 3);
+                var obs = inc.observaciones ? String(b.observaciones || "").trim() : "";
+                var thumb = inc.pizarras ? (function () { var bf = env.boardFrames ? env.boardFrames(b, 1, 420) : null; return bf && bf.frames.length ? '<img class="thumb" src="' + bf.frames[0].src + '" alt="Pizarra inicial" />' : ""; })() : "";
+                var org = !cues.length && snap.organizacion ? snap.organizacion.slice(0, 1) : [];
+                var fallback = !snap.estructurado && snap.texto.length ? [snap.texto[0].split(/\n/)[0].slice(0, 160)] : [];
+                var lines = cues.length ? cues : org.length ? org : fallback;
+                rows += "<tr><td class=\"clock\">" + clock + '</td><td class="sum-ex"><strong>' + n + ". " + esc(b.titulo || "Sin título") + "</strong>" +
+                    (b.academy_ref && b.academy_ref.variant_label ? '<span class="variant">' + esc(b.academy_ref.variant_label) + "</span>" : "") + thumb + "</td>" +
+                    '<td class="sum-cues">' + (lines.length ? "<ul>" + lines.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">—</span>') +
+                    (obs ? '<p class="sum-obs">' + esc(obs) + "</p>" : "") + "</td>" +
+                    '<td class="min">' + (Number(b.duracion_minutos) || 0) + "’</td></tr>";
+            });
+            return rows ? '<table class="sum"><thead><tr><th>Horario</th><th>Ejercicio</th><th>Consignas principales</th><th>Min</th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="muted">No hay actividades cargadas.</p>';
+        }
+
+        // ---------- formato informe ----------
+        function contenidos() {
+            var rows = items.filter(function (b) { return !isPause(b); }).map(function (b, i) {
+                var t = env.topicOf ? env.topicOf(b) : null;
+                return "<tr><td>" + (i + 1) + "</td><td>" + esc(b.titulo || "Sin título") + (b.academy_ref && b.academy_ref.variant_label ? '<span class="variant">' + esc(b.academy_ref.variant_label) + "</span>" : "") + "</td><td>" + esc(t || (b.academy_ref ? "Academia" : "Actividad propia")) + '</td><td class="min">' + (Number(b.duracion_minutos) || 0) + "’</td></tr>";
+            }).join("");
+            return rows ? '<table class="tbl"><thead><tr><th>#</th><th>Ejercicio</th><th>Área</th><th>Min</th></tr></thead><tbody>' + rows + "</tbody></table>" : '<p class="muted">No hay ejercicios cargados.</p>';
+        }
+
+        function observacionesInforme() {
+            var per = items.filter(function (b) { return !isPause(b) && String(b.observaciones || "").trim(); }).map(function (b) {
+                return "<li><strong>" + esc(b.titulo || "Sin título") + ":</strong> " + esc(String(b.observaciones).trim()) + "</li>";
+            }).join("");
+            return notasGenerales() + (per ? '<h3 class="h3">Por ejercicio</h3><ul class="obj">' + per + "</ul>" : "");
+        }
+
+        function section(title, body, extraClass) {
+            return '<section class="block' + (extraClass ? " " + extraClass : "") + '"><h2 class="block-title">' + esc(title) + "</h2>" + body + "</section>";
+        }
+
+        var main = "";
+        if (format === "completo") {
+            main = section("Información general", infoGeneral()) +
+                section("Objetivos", objetivosHtml(false)) +
+                (cronologia() ? section("Cronología", cronologia()) : "") +
+                (inc.analisis ? section("Análisis de la sesión", analisis()) : "") +
+                section("Plan de la sesión · " + exercisesCount + (exercisesCount === 1 ? " ejercicio" : " ejercicios"), planCompleto(), "block--plan") +
+                (inc.observaciones ? section("Notas generales", notasGenerales()) : "");
+        } else if (format === "resumen") {
+            var o = objetivosHtml(true);
+            main = (o || cronologia() ? '<div class="grid2 sum-top">' + (o ? '<div><h2 class="block-title">Objetivos</h2>' + o + "</div>" : "") + (cronologia() ? '<div><h2 class="block-title">Cronología</h2>' + cronologia() + "</div>" : "") + "</div>" : "") +
+                planResumen() +
+                (inc.observaciones && String(ent.notas_generales || "").trim() ? section("Notas", notasGenerales()) : "");
+        } else {
+            main = section("Planificación", infoGeneral() + cronologia()) +
+                section("Objetivos", objetivosHtml(false)) +
+                section("Distribución metodológica", analisis()) +
+                section("Contenidos trabajados", contenidos()) +
+                section("Duración real", '<p class="pending">Sin registrar. Este documento muestra la duración planificada (' + total + " min).</p>") +
+                section("Evaluación posterior", '<p class="pending">Pendiente: todavía no hay una evaluación registrada para esta sesión.</p>') +
+                (inc.observaciones ? section("Observaciones", observacionesInforme()) : "") +
+                section("Aspectos a retomar", '<p class="pending">Pendiente: se completan con la evaluación posterior.</p>');
+        }
+
+        var footerLeft = cssString("Basket Lab · " + (ent.nombre || "Entrenamiento"));
+        return "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" +
+            "<title>" + esc(docTitle) + "</title>\n<style>" + css(footerLeft) + "</style>\n</head>\n<body class=\"fmt-" + format + "\">\n" +
+            (opts.preview ? '<div class="preview-bar"><span>Vista previa · ' + esc(FORMATS[format].label) + '</span><button type="button" onclick="window.print()">Descargar</button></div>' : "") +
+            '<div class="page">' + header() + main +
+            '<footer class="doc-foot"><span>Basket Lab · By Coach Fritz</span><span>Generado: ' + esc(env.generatedAt || "") + "</span></footer>" +
+            '<p class="hint">Se abre el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>.</p>' +
+            "</div>\n" +
+            (opts.preview ? "" : "<script>window.addEventListener('load', function () { setTimeout(function () { window.focus(); window.print(); }, 150); });<\/script>") +
+            "\n</body>\n</html>";
+    }
+
+    function css(footerLeft) {
+        return [
+            ":root{--ink:#111827;--muted:#5b6472;--line:#e5e7eb;--soft:#f8f9fb;--accent:#ff9800;--deep:#c2410c}",
+            "*{box-sizing:border-box}",
+            "body{margin:0;padding:28px;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;color:var(--ink);background:#fff;font-size:13px;line-height:1.45}",
+            ".page{max-width:860px;margin:0 auto}",
+            ".doc-head{display:flex;gap:18px;align-items:center;padding-bottom:14px;border-bottom:3px solid var(--accent)}",
+            ".doc-logo{width:68px;height:68px;flex:0 0 auto;object-fit:contain}",
+            ".doc-hgroup{min-width:0}",
+            ".doc-kicker{margin:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--deep)}",
+            "h1{margin:2px 0 0;font-size:24px;line-height:1.15;letter-spacing:-.01em}",
+            ".doc-sub{margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--muted);font-size:13px}",
+            ".doc-badge{padding:3px 10px;border-radius:999px;border:1px solid #fdba74;background:#fff7ed;color:#9a3412;font-weight:700;font-size:12px}",
+            ".doc-coach{margin:6px 0 0;color:var(--muted);font-size:12px}",
+            ".block{margin-top:18px}",
+            ".block-title{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--deep);break-after:avoid;page-break-after:avoid}",
+            ".h3{margin:4px 0 6px;font-size:12.5px;font-weight:700;break-after:avoid}",
+            ".facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}",
+            ".fact{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--soft)}",
+            ".fact span{display:block;font-size:11px;color:var(--muted)}",
+            ".fact strong{font-size:13px}",
+            ".kv{margin:8px 0 0}",
+            ".obj{margin:0;padding-left:18px}",
+            ".obj li{margin:2px 0}",
+            ".obj-main{font-weight:700}",
+            ".muted{color:var(--muted);font-style:italic;margin:0}",
+            ".pending{margin:0;padding:8px 12px;border-left:3px solid #94a3b8;background:var(--soft);color:#334155}",
+            ".note{white-space:pre-wrap;padding:10px 12px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a}",
+            ".dot{display:inline-block;width:10px;height:10px;border-radius:999px;flex:0 0 auto;margin-right:6px;vertical-align:middle}",
+            ".crono{display:grid;gap:4px}",
+            ".crono-row{display:flex;align-items:center;gap:8px}",
+            ".clock{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700;white-space:nowrap}",
+            ".crono-row .clock{min-width:92px}",
+            ".crono-min{margin-left:auto;color:var(--muted);font-size:12px}",
+            ".grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}",
+            ".bars{display:grid;gap:5px}",
+            ".bar-row{display:grid;grid-template-columns:130px 1fr 92px;gap:8px;align-items:center;font-size:12px}",
+            ".bar-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+            ".bar{height:8px;border-radius:4px;background:#eef0f3;overflow:hidden}",
+            ".bar span{display:block;height:100%;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+            ".bar-val{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}",
+            ".sec{display:flex;align-items:center;margin:20px 0 10px;padding-bottom:5px;border-bottom:2px solid var(--line);font-size:15px;break-after:avoid;page-break-after:avoid}",
+            ".sec-meta{margin-left:auto;color:var(--muted);font-size:12px;font-weight:700}",
+            ".block--plan .sec:first-of-type{margin-top:4px}",
+            ".ex{margin:0 0 14px;border:1px solid #fdba74;border-left:4px solid var(--accent);border-radius:10px;padding:0 14px 12px}",
+            ".ex-keep{break-inside:avoid;page-break-inside:avoid;break-after:avoid;page-break-after:avoid}",
+            ".ex-bar{display:flex;align-items:center;gap:10px;margin:0 -14px;padding:8px 14px;border-bottom:1px solid #fed7aa;background:#fff7ed;border-radius:9px 9px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+            ".ex-num{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:999px;border:2px solid var(--accent);color:var(--deep);font-weight:800;font-size:12px}",
+            ".ex-when{color:#7c2d12;font-weight:700;font-size:12px}",
+            ".ex-min{margin-left:auto;font-weight:800;color:var(--deep);font-size:14px}",
+            ".ex-title{margin:10px 0 4px;font-size:16px}",
+            ".variant{display:block;margin:0 0 6px;font-size:12px;font-weight:700;color:#9a3412}",
+            ".field{margin:8px 0 0;break-inside:avoid;page-break-inside:avoid}",
+            ".field h4{margin:0 0 2px;font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}",
+            ".field p{margin:0}",
+            ".field ul{margin:0;padding-left:18px}",
+            ".field--obs{padding:8px 10px;border-radius:8px;background:#fffbeb;border:1px solid #fde68a}",
+            ".pre{white-space:pre-line}",
+            ".source{margin:10px 0 0;font-size:11px;color:var(--muted)}",
+            ".tbl{width:100%;border-collapse:collapse;font-size:12px}",
+            ".tbl th,.tbl td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}",
+            ".tbl th{background:var(--soft);font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}",
+            ".tbl tr{break-inside:avoid;page-break-inside:avoid}",
+            ".boards{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}",
+            ".board,.bloquePdfPlay{margin-top:8px}",
+            ".board-head{margin:0 0 6px;font-size:12px;color:#1e3a5f;break-after:avoid}",
+            ".frames,.bloquePdfPlaySteps{display:grid;grid-template-columns:1fr 1fr;gap:8px}",
+            ".frame{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;break-inside:avoid;page-break-inside:avoid}",
+            ".frame figcaption,.bloquePdfPlayStepNum{display:block;padding:4px 8px;font-size:11px;font-weight:700;color:#1e3a5f;background:#eef4fb;border-bottom:1px solid var(--line);-webkit-print-color-adjust:exact;print-color-adjust:exact}",
+            ".frame img,.bloquePdfPlayStep img{display:block;width:100%;height:auto}",
+            ".frame p{margin:0;padding:5px 8px;font-size:11.5px}",
+            ".seq{margin:6px 0 0 18px;padding:0;font-size:11.5px}",
+            ".bloquePdfPlayHead{display:flex;gap:8px;align-items:baseline;margin-bottom:4px;font-size:12.5px;color:#1e3a5f;break-after:avoid}",
+            ".bloquePdfPlayMeta{font-size:11px;color:var(--muted)}",
+            ".bloquePdfPlayDesc{margin:0 0 6px;font-size:12px;white-space:pre-wrap}",
+            ".bloquePdfPlayStep{border:1px solid var(--line);border-radius:8px;overflow:hidden;break-inside:avoid;page-break-inside:avoid}",
+            ".bloquePdfPlayEmpty{margin:0;color:var(--muted);font-style:italic}",
+            ".pause{display:flex;gap:12px;align-items:center;margin:0 0 12px;padding:7px 12px;border:1px dashed #cbd5e1;border-radius:8px;break-inside:avoid}",
+            ".pause span:last-child{margin-left:auto;font-weight:700}",
+            ".sum-top{margin:14px 0 4px;grid-template-columns:1fr 1.35fr}",
+            ".sum-top .crono-row strong{white-space:nowrap}",
+            ".sum-top .crono-row .clock{min-width:84px}",
+            ".sum{width:100%;margin-top:12px;border-collapse:collapse;font-size:12.5px}",
+            ".sum th{padding:6px 8px;border-bottom:2px solid var(--accent);text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}",
+            ".sum td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}",
+            ".sum tr{break-inside:avoid;page-break-inside:avoid}",
+            ".sum .min{text-align:right;font-weight:800;white-space:nowrap}",
+            ".sum-ex{width:36%}",
+            ".sum-ex .variant{margin:2px 0 0;font-weight:600}",
+            ".sum-cues ul{margin:0;padding-left:16px}",
+            ".sum-obs{margin:4px 0 0;font-size:11.5px;color:#92400e}",
+            ".sum-sec td{padding-top:12px;font-weight:800;border-bottom:1px solid #fed7aa;color:#7c2d12;break-after:avoid;page-break-after:avoid}",
+            ".sum-pause td{color:var(--muted);font-style:italic}",
+            ".thumb{display:block;width:150px;max-width:100%;height:auto;margin-top:6px;border:1px solid var(--line);border-radius:6px}",
+            ".doc-foot{margin-top:22px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px}",
+            ".hint{margin-top:12px;padding:8px 12px;border:1px dashed #cbd5e1;border-radius:8px;color:var(--muted);font-size:12px}",
+            ".preview-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-28px -28px 18px;padding:10px 28px;background:#1f2937;color:#fff;font-size:13px}",
+            ".preview-bar button{font:inherit;font-weight:700;padding:8px 16px;border:0;border-radius:8px;background:#ff9800;color:#1a1206;cursor:pointer}",
+            "@page{size:A4;margin:14mm 13mm 16mm;@bottom-left{content:" + footerLeft + ";font:9pt 'Segoe UI',system-ui,sans-serif;color:#6b7280}@bottom-right{content:\"Página \" counter(page) \" de \" counter(pages);font:9pt 'Segoe UI',system-ui,sans-serif;color:#6b7280}}",
+            "@media print{body{padding:0}.page{max-width:none}.preview-bar,.hint{display:none}}",
+            "@media (max-width:640px){body{padding:16px}.preview-bar{margin:-16px -16px 14px;padding:10px 16px}.facts{grid-template-columns:1fr 1fr}.grid2,.frames,.bloquePdfPlaySteps{grid-template-columns:1fr}.bar-row{grid-template-columns:96px 1fr 80px}}"
+        ].join("\n");
+    }
+
+    return {
+        FORMATS: FORMATS,
+        OPTIONS: OPTIONS,
+        FORMAT_OPTIONS: FORMAT_OPTIONS,
+        defaults: defaults,
+        resolveOptions: resolveOptions,
+        parseSnapshot: parseSnapshot,
+        build: build
+    };
+});

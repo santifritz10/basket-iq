@@ -2,7 +2,7 @@
  * Basket Lab · Training Lab — interfaz del planificador (window.BasketTrainingLab)
  *
  * Es el planificador de siempre, renovado: mismos entrenamientos, mismo blob de datos, misma
- * incorporación desde la Academia y el mismo PDF. Las reglas viven en js/training-lab-core.js.
+ * incorporación desde la Academia y el mismo documento para descargar. Las reglas viven en js/training-lab-core.js.
  *
  * Pantallas (navegación interna, sin sumar entradas al menú global):
  *   inicio            centro de organización (indicadores reales, próximos, accesos)
@@ -74,7 +74,8 @@
         layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
         prev: '<path d="M15 5l-7 7 7 7"/>',
         next: '<path d="M9 5l7 7-7 7"/>',
-        history: '<path d="M3 12a9 9 0 103-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/>'
+        history: '<path d="M3 12a9 9 0 103-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/>',
+        download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>'
     };
     function icon(name, cls) {
         return '<svg class="trl-ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON_PATHS[name] || "") + "</svg>";
@@ -431,9 +432,9 @@
             var act = a.getAttribute("data-act");
             if (act === "menu") {
                 var arch = C().isArchived(t);
-                popMenu(a, [["open", "Abrir", "note"], ["preview", "Vista previa", "eye"], ["pdf", "Exportar PDF", "file"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
+                popMenu(a, [["open", "Abrir", "note"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
-                    else if (m === "preview") host.print(t, { preview: true });
+                    else if (m === "preview") previewTraining(t);
                     else if (m === "dupdate") duplicateToDate(t);
                     else if (m === "tpl") saveAsTemplate(t);
                     else runAct(m, t);
@@ -443,7 +444,7 @@
             runAct(act, t);
         });
         function runAct(act, t) {
-            if (act === "pdf") host.print(t, {});
+            if (act === "pdf") openDownloadModal(t);
             else if (act === "dup") duplicate(t);
             else if (act === "archive") {
                 var copy = C().clone(t);
@@ -603,7 +604,7 @@
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
                     else if (m === "date") askReschedule(t, draw);
                     else if (m === "dupdate") duplicateToDate(t);
-                    else if (m === "preview") host.print(t, { preview: true });
+                    else if (m === "preview") previewTraining(t);
                 });
             }
         });
@@ -717,7 +718,7 @@
                     if (m === "use") openNewModal({ path: "plantilla", templateId: t.id });
                     else if (m === "edit") host.navigate("trlab_plantilla__" + t.id);
                     else if (m === "dup") { host.saveTemplate(C().duplicateTemplate(t, { now: new Date().toISOString() })); toast("Plantilla duplicada."); draw(); }
-                    else if (m === "preview") host.print(t, { preview: true });
+                    else if (m === "preview") previewTraining(t);
                     else if (m === "del") confirmDeleteTemplate(t, draw);
                 });
                 return;
@@ -1026,6 +1027,93 @@
         m.footer.querySelector("[data-ok]").addEventListener("click", go);
     }
 
+    // ------------------------------------------------------------------
+    // Descargar: formato (completo, resumen, informe) y qué incluir
+    // ------------------------------------------------------------------
+    var EXPORT_PREFS_KEY = "basketLab_trainingExportPrefs";
+    function Pdf() { return root.BasketTrainingPdf; }
+    function exportPrefs() {
+        var p = null;
+        try { p = JSON.parse(root.localStorage.getItem(EXPORT_PREFS_KEY) || "null"); } catch (e) { p = null; }
+        var formato = p && Pdf() && Pdf().FORMATS[p.formato] ? p.formato : "completo";
+        return { formato: formato, incluir: Pdf() ? Pdf().resolveOptions(formato, p && p.incluir && p.incluir[formato]) : {}, all: (p && p.incluir) || {} };
+    }
+    function saveExportPrefs(formato, incluir) {
+        var cur = exportPrefs();
+        cur.all[formato] = incluir;
+        try { root.localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify({ formato: formato, incluir: cur.all })); } catch (e) { /* solo comodidad */ }
+    }
+    function printTraining(t, formato, incluir, preview) {
+        host.print(t, { formato: formato, incluir: incluir, preview: !!preview, exerciseFor: itemForBlock, topicOf: topicOfBlock });
+    }
+    /** Vista previa directa con el último formato elegido; el documento trae su propio botón Descargar. */
+    function previewTraining(t) {
+        var p = exportPrefs();
+        printTraining(t, p.formato, p.incluir, true);
+    }
+
+    function openDownloadModal(t) {
+        var M = Modal(), P = Pdf();
+        if (!M || !P) { host.print(t, {}); return; }
+        var prefs = exportPrefs();
+        var state = { formato: prefs.formato };
+        var hasBoards = (t.bloques || []).some(function (b) { return (b.academy_ref && b.academy_ref.board_id) || (Array.isArray(b.play_ids) && b.play_ids.length); });
+        var optionHelp = {
+            pizarras: hasBoards ? "Pizarras de los ejercicios y jugadas adjuntas" : "Este entrenamiento no tiene pizarras",
+            correcciones: "Errores frecuentes, cómo intervenir y qué observar",
+            variantes: "Otras variantes y progresiones (la elegida sale siempre)",
+            observaciones: "Tus observaciones y notas generales",
+            analisis: "Minutos por bloque y por área de la Academia"
+        };
+        var m = M.open({
+            title: "Descargar entrenamiento",
+            body: '<form class="trl-newform trl-dl" novalidate>' +
+                '<fieldset class="trl-paths"><legend>Formato</legend>' +
+                ["completo", "resumen", "informe"].map(function (k) {
+                    return '<label class="trl-path"><input type="radio" name="formato" value="' + k + '"' + (state.formato === k ? " checked" : "") + "><span><strong>" + esc(P.FORMATS[k].label) + (k === "completo" ? ' <em class="trl-dl-main">Principal</em>' : "") + "</strong><small>" + esc(P.FORMATS[k].hint) + "</small></span></label>";
+                }).join("") + "</fieldset>" +
+                '<fieldset class="trl-dl-opts"><legend>Incluir</legend><div class="trl-dl-list"></div></fieldset>' +
+                '<p class="ac-muted trl-dl-note">Se abre el documento y el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>. Si tu navegador bloquea ventanas emergentes, permitilas para este sitio.</p></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn" data-dl-preview>' + icon("eye") + 'Vista previa</button><button type="button" class="tb-btn tb-btn--accent" data-ok>' + icon("download") + "Descargar</button>",
+            className: "trl-modal",
+            initialFocus: 'input[name="formato"]:checked'
+        });
+        var form = m.el.querySelector("form");
+        var listEl = form.querySelector(".trl-dl-list");
+        function current() {
+            var inc = {};
+            listEl.querySelectorAll("input[type=checkbox]").forEach(function (c) { inc[c.name] = c.checked; });
+            return inc;
+        }
+        function drawOptions() {
+            var saved = prefs.all[state.formato];
+            var inc = P.resolveOptions(state.formato, saved);
+            var keys = Object.keys(P.FORMAT_OPTIONS[state.formato]);
+            listEl.innerHTML = keys.map(function (k) {
+                var disabled = k === "pizarras" && !hasBoards;
+                return '<label class="trl-check"><input type="checkbox" name="' + k + '"' + (inc[k] && !disabled ? " checked" : "") + (disabled ? " disabled" : "") + "><span><strong>" + esc(P.OPTIONS[k]) + "</strong><small>" + esc(optionHelp[k]) + "</small></span></label>";
+            }).join("") + (state.formato === "informe" ? '<p class="ac-muted">El informe siempre incluye el análisis. La duración real y la evaluación posterior figuran como pendientes hasta que se registren.</p>' : "");
+        }
+        drawOptions();
+        form.addEventListener("change", function (e) {
+            if (e.target.name === "formato") {
+                prefs.all[state.formato] = current();
+                state.formato = e.target.value;
+                drawOptions();
+            }
+        });
+        function run(preview) {
+            var inc = current();
+            saveExportPrefs(state.formato, inc);
+            prefs = exportPrefs();
+            if (!preview) m.close("ok");
+            printTraining(t, state.formato, inc, preview);
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); run(false); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", function () { run(false); });
+        m.footer.querySelector("[data-dl-preview]").addEventListener("click", function () { run(true); });
+    }
+
     function rescheduleTraining(t, fecha, after) {
         var prevFecha = t.fecha || "";
         if (prevFecha === fecha) return;
@@ -1199,7 +1287,7 @@
             '<button type="button" class="tb-btn tb-btn--small" data-save>' + icon("save") + '<span class="trl-hide-sm">Guardar</span></button>' +
             '<button type="button" class="tb-btn tb-btn--small" data-preview>' + icon("eye") + '<span class="trl-hide-sm">Vista previa</span></button>' +
             (tpl ? '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-tpl-use-ed>' + icon("plus") + '<span class="trl-hide-sm">Usar plantilla</span></button>'
-                : '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("file") + '<span class="trl-hide-sm">PDF</span></button>') +
+                : '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("download") + '<span class="trl-hide-sm">Descargar</span></button>') +
             '<button type="button" class="trl-icon-btn" data-ed-menu aria-haspopup="menu" aria-label="Más acciones">' + icon("dots") + "</button>" +
             '<button type="button" class="trl-icon-btn trl-insp-toggle" data-toggle-insp aria-pressed="' + (ed.inspectorOpen ? "true" : "false") + '" aria-label="Mostrar u ocultar el panel de detalle">' + icon("panel") + "</button>" +
             "</div></div>";
@@ -1412,7 +1500,7 @@
             popMenu(btn, [["use", "Crear entrenamiento con esta plantilla", "plus"], ["dup", "Duplicar plantilla", "copy"], ["preview", "Vista previa", "eye"], ["del", "Eliminar plantilla", "trash", true]], function (m) {
                 if (m === "use") useTemplateFromEditor();
                 else if (m === "dup") { flush(); var c = C().duplicateTemplate(t, { now: new Date().toISOString() }); host.saveTemplate(c); toast("Plantilla duplicada."); host.navigate("trlab_plantilla__" + c.id); }
-                else if (m === "preview") { flush(); host.print(t, { preview: true }); }
+                else if (m === "preview") { flush(); previewTraining(t); }
                 else if (m === "del") confirmDeleteTemplate(t, function () { host.navigate("trlab_plantillas"); });
             });
             return;
@@ -1641,7 +1729,7 @@
                     var thumb = p.steps && p.steps[0] ? p.steps[0] : "";
                     return '<label class="trl-play"><input type="checkbox" data-play value="' + esc(p.id) + '"' + (chosen.indexOf(String(p.id)) >= 0 ? " checked" : "") + ">" +
                         (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy">' : '<span class="trl-thumb trl-thumb--empty">' + icon("board") + "</span>") + "<span>" + esc(p.name || "Jugada") + "</span></label>";
-                }).join("") : '<p class="ac-muted">No tenés jugadas guardadas. Las que guardes en la pizarra táctica se pueden adjuntar acá y salen en el PDF.</p>') +
+                }).join("") : '<p class="ac-muted">No tenés jugadas guardadas. Las que guardes en la pizarra táctica se pueden adjuntar acá y salen en la descarga.</p>') +
                 "</fieldset></div>";
             return;
         }
@@ -2242,8 +2330,8 @@
             var el;
             if ((el = e.target.closest("[data-nav]"))) { host.navigate(el.getAttribute("data-nav")); return; }
             if (e.target.closest("[data-save]")) { explicitSave(); return; }
-            if (e.target.closest("[data-preview]")) { flush(); host.print(ed.t, { preview: true }); return; }
-            if (e.target.closest("[data-pdf]")) { flush(); host.print(ed.t, {}); return; }
+            if (e.target.closest("[data-preview]")) { flush(); previewTraining(ed.t); return; }
+            if (e.target.closest("[data-pdf]")) { flush(); openDownloadModal(ed.t); return; }
             if (e.target.closest("[data-tpl-use-ed]")) { flush(); useTemplateFromEditor(); return; }
             if ((el = e.target.closest("[data-ed-menu]"))) { openEditorMenu(el); return; }
             if (e.target.closest("[data-retry]")) { if (ed.status === "conflict") openConflict(); else { ed.pendingRemote = true; syncNow(); } return; }
@@ -2375,7 +2463,7 @@
         var r = Ex().hasConditions(ed.t) ? Ex().checkCompatibility(it.ex, trainingConditions(), fresh.academy_ref.adaptation_id) : null;
         var hard = r ? r.issues.filter(function (i) { return !i.soft; }).map(function (i) { return i.text; }) : [];
         commit(C().updateItem(ed.t, b.id, { academy_ref: fresh.academy_ref, titulo: fresh.titulo, descripcion: fresh.descripcion, incompatibilidades: hard.length ? hard : undefined }), { insp: true });
-        toast(key ? "Variante cambiada: la pizarra y el PDF usan la nueva." : "Volviste a la versión original.");
+        toast(key ? "Variante cambiada: la pizarra y la descarga usan la nueva." : "Volviste a la versión original.");
     }
 
     function explicitSave() {
