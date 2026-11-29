@@ -22,64 +22,6 @@
     "use strict";
 
     var O = T.O, D = T.D, HOOP = T.HOOP;
-    var CAT_LABEL = { Mini: "Minibásquet", U13: "U13", U15: "U15", U17: "U17", U19: "U19", Mayores: "mayores" };
-
-    /** Completa los campos derivados (textos de jugadores, duración, espacio) a partir de los datos. */
-    function make(c) {
-        var cats = c.cats;
-        var court = c.court || "half";
-        var hoops = c.hoops != null ? c.hoops : 1;
-        var ex = {
-            id: c.id,
-            name: c.name,
-            works: c.works,
-            meta: {
-                fundamento: "Dominio del balón",
-                fundamentos: c.concepts,
-                objetivo: c.short,
-                categories: cats,
-                level: c.level,
-                minPlayers: c.min,
-                maxPlayers: c.max,
-                minutes: c.minutes,
-                court: court,
-                hoops: hoops,
-                materials: c.materials,
-                optionalMaterials: c.optional || [],
-                blockType: c.block || "fundamentos",
-                etapa: c.etapa,
-                tipo: c.tipo,
-                opposition: !!c.opposition
-            },
-            kind: "method",
-            board: c.board.id,
-            objective: c.objective,
-            secondary: c.secondary,
-            category: CAT_LABEL[cats[0]] + (cats.length > 1 ? " a " + CAT_LABEL[cats[cats.length - 1]] : ""),
-            level: c.level,
-            players: c.players,
-            playersShort: c.min === c.max ? c.min + " jugadores" : c.min + " a " + c.max + " jugadores",
-            duration: c.minutes[0] + (c.minutes[1] && c.minutes[1] !== c.minutes[0] ? " a " + c.minutes[1] : "") + " minutos",
-            space: court === "full" ? "Cancha completa" : hoops === 0 ? "Media cancha (no necesita aro)" : "Media cancha",
-            hoops: String(hoops),
-            materials: c.materialsText,
-            organization: c.organization,
-            development: c.development,
-            rules: c.rules,
-            cues: c.cues,
-            errors: c.errors,
-            corrections: c.corrections,
-            questions: c.questions || [],
-            variants: c.variants,
-            progressions: c.progressions,
-            regressions: c.regressions,
-            evaluation: c.evaluation,
-            basis: "Propuesta de Basket Lab."
-        };
-        if (c.adaptations) ex.adaptations = c.adaptations;
-        if (c.solo) ex.solo = true;
-        return ex;
-    }
 
     var defs = [];
     function add(c) { defs.push(c); }
@@ -1114,25 +1056,12 @@
         }
     });
 
-    // ------------------------------------------------------------------
-    // Artículo de la biblioteca
-    // ------------------------------------------------------------------
-    var boards = defs.map(function (c) { return { id: c.board.id, title: c.board.title, kind: "method", intro: c.board.intro, spec: c.board.spec }; });
-    var exercises = defs.map(make);
-
-    return {
+    return T.library({
         id: "biblioteca-dominio",
-        libraryArea: "dominio-balon",
-        title: "Biblioteca · Dominio del balón",
+        area: "dominio-balon",
+        name: "Dominio del balón",
         subtitle: "Ejercicios para enseñar y entrenar los conceptos de dominio del balón, con su pizarra y su etapa metodológica.",
-        crumbs: "Basket Lab · Fundamentos · Dominio del balón · Ejercicios",
-        sectionLabel: "Fundamentos · Dominio del balón",
-        playCategory: "Fundamentos",
-        meta: ["Dominio del balón", exercises.length + " ejercicios", boards.length + " pizarras"],
         updated: "2026-11-28",
-        tabs: {},
-        boards: boards,
-        exercises: exercises,
-        sources: []
-    };
+        defs: defs
+    });
 });
