@@ -171,3 +171,132 @@ test("añadir desde la Academia respeta el bloque elegido del entrenamiento", ()
   assert.deepEqual(C.itemsOf(n, target.id).map((b) => b.id), [3.5, 77]);
   assert.equal(r.block.academy_ref.exercise_key, item.key);
 });
+
+// ---------------------------------------------------------------------------
+// Fase 4: calendario, plantillas, historial y continuidad
+// ---------------------------------------------------------------------------
+
+test("calendario: grilla mensual de lunes a domingo, semana y navegación sin correr días", () => {
+  const g = C.monthGrid("2026-12-15");
+  assert.equal(g.weeks.length, 6);
+  assert.equal(g.weeks[0][0], "2026-11-30", "diciembre 2026 empieza martes: la grilla arranca el lunes 30/11");
+  assert.ok(g.weeks.flat().includes("2026-12-31"));
+  assert.deepEqual(C.weekDays("2026-12-03"), ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
+  assert.equal(C.shiftCursor("2026-12-15", "mes", 1), "2027-01-01");
+  assert.equal(C.shiftCursor("2026-03-31", "mes", -1), "2026-02-01");
+  assert.equal(C.shiftCursor("2026-12-15", "semana", -1), "2026-12-08");
+});
+
+test("calendario: eventos por día con filtros, orden por horario y sin archivados ni borrados", () => {
+  const list = [
+    { id: 1, fecha: "2026-12-01", hora: "19:00", categoria: "U15", estado: "preparado", bloques: [] },
+    { id: 2, fecha: "2026-12-01", hora: "17:30", categoria: "U13", bloques: [] },
+    { id: 3, fecha: "2026-12-02", categoria: "U15", archivado_at: "2026-11-01T00:00:00Z", bloques: [] },
+    C.tombstone(4),
+    { id: 5, fecha: "", categoria: "U15", bloques: [] }
+  ];
+  const ev = C.eventsByDay(list, "2026-11-30", "2026-12-06");
+  assert.deepEqual(Object.keys(ev), ["2026-12-01"]);
+  assert.deepEqual(ev["2026-12-01"].map((t) => t.id), [2, 1]);
+  assert.deepEqual(C.eventsByDay(list, "2026-11-30", "2026-12-06", { categoria: "U15" })["2026-12-01"].map((t) => t.id), [1]);
+  assert.deepEqual(C.eventsByDay(list, "2026-11-30", "2026-12-06", { estado: "sin" })["2026-12-01"].map((t) => t.id), [2]);
+  assert.equal(C.categoryColor("U15"), C.categoryColor("U15"));
+  const moved = C.reschedule(list[0], "2026-12-03");
+  assert.equal(moved.fecha, "2026-12-03");
+  assert.equal(list[0].fecha, "2026-12-01", "no modifica el original");
+  assert.equal(moved.estado, "preparado");
+});
+
+test("plantillas: se guardan sin fecha ni estado y crear un entrenamiento no modifica la plantilla", () => {
+  const src = { ...C.normalize(legacy()), estado: "realizado", hora: "18:00", duracion_objetivo: 60, condiciones: { jugadores: 12 } };
+  const tpl = C.templateFromTraining(src, { newId: 500, now: "2026-11-29T00:00:00Z" });
+  assert.equal(tpl.es_plantilla, true);
+  assert.equal(tpl.fecha, undefined);
+  assert.equal(tpl.estado, undefined);
+  assert.equal(tpl.hora, undefined);
+  assert.equal(tpl.bloques.length, 4);
+  assert.ok(tpl.bloques.every((b) => tpl.secciones.some((s) => s.id === b.seccion_id) && b.entrenamiento_id === 500));
+  assert.notEqual(tpl.secciones[0].id, src.secciones[0].id, "bloques con ids propios");
+  const before = JSON.stringify(tpl);
+  const t = C.trainingFromTemplate(tpl, { fecha: "2026-12-05", hora: "10:00" }, { newId: 600 });
+  assert.equal(JSON.stringify(tpl), before, "la plantilla queda igual");
+  assert.equal(t.estado, "borrador");
+  assert.equal(t.fecha, "2026-12-05");
+  assert.equal(t.es_plantilla, undefined);
+  assert.equal(t.plantilla_origen.id, 500);
+  assert.equal(C.totalMinutes(t), 50);
+  assert.ok(t.bloques.every((b) => b.entrenamiento_id === 600));
+  // Editar el entrenamiento no toca la plantilla.
+  const edited = C.updateItem(t, t.bloques[0].id, { duracion_minutos: 30 });
+  assert.equal(C.totalMinutes(edited), 70);
+  assert.equal(C.totalMinutes(tpl), 50);
+});
+
+test("plantillas: solo estructura, solo ejercicios, duplicar y filtrar", () => {
+  const src = C.normalize(legacy());
+  const est = C.templateFromTraining(src, { kind: "estructura", newId: 1 });
+  assert.equal(est.bloques.length, 0);
+  assert.equal(est.secciones.length, 3);
+  const ej = C.templateFromTraining(src, { kind: "ejercicios", newId: 2 });
+  assert.equal(ej.secciones.length, 1);
+  assert.equal(ej.bloques.length, 4);
+  const dup = C.duplicateTemplate(ej, { newId: 3 });
+  assert.equal(dup.tipo_plantilla, "ejercicios");
+  assert.match(dup.nombre, /\(copia\)$/);
+  assert.equal(dup.bloques.length, 4);
+  const fresh = C.newTemplate({ nombre: "Minibásquet", estructura: "juego" }, { newId: 4 });
+  assert.equal(fresh.es_plantilla, true);
+  assert.equal(fresh.estado, undefined);
+  assert.equal(fresh.secciones.length, 4);
+  assert.deepEqual(C.filterTemplates([est, ej, fresh, C.tombstone(9)], { tipo: "estructura" }).map((x) => x.id), [1]);
+  assert.deepEqual(C.filterTemplates([est, ej, fresh], { q: "minibasquet" }).map((x) => x.id), [4]);
+});
+
+test("historial: sesiones pasadas o realizadas, filtros y resumen sin contar dos veces", () => {
+  const list = [
+    { id: 1, fecha: "2026-11-24", categoria: "U15", bloques: [{ id: 1, titulo: "A", duracion_minutos: 20, tipo_bloque: "x" }, { id: 2, titulo: "P", duracion_minutos: 5, tipo_bloque: "pausa" }] },
+    { id: 2, fecha: "2026-11-17", categoria: "U15", estado: "realizado", bloques: [{ id: 3, titulo: "B", duracion_minutos: 30, tipo_bloque: "x" }] },
+    { id: 3, fecha: "2026-12-10", categoria: "U15", bloques: [] },
+    { id: 4, fecha: "2026-12-12", categoria: "U13", estado: "realizado", bloques: [] },
+    { id: 5, fecha: "2026-11-20", categoria: "U13", bloques: [] }
+  ];
+  const today = new Date(2026, 10, 29);
+  assert.deepEqual(C.historyList(list, today).map((t) => t.id), [4, 1, 5, 2], "no incluye futuros sin realizar");
+  assert.deepEqual(C.historyList(list, today, { categoria: "U15" }).map((t) => t.id), [1, 2]);
+  assert.deepEqual(C.historyList(list, today, { desde: "2026-11-20", hasta: "2026-11-30" }).map((t) => t.id), [1, 5]);
+  const topicOf = (b) => (b.titulo === "A" ? "Pase" : null);
+  const s = C.historySummary(C.historyList(list, today, { categoria: "U15" }), topicOf);
+  assert.equal(s.sessions, 2);
+  assert.equal(s.minutes, 55);
+  assert.equal(s.done, 1);
+  assert.deepEqual(s.topics, [{ topic: "Pase", minutes: 20 }]);
+  assert.equal(s.unclassified, 30, "la pausa no cuenta como contenido");
+  assert.equal(s.perWeek, 1);
+});
+
+test("continuidad: sesión anterior y siguiente de la misma categoría", () => {
+  const list = [
+    { id: 1, fecha: "2026-11-24", categoria: "U15", bloques: [] },
+    { id: 2, fecha: "2026-11-26", categoria: "U15", bloques: [] },
+    { id: 3, fecha: "2026-11-28", categoria: "U15", estado: "cancelado", bloques: [] },
+    { id: 4, fecha: "2026-12-01", categoria: "U15", bloques: [] },
+    { id: 5, fecha: "2026-11-27", categoria: "U13", bloques: [] }
+  ];
+  const n = C.neighbors(list, list[1]);
+  assert.equal(n.prev.id, 1);
+  assert.equal(n.next.id, 4, "salta la cancelada y otras categorías");
+  assert.deepEqual(C.neighbors(list, { id: 9, fecha: "", categoria: "U15" }), { prev: null, next: null });
+});
+
+test("historial: las sesiones canceladas se listan pero no suman al resumen", () => {
+  const list = [
+    { id: 1, fecha: "2026-11-10", categoria: "U15", bloques: [{ id: 1.1, duracion_minutos: 60 }] },
+    { id: 2, fecha: "2026-11-12", categoria: "U15", estado: "cancelado", bloques: [{ id: 2.1, duracion_minutos: 60 }] }
+  ];
+  const items = C.historyList(list, new Date(2026, 10, 29), {});
+  assert.equal(items.length, 2);
+  const s = C.historySummary(items);
+  assert.equal(s.sessions, 1);
+  assert.equal(s.minutes, 60);
+  assert.equal(s.cancelled, 1);
+});

@@ -227,6 +227,7 @@ const SHOOTING_HEATMAP_STORAGE_KEY = "basketLab_shootingHeatmap7";
 const PLAYERS_TRACKING_STORAGE_KEY = "basketLab_playersTracking";
 const COACH_SETTINGS_STORAGE_KEY = "basketLab_coach_settings";
 const LEARNING_PROGRESS_STORAGE_KEY = "basketLab_learningProgress";
+const TRAINING_TEMPLATES_STORAGE_KEY = "basketLab_trainingTemplates";
 
 const APP_DATA_TYPES = {
     plays: "plays",
@@ -234,7 +235,8 @@ const APP_DATA_TYPES = {
     annualPlans: "annual_plans",
     shootingHeatmap: "shooting_heatmap",
     playersTracking: "players_tracking",
-    learningProgress: "learning_progress"
+    learningProgress: "learning_progress",
+    trainingTemplates: "training_templates"
 };
 
 const APP_DATA_STORAGE_KEYS = {
@@ -243,7 +245,8 @@ const APP_DATA_STORAGE_KEYS = {
     [APP_DATA_TYPES.annualPlans]: PLANIFICACION_ANUAL_STORAGE_KEY,
     [APP_DATA_TYPES.shootingHeatmap]: SHOOTING_HEATMAP_STORAGE_KEY,
     [APP_DATA_TYPES.playersTracking]: PLAYERS_TRACKING_STORAGE_KEY,
-    [APP_DATA_TYPES.learningProgress]: LEARNING_PROGRESS_STORAGE_KEY
+    [APP_DATA_TYPES.learningProgress]: LEARNING_PROGRESS_STORAGE_KEY,
+    [APP_DATA_TYPES.trainingTemplates]: TRAINING_TEMPLATES_STORAGE_KEY
 };
 
 // Tipos que la base todavía no acepta (por ejemplo, si falta correr una migración).
@@ -463,10 +466,10 @@ async function upsertRemoteDataType(dataType) {
     }, { onConflict: "user_id,data_type" });
 
     if (result.error) {
-        // 23514 = la restricción CHECK de data_type no incluye este tipo (falta docs/sql/008).
-        if (dataType === APP_DATA_TYPES.learningProgress && String(result.error.code) === "23514") {
+        // 23514 = la restricción CHECK de data_type no incluye este tipo (falta docs/sql/008 o 017).
+        if ((dataType === APP_DATA_TYPES.learningProgress || dataType === APP_DATA_TYPES.trainingTemplates) && String(result.error.code) === "23514") {
             dataSyncUnsupportedTypes[dataType] = true;
-            console.warn("[DataSync] Supabase todavía no acepta " + dataType + "; se guarda solo en este dispositivo hasta correr docs/sql/008-learning-progress.sql");
+            console.warn("[DataSync] Supabase todavía no acepta " + dataType + "; se guarda solo en este dispositivo hasta correr " + (dataType === APP_DATA_TYPES.trainingTemplates ? "docs/sql/017-training-templates.sql" : "docs/sql/008-learning-progress.sql"));
             return;
         }
         throw result.error;
@@ -577,7 +580,8 @@ async function bootstrapUserDataSync() {
             APP_DATA_TYPES.annualPlans,
             APP_DATA_TYPES.shootingHeatmap,
             APP_DATA_TYPES.playersTracking,
-            APP_DATA_TYPES.learningProgress
+            APP_DATA_TYPES.learningProgress,
+            APP_DATA_TYPES.trainingTemplates
         ];
 
         try {
@@ -911,6 +915,10 @@ function renderPlanificacionView(editingId) {
 function trainingLabRoute(sectionId) {
     if (sectionId === "planificacion") return "inicio";
     if (sectionId === "trlab_lista") return "lista";
+    if (sectionId === "trlab_calendario") return "calendario";
+    if (sectionId === "trlab_plantillas") return "plantillas";
+    if (sectionId === "trlab_historial") return "historial";
+    if (sectionId.indexOf("trlab_plantilla__") === 0) return "editor:" + sectionId.slice("trlab_plantilla__".length) + ":plantilla";
     if (sectionId.indexOf("trlab_editor__") === 0) return "editor:" + sectionId.slice("trlab_editor__".length);
     return null;
 }
@@ -923,7 +931,8 @@ function renderTrainingLabSection(route) {
         contentDiv.innerHTML = '<section class="manual-section"><h2>Training Lab</h2><p>No se pudo cargar el planificador. Recargá la página: tus entrenamientos siguen guardados.</p></section>';
         return;
     }
-    window.BasketTrainingLab.render(contentDiv, route, getTrainingLabHost());
+    var tpl = /:plantilla$/.test(route);
+    window.BasketTrainingLab.render(contentDiv, tpl ? route.replace(/:plantilla$/, "") : route, getTrainingLabHost(tpl ? "template" : null));
 }
 
 function getEntrenamientoFechaKey(entrenamiento) {
@@ -5436,31 +5445,44 @@ function saveTrainingLocal(t, opts) {
  * Devuelve { sync: "remote" | "local" | "offline" | "error" | "conflict", error, remote, training }.
  */
 async function syncTrainingRemote(t, baseUpdatedAt) {
+    return syncListItemRemote(APP_DATA_TYPES.trainings, t, baseUpdatedAt);
+}
+
+/** Lo mismo que syncTrainingRemote para cualquier lista por id (entrenamientos o plantillas). */
+async function syncListItemRemote(dataType, t, baseUpdatedAt) {
     var client = getSupabaseClient();
     var user = getCurrentUser();
     var Core = window.BasketTrainingLabCore;
     if (!client || !user || !user.id) return { sync: "local" };
+    if (dataSyncUnsupportedTypes[dataType]) return { sync: "local", unsupported: true };
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
-        dataSyncDirtyTypes[APP_DATA_TYPES.trainings] = true;
+        dataSyncDirtyTypes[dataType] = true;
         return { sync: "offline" };
     }
     try {
-        var res = await client.from("user_app_data").select("payload").eq("user_id", user.id).eq("data_type", APP_DATA_TYPES.trainings).maybeSingle();
+        var res = await client.from("user_app_data").select("payload").eq("user_id", user.id).eq("data_type", dataType).maybeSingle();
         if (res.error) throw res.error;
         var remote = res.data && Array.isArray(res.data.payload) ? res.data.payload : [];
-        var local = getEntrenamientosRaw();
+        var localRaw = getLocalDataByType(dataType);
+        var local = Array.isArray(localRaw) ? localRaw : [];
         var current = local.find(function (e) { return e && String(e.id) === String(t.id); }) || t;
         var merged = Core.mergeForSave(local, remote, current, baseUpdatedAt);
         if (merged.conflict) return { sync: "conflict", remote: merged.remote };
-        setLocalDataByType(APP_DATA_TYPES.trainings, merged.list);
-        entrenamientos = getEntrenamientos();
-        var up = await client.from("user_app_data").upsert({ user_id: user.id, data_type: APP_DATA_TYPES.trainings, payload: merged.list }, { onConflict: "user_id,data_type" });
-        if (up.error) throw up.error;
-        dataSyncDirtyTypes[APP_DATA_TYPES.trainings] = false;
+        setLocalDataByType(dataType, merged.list);
+        if (dataType === APP_DATA_TYPES.trainings) entrenamientos = getEntrenamientos();
+        var up = await client.from("user_app_data").upsert({ user_id: user.id, data_type: dataType, payload: merged.list }, { onConflict: "user_id,data_type" });
+        if (up.error) {
+            if (dataType === APP_DATA_TYPES.trainingTemplates && String(up.error.code) === "23514") {
+                dataSyncUnsupportedTypes[dataType] = true;
+                return { sync: "local", unsupported: true };
+            }
+            throw up.error;
+        }
+        dataSyncDirtyTypes[dataType] = false;
         return { sync: "remote", training: current };
     } catch (error) {
         console.error("[TrainingLab] No se pudo guardar en la cuenta", error);
-        dataSyncDirtyTypes[APP_DATA_TYPES.trainings] = true;
+        dataSyncDirtyTypes[dataType] = true;
         var msg = (error && (error.message || error.code)) || "error de conexión";
         if (error && (String(error.code) === "42501" || /row-level security|permission/i.test(String(error.message || "")))) {
             msg = "la cuenta no tiene permiso para guardar (" + msg + ")";
@@ -5469,18 +5491,67 @@ async function syncTrainingRemote(t, baseUpdatedAt) {
     }
 }
 
-function getTrainingLabHost() {
+// ---------- Plantillas de Training Lab (user_app_data "training_templates") ----------
+function getTrainingTemplatesRaw() {
+    var raw = getLocalDataByType(APP_DATA_TYPES.trainingTemplates);
+    return Array.isArray(raw) ? raw : [];
+}
+
+function getTrainingTemplates() {
+    return getTrainingTemplatesRaw().filter(function (t) { return t && t.id != null && !t.deleted && !t.deleted_at; });
+}
+
+function saveTemplateLocal(t, opts) {
+    opts = opts || {};
+    var raw = getTrainingTemplatesRaw();
+    var copy = JSON.parse(JSON.stringify(t));
+    copy.es_plantilla = true;
+    if (!opts.keepStamp) copy.updated_at = new Date().toISOString();
+    if (!copy.created_at) copy.created_at = copy.updated_at;
+    var i = raw.findIndex(function (e) { return e && String(e.id) === String(copy.id); });
+    if (i >= 0) raw[i] = copy; else raw.push(copy);
+    var stored = setLocalDataByType(APP_DATA_TYPES.trainingTemplates, raw);
+    var user = getCurrentUser();
+    if (stored === false && !(user && user.id)) {
+        return { ok: false, training: copy, error: "El almacenamiento del navegador está lleno o bloqueado: los cambios quedan solo mientras esta pestaña siga abierta." };
+    }
+    return { ok: true, training: copy };
+}
+
+function syncTemplateRemote(t, baseUpdatedAt) {
+    return syncListItemRemote(APP_DATA_TYPES.trainingTemplates, t, baseUpdatedAt);
+}
+
+async function deleteTrainingTemplate(id) {
+    var now = new Date().toISOString();
+    var raw = getTrainingTemplatesRaw().map(function (e) {
+        return e && String(e.id) === String(id) ? { id: e.id, deleted: true, deleted_at: now, updated_at: now } : e;
+    });
+    setLocalDataByType(APP_DATA_TYPES.trainingTemplates, raw);
+    return persistDataTypeNow(APP_DATA_TYPES.trainingTemplates);
+}
+
+/** mode "template": el mismo editor trabaja sobre una plantilla (sin fecha, estado ni Academia como destino). */
+function getTrainingLabHost(mode) {
     var exHost = getExercisesHost();
+    var isTpl = mode === "template";
     return {
-        list: getEntrenamientos,
+        mode: isTpl ? "template" : "training",
+        list: isTpl ? getTrainingTemplates : getEntrenamientos,
         get: function (id) {
-            return getEntrenamientos().find(function (e) { return String(e.id) === String(id); }) || null;
+            return (isTpl ? getTrainingTemplates() : getEntrenamientos()).find(function (e) { return String(e.id) === String(id); }) || null;
         },
-        saveLocal: saveTrainingLocal,
-        syncRemote: syncTrainingRemote,
-        deleteTraining: deleteEntrenamiento,
+        saveLocal: isTpl ? saveTemplateLocal : saveTrainingLocal,
+        syncRemote: isTpl ? syncTemplateRemote : syncTrainingRemote,
+        deleteTraining: isTpl ? deleteTrainingTemplate : deleteEntrenamiento,
+        trainings: getEntrenamientos,
+        templates: getTrainingTemplates,
+        saveTraining: function (t) { var r = saveTrainingLocal(t); syncTrainingRemote(r.training, null); return r; },
+        saveTemplate: function (t) { var r = saveTemplateLocal(t); syncTemplateRemote(r.training, null); return r; },
+        deleteTemplate: deleteTrainingTemplate,
+        templatesSyncUnsupported: function () { return !!dataSyncUnsupportedTypes[APP_DATA_TYPES.trainingTemplates]; },
         flushNow: function () {
-            markDataTypeDirty(APP_DATA_TYPES.trainings);
+            markDataTypeDirty(isTpl ? APP_DATA_TYPES.trainingTemplates : APP_DATA_TYPES.trainings);
             return flushPendingDataSync();
         },
         articles: exHost.articles,

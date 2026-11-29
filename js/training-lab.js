@@ -70,7 +70,11 @@
         grid: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
         archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
         panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
-        save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'
+        save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
+        layers: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+        prev: '<path d="M15 5l-7 7 7 7"/>',
+        next: '<path d="M9 5l7 7-7 7"/>',
+        history: '<path d="M3 12a9 9 0 103-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/>'
     };
     function icon(name, cls) {
         return '<svg class="trl-ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON_PATHS[name] || "") + "</svg>";
@@ -194,23 +198,29 @@
     // Navegación interna
     // ------------------------------------------------------------------
     function subnav(current) {
-        var tabs = [["inicio", "Inicio", "planificacion"], ["lista", "Mis entrenamientos", "trlab_lista"]];
+        var tabs = [["inicio", "Inicio", "planificacion"], ["calendario", "Calendario", "trlab_calendario"], ["lista", "Mis entrenamientos", "trlab_lista"], ["plantillas", "Plantillas", "trlab_plantillas"], ["historial", "Historial", "trlab_historial"]];
         return '<nav class="trl-subnav" aria-label="Training Lab">' + tabs.map(function (t) {
             return '<button type="button" class="trl-subnav-btn' + (t[0] === current ? " is-active" : "") + '"' + (t[0] === current ? ' aria-current="page"' : "") + ' data-nav="' + t[2] + '">' + esc(t[1]) + "</button>";
         }).join("") +
-            '<button type="button" class="trl-subnav-btn" data-lib-page>Biblioteca de ejercicios</button>' +
+            '<button type="button" class="trl-subnav-btn" data-lib-page>Biblioteca</button>' +
             "</nav>";
     }
 
     function render(target, route, h) {
+        route = String(route || "inicio");
+        // Se cierra (y guarda) el editor anterior con su propio almacenamiento antes de cambiar de host.
+        if (ed && (route.indexOf("editor:") !== 0 || (h.mode || "training") !== ed.mode || route.slice(7) !== String(ed.t.id))) closeEditor();
         host = h;
         container = target;
-        route = String(route || "inicio");
-        if (ed && route.indexOf("editor:") !== 0) closeEditor();
         if (route.indexOf("editor:") === 0) return renderEditor(route.slice(7));
         if (route === "lista") return renderList();
+        if (route === "calendario") return renderCalendar();
+        if (route === "plantillas") return renderTemplates();
+        if (route === "historial") return renderHistory();
         return renderHome();
     }
+
+    function isTplMode() { return !!host && host.mode === "template"; }
 
     function bindCommon(scope) {
         scope.addEventListener("click", function (e) {
@@ -301,7 +311,7 @@
             '<p class="trl-lead">Planificá, organizá y desarrollá tus sesiones de entrenamiento.</p>' +
             '<p class="trl-quote">Cada entrenamiento tiene un propósito.</p>' +
             '<div class="trl-hero-actions"><button type="button" class="tb-btn tb-btn--accent trl-btn-lg" data-new>' + icon("plus") + "Nuevo entrenamiento</button>" +
-            '<button type="button" class="tb-btn trl-btn-lg" data-nav="trlab_lista">' + icon("list") + "Mis entrenamientos</button></div>" +
+            '<button type="button" class="tb-btn trl-btn-lg" data-nav="trlab_calendario">' + icon("calendar") + "Ver calendario</button></div>" +
             "</div></header>" +
             subnav("inicio") +
             '<div class="trl-kpis">' + kpis.map(function (k) {
@@ -320,6 +330,7 @@
             '<button type="button" class="trl-quick-btn" data-lib-page>' + icon("book") + "<span><strong>Biblioteca de ejercicios</strong><small>" + catalog().items.length + " ejercicios de Fundamentos y Tactical Lab</small></span></button>" +
             '<button type="button" class="trl-quick-btn" data-fav-page>' + icon("star") + "<span><strong>Ejercicios favoritos</strong><small>Los que guardaste con ☆</small></span></button>" +
             '<button type="button" class="trl-quick-btn" data-nav="trlab_lista">' + icon("list") + "<span><strong>Mis entrenamientos</strong><small>" + st.total + " guardados</small></span></button>" +
+            '<button type="button" class="trl-quick-btn" data-nav="trlab_plantillas">' + icon("layers") + "<span><strong>Mis plantillas</strong><small>" + (host.templates ? host.templates().length : 0) + " guardadas</small></span></button>" +
             '<button type="button" class="trl-quick-btn" data-assistant>' + icon("spark") + "<span><strong>Asistente de Basket Lab</strong><small>Consultas sobre la planificación (no modifica tus sesiones)</small></span></button>" +
             (recent.length ? '<h4 class="trl-quick-sub">Editados recientemente</h4>' + recent.map(function (t) {
                 return '<button type="button" class="trl-recent" data-open="' + esc(t.id) + '"><strong>' + esc(t.nombre || "Sin nombre") + "</strong><span>" + esc(t.categoria || "Sin categoría") + " · " + esc(fmtDate(t)) + "</span></button>";
@@ -420,9 +431,11 @@
             var act = a.getAttribute("data-act");
             if (act === "menu") {
                 var arch = C().isArchived(t);
-                popMenu(a, [["open", "Abrir", "note"], ["preview", "Vista previa", "eye"], ["pdf", "Exportar PDF", "file"], ["dup", "Duplicar", "copy"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
+                popMenu(a, [["open", "Abrir", "note"], ["preview", "Vista previa", "eye"], ["pdf", "Exportar PDF", "file"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
                     else if (m === "preview") host.print(t, { preview: true });
+                    else if (m === "dupdate") duplicateToDate(t);
+                    else if (m === "tpl") saveAsTemplate(t);
                     else runAct(m, t);
                 });
                 return;
@@ -441,6 +454,383 @@
                 draw();
             } else if (act === "delete") confirmDelete(t, draw);
         }
+        draw();
+    }
+
+    // ------------------------------------------------------------------
+    // Calendario (semana, mes y agenda)
+    // ------------------------------------------------------------------
+    var calState = { view: "mes", cursor: null, categoria: "", estado: "" };
+    var WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+
+    function monthLabel(key) {
+        var d = C().parseLocalDate(key);
+        var s = d.toLocaleDateString("es-AR", { month: "long", year: "numeric" });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    function dayLabel(key, long) {
+        var d = C().parseLocalDate(key);
+        var s = d.toLocaleDateString("es-AR", long ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "numeric" });
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    // "30 nov – 6 dic 2026": sin ambigüedad cuando el rango cruza de mes o de año.
+    function rangeLabel(a, b) {
+        var da = C().parseLocalDate(a), db = C().parseLocalDate(b);
+        var M = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+        var f = function (d, y) { return d.getDate() + " " + M[d.getMonth()] + (y ? " " + d.getFullYear() : ""); };
+        return f(da, da.getFullYear() !== db.getFullYear()) + " – " + f(db, true);
+    }
+
+    function eventHtml(t, big) {
+        var min = C().totalMinutes(t);
+        var status = t.estado ? C().statusLabel(t.estado) : "";
+        var label = [t.hora, t.nombre || "Sin nombre"].filter(Boolean).join(" · ");
+        var meta = [t.categoria || "Sin categoría", min ? min + " min" : null, status || null].filter(Boolean).join(" · ");
+        return '<button type="button" class="trl-ev' + (big ? " trl-ev--big" : "") + (t.estado === "cancelado" ? " is-cancelled" : "") + '" data-open="' + esc(t.id) + '" draggable="true" data-drag-ev="' + esc(t.id) + '" style="--ev:' + C().categoryColor(t.categoria) + '" aria-label="' + esc(label + ". " + meta) + '">' +
+            (big && t.hora ? '<span class="trl-ev-time">' + esc(t.hora) + "</span>" : "") +
+            '<span class="trl-ev-title">' + esc(big ? t.nombre || "Sin nombre" : label) + "</span>" +
+            '<span class="trl-ev-meta">' + esc(meta) + "</span>" +
+            "</button>";
+    }
+
+    function renderCalendar() {
+        var list = host.list();
+        if (!calState.cursor) calState.cursor = today();
+        var cats = C().categoriesOf(list, []);
+        var opt = function (v, label, sel) { return '<option value="' + esc(v) + '"' + (sel === v ? " selected" : "") + ">" + esc(label) + "</option>"; };
+        container.innerHTML =
+            '<section class="trl trl-cal">' +
+            '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Calendario</h2></div>' +
+            '<button type="button" class="tb-btn tb-btn--accent" data-new-date="' + esc(today()) + '">' + icon("plus") + "Nuevo entrenamiento</button></header>" +
+            subnav("calendario") +
+            '<div class="trl-cal-bar">' +
+            '<div class="trl-cal-nav"><button type="button" class="trl-icon-btn" data-cal-step="-1" aria-label="Anterior">' + icon("prev") + '</button><button type="button" class="tb-btn tb-btn--small" data-cal-today>Hoy</button><button type="button" class="trl-icon-btn" data-cal-step="1" aria-label="Siguiente">' + icon("next") + '</button><h3 class="trl-cal-title" aria-live="polite"></h3></div>' +
+            '<div class="trl-seg" role="group" aria-label="Vista del calendario">' + [["semana", "Semana"], ["mes", "Mes"], ["agenda", "Agenda"]].map(function (v) {
+                return '<button type="button" data-cal-view="' + v[0] + '" aria-pressed="' + (calState.view === v[0]) + '"' + (calState.view === v[0] ? ' class="is-on"' : "") + ">" + v[1] + "</button>";
+            }).join("") + "</div>" +
+            '<form class="trl-cal-filters"><label class="trl-f"><span>Equipo o categoría</span><select name="categoria">' + opt("", "Todos", calState.categoria) + cats.map(function (c) { return opt(c, c, calState.categoria); }).join("") + "</select></label>" +
+            '<label class="trl-f"><span>Estado</span><select name="estado">' + opt("", "Todos", calState.estado) + C().STATUSES.map(function (s) { return opt(s[0], s[1], calState.estado); }).join("") + opt("sin", "Sin estado", calState.estado) + "</select></label></form>" +
+            "</div>" +
+            '<div class="trl-cal-body"></div>' +
+            '<p class="trl-cal-hint ac-muted">Tocá un día para crear un entrenamiento en esa fecha. Para reprogramar, arrastrá un entrenamiento a otro día o usá «Cambiar fecha» en la vista Semana o Agenda.</p>' +
+            "</section>";
+        var sec = container.querySelector(".trl-cal");
+        bindCommon(sec);
+        var body = sec.querySelector(".trl-cal-body");
+        function filters() { return { categoria: calState.categoria, estado: calState.estado }; }
+        function draw() {
+            var all = host.list();
+            var title = sec.querySelector(".trl-cal-title");
+            var todayKey = today();
+            if (calState.view === "mes") {
+                var g = C().monthGrid(calState.cursor);
+                var ev = C().eventsByDay(all, g.weeks[0][0], g.weeks[5][6], filters());
+                title.textContent = monthLabel(g.weeks[1][0].slice(0, 8) + "01");
+                body.innerHTML = '<div class="trl-month" role="grid" aria-label="' + esc(title.textContent) + '">' +
+                    '<div class="trl-month-head" role="row">' + WEEKDAYS.map(function (w) { return '<span role="columnheader">' + w + "</span>"; }).join("") + "</div>" +
+                    g.weeks.map(function (row) {
+                        return '<div class="trl-month-row" role="row">' + row.map(function (k) {
+                            var items = ev[k] || [];
+                            var out = k.slice(0, 7) !== g.monthKey;
+                            var dn = Number(k.slice(8));
+                            return '<div class="trl-day' + (out ? " is-out" : "") + (k === todayKey ? " is-today" : "") + '" role="gridcell" data-day="' + k + '">' +
+                                '<div class="trl-day-head"><span class="trl-day-num">' + dn + '</span><button type="button" class="trl-day-add" data-new-date="' + k + '" aria-label="Nuevo entrenamiento el ' + esc(dayLabel(k, true)) + '">' + icon("plus") + "</button></div>" +
+                                items.slice(0, 3).map(function (t) { return eventHtml(t); }).join("") +
+                                (items.length > 3 ? '<button type="button" class="trl-day-more" data-goto-week="' + k + '">+' + (items.length - 3) + " más</button>" : "") +
+                                "</div>";
+                        }).join("") + "</div>";
+                    }).join("") + "</div>";
+            } else if (calState.view === "semana") {
+                var days = C().weekDays(calState.cursor);
+                var evw = C().eventsByDay(all, days[0], days[6], filters());
+                title.textContent = rangeLabel(days[0], days[6]);
+                body.innerHTML = '<div class="trl-week">' + days.map(function (k) {
+                    var items = evw[k] || [];
+                    return '<div class="trl-wday' + (k === todayKey ? " is-today" : "") + '" data-day="' + k + '">' +
+                        '<div class="trl-wday-head"><strong>' + esc(dayLabel(k)) + '</strong><button type="button" class="trl-day-add" data-new-date="' + k + '" aria-label="Nuevo entrenamiento el ' + esc(dayLabel(k, true)) + '">' + icon("plus") + "</button></div>" +
+                        (items.length ? items.map(function (t) {
+                            return '<div class="trl-wev">' + eventHtml(t, true) + '<button type="button" class="trl-icon-btn trl-wev-menu" data-ev-menu="' + esc(t.id) + '" aria-haspopup="menu" aria-label="Acciones para «' + esc(t.nombre || "entrenamiento") + '»">' + icon("dots") + "</button></div>";
+                        }).join("") : '<p class="trl-wday-empty">Sin entrenamientos</p>') +
+                        "</div>";
+                }).join("") + "</div>";
+            } else {
+                var start = C().weekRange(C().parseLocalDate(calState.cursor)).start;
+                var end = C().addDays(start, 27);
+                var eva = C().eventsByDay(all, start, end, filters());
+                title.textContent = rangeLabel(start, end);
+                var keys = Object.keys(eva).sort();
+                body.innerHTML = keys.length ? '<div class="trl-agenda">' + keys.map(function (k) {
+                    return '<section class="trl-agenda-day' + (k === todayKey ? " is-today" : "") + '" data-day="' + k + '"><h4>' + esc(dayLabel(k, true)) + (k === todayKey ? ' <span class="trl-today-tag">Hoy</span>' : "") + "</h4>" +
+                        eva[k].map(function (t) {
+                            return '<div class="trl-wev">' + eventHtml(t, true) + '<button type="button" class="trl-icon-btn trl-wev-menu" data-ev-menu="' + esc(t.id) + '" aria-haspopup="menu" aria-label="Acciones para «' + esc(t.nombre || "entrenamiento") + '»">' + icon("dots") + "</button></div>";
+                        }).join("") + "</section>";
+                }).join("") + "</div>"
+                    : '<div class="trl-empty"><p><strong>No hay entrenamientos en estas cuatro semanas' + (calState.categoria || calState.estado ? " con esos filtros" : "") + ".</strong></p><button type=\"button\" class=\"tb-btn tb-btn--accent\" data-new-date=\"" + esc(todayKey) + "\">" + icon("plus") + "Nuevo entrenamiento</button></div>";
+            }
+        }
+        sec.querySelector(".trl-cal-filters").addEventListener("change", function (e) {
+            calState[e.target.name] = e.target.value;
+            draw();
+        });
+        sec.addEventListener("click", function (e) {
+            var el;
+            if ((el = e.target.closest("[data-new-date]"))) { e.stopPropagation(); openNewModal({ fecha: el.getAttribute("data-new-date") }); return; }
+            if ((el = e.target.closest("[data-cal-step]"))) {
+                var d = Number(el.getAttribute("data-cal-step"));
+                calState.cursor = calState.view === "agenda" ? C().addDays(calState.cursor, 28 * d) : C().shiftCursor(calState.cursor, calState.view, d);
+                draw();
+                return;
+            }
+            if (e.target.closest("[data-cal-today]")) { calState.cursor = today(); draw(); return; }
+            if ((el = e.target.closest("[data-cal-view]"))) {
+                calState.view = el.getAttribute("data-cal-view");
+                sec.querySelectorAll("[data-cal-view]").forEach(function (b) { var on = b === el; b.classList.toggle("is-on", on); b.setAttribute("aria-pressed", String(on)); });
+                draw();
+                return;
+            }
+            if ((el = e.target.closest("[data-goto-week]"))) {
+                calState.cursor = el.getAttribute("data-goto-week");
+                calState.view = "semana";
+                renderCalendar();
+                return;
+            }
+            if ((el = e.target.closest("[data-ev-menu]"))) {
+                var t = host.get(el.getAttribute("data-ev-menu"));
+                if (!t) return;
+                popMenu(el, [["open", "Abrir", "note"], ["date", "Cambiar fecha", "calendar"], ["dupdate", "Duplicar en otra fecha", "copy"], ["preview", "Vista previa", "eye"]], function (m) {
+                    if (m === "open") host.navigate("trlab_editor__" + t.id);
+                    else if (m === "date") askReschedule(t, draw);
+                    else if (m === "dupdate") duplicateToDate(t);
+                    else if (m === "preview") host.print(t, { preview: true });
+                });
+            }
+        });
+        // Reprogramar arrastrando (mouse). Alternativa accesible: «Cambiar fecha» en el menú del evento.
+        var dragId = null;
+        sec.addEventListener("dragstart", function (e) {
+            var ev = e.target.closest && e.target.closest("[data-drag-ev]");
+            if (!ev) return;
+            dragId = ev.getAttribute("data-drag-ev");
+            try { e.dataTransfer.setData("text/plain", dragId); e.dataTransfer.effectAllowed = "move"; } catch (err) { /* navegador sin dataTransfer */ }
+            ev.classList.add("is-dragging");
+        });
+        sec.addEventListener("dragend", function (e) {
+            var ev = e.target.closest && e.target.closest("[data-drag-ev]");
+            if (ev) ev.classList.remove("is-dragging");
+            sec.querySelectorAll(".is-drop").forEach(function (n) { n.classList.remove("is-drop"); });
+            dragId = null;
+        });
+        sec.addEventListener("dragover", function (e) {
+            if (!dragId) return;
+            var day = e.target.closest && e.target.closest("[data-day]");
+            if (!day) return;
+            e.preventDefault();
+            sec.querySelectorAll(".is-drop").forEach(function (n) { if (n !== day) n.classList.remove("is-drop"); });
+            day.classList.add("is-drop");
+        });
+        sec.addEventListener("drop", function (e) {
+            var day = e.target.closest && e.target.closest("[data-day]");
+            if (!dragId || !day) return;
+            e.preventDefault();
+            var t = host.get(dragId);
+            dragId = null;
+            day.classList.remove("is-drop");
+            if (t) rescheduleTraining(t, day.getAttribute("data-day"), draw);
+        });
+        draw();
+    }
+
+    // ------------------------------------------------------------------
+    // Plantillas
+    // ------------------------------------------------------------------
+    var tplState = { q: "", tipo: "", categoria: "" };
+
+    function templateKindLabel(k) {
+        var hit = C().TEMPLATE_KINDS.filter(function (x) { return x[0] === (k || "completa"); })[0];
+        return hit ? hit[1] : "Sesión completa";
+    }
+
+    function templateCard(t) {
+        var n = C().exerciseCount(t);
+        var min = C().totalMinutes(t);
+        var tl = C().timeline(t);
+        var bar = min > 0 ? '<div class="trl-lc-bar" aria-hidden="true">' + tl.sections.filter(function (x) { return x.minutes > 0; }).map(function (x) {
+            return '<span style="flex:' + x.minutes + ";background:" + C().colorHex(x.section.color) + '"></span>';
+        }).join("") + "</div>" : '<div class="trl-tpl-secs">' + (t.secciones || []).map(function (sx) { return '<span style="--c:' + C().colorHex(sx.color) + '">' + esc(sx.nombre) + "</span>"; }).join("") + "</div>";
+        var meta = [t.categoria ? '<span class="trl-lc-cat">' + esc(t.categoria) + "</span>" : "", "<span>" + esc(templateKindLabel(t.tipo_plantilla)) + "</span>"];
+        if (n || min) meta.push("<span>" + min + (t.duracion_objetivo ? " / " + t.duracion_objetivo : "") + " min</span>", "<span>" + n + (n === 1 ? " ejercicio" : " ejercicios") + "</span>");
+        else meta.push("<span>" + (t.secciones || []).length + " bloques</span>");
+        return '<article class="trl-lcard trl-tplcard" data-tpl-edit="' + esc(t.id) + '">' +
+            '<div class="trl-lc-when"><div class="trl-lc-cal trl-tpl-icon">' + icon("layers") + "</div></div>" +
+            '<div class="trl-lc-body">' +
+            '<h3><a href="#" class="trl-card-link" data-tpl-edit="' + esc(t.id) + '">' + esc(t.nombre || "Plantilla sin nombre") + "</a></h3>" +
+            '<p class="trl-lc-meta">' + meta.filter(Boolean).join("") + "</p>" +
+            (t.descripcion ? '<p class="trl-lc-obj">' + esc(t.descripcion) + "</p>" : (t.objetivos && t.objetivos.principal ? '<p class="trl-lc-obj">' + esc(t.objetivos.principal) + "</p>" : "")) +
+            '<div class="trl-lc-foot">' + bar + '<button type="button" class="tb-btn tb-btn--small tb-btn--accent trl-tpl-use" data-tpl-use="' + esc(t.id) + '">' + icon("plus") + "Usar</button></div>" +
+            "</div>" +
+            '<button type="button" class="trl-icon-btn trl-lc-menu" data-tpl-menu="' + esc(t.id) + '" aria-haspopup="menu" aria-label="Acciones para la plantilla «' + esc(t.nombre || "") + '»">' + icon("dots") + "</button>" +
+            "</article>";
+    }
+
+    function renderTemplates() {
+        var all = host.templates();
+        var cats = C().categoriesOf(all, []);
+        var opt = function (v, label, sel) { return '<option value="' + esc(v) + '"' + (sel === v ? " selected" : "") + ">" + esc(label) + "</option>"; };
+        container.innerHTML =
+            '<section class="trl trl-tplv">' +
+            '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Plantillas</h2></div>' +
+            '<button type="button" class="tb-btn tb-btn--accent" data-tpl-new>' + icon("plus") + "Nueva plantilla</button></header>" +
+            subnav("plantillas") +
+            '<p class="trl-intro ac-muted">Estructuras y sesiones que reutilizás. Usar una plantilla crea un entrenamiento nuevo: la plantilla no cambia. Ninguna plantilla sirve igual para todos los grupos: ajustala a tu equipo.</p>' +
+            (host.templatesSyncUnsupported && host.templatesSyncUnsupported() ? '<p class="trl-warnline">' + icon("warn") + "Las plantillas se guardan en este dispositivo. Para sincronizarlas con tu cuenta falta activar el tipo de dato <code>training_templates</code> (docs/sql/017-training-templates.sql).</p>" : "") +
+            '<form class="trl-filters" role="search" aria-label="Buscar plantillas">' +
+            '<label class="trl-f trl-f--q"><span class="trl-sr">Buscar</span>' + icon("search") + '<input type="search" name="q" placeholder="Buscar por nombre, objetivo o ejercicio" value="' + esc(tplState.q) + '"></label>' +
+            '<label class="trl-f"><span>Tipo</span><select name="tipo">' + opt("", "Todos", tplState.tipo) + C().TEMPLATE_KINDS.map(function (k) { return opt(k[0], k[1], tplState.tipo); }).join("") + "</select></label>" +
+            (cats.length ? '<label class="trl-f"><span>Equipo o categoría</span><select name="categoria">' + opt("", "Todas", tplState.categoria) + cats.map(function (c) { return opt(c, c, tplState.categoria); }).join("") + "</select></label>" : "") +
+            "</form>" +
+            '<div class="trl-results"></div></section>';
+        var sec = container.querySelector(".trl-tplv");
+        bindCommon(sec);
+        var form = sec.querySelector(".trl-filters");
+        function draw() {
+            var items = C().filterTemplates(host.templates(), tplState);
+            var res = sec.querySelector(".trl-results");
+            if (!host.templates().length) {
+                res.innerHTML = '<div class="trl-empty"><p><strong>Todavía no tenés plantillas.</strong></p><p>Guardá un entrenamiento como plantilla desde su menú ⋯ en «Mis entrenamientos» o desde el editor, o creá una desde cero.</p><button type="button" class="tb-btn tb-btn--accent" data-tpl-new>' + icon("plus") + "Nueva plantilla</button></div>";
+                return;
+            }
+            res.innerHTML = items.length ? '<div class="trl-tgrid">' + items.map(templateCard).join("") + "</div>" : '<div class="trl-empty"><p>Ninguna plantilla coincide con esa búsqueda.</p></div>';
+        }
+        form.addEventListener("input", function (e) { tplState[e.target.name] = e.target.value; draw(); });
+        form.addEventListener("submit", function (e) { e.preventDefault(); });
+        sec.addEventListener("click", function (e) {
+            var el;
+            if (e.target.closest(".trl-card-link")) e.preventDefault();
+            if (e.target.closest("[data-tpl-new]")) { newTemplateModal(); return; }
+            if ((el = e.target.closest("[data-tpl-use]"))) { openNewModal({ path: "plantilla", templateId: el.getAttribute("data-tpl-use") }); return; }
+            if ((el = e.target.closest("[data-tpl-menu]"))) {
+                var t = C().filterTemplates(host.templates(), {}).filter(function (x) { return String(x.id) === el.getAttribute("data-tpl-menu"); })[0];
+                if (!t) return;
+                popMenu(el, [["use", "Crear entrenamiento", "plus"], ["edit", "Editar", "note"], ["dup", "Duplicar", "copy"], ["preview", "Vista previa", "eye"], ["del", "Eliminar", "trash", true]], function (m) {
+                    if (m === "use") openNewModal({ path: "plantilla", templateId: t.id });
+                    else if (m === "edit") host.navigate("trlab_plantilla__" + t.id);
+                    else if (m === "dup") { host.saveTemplate(C().duplicateTemplate(t, { now: new Date().toISOString() })); toast("Plantilla duplicada."); draw(); }
+                    else if (m === "preview") host.print(t, { preview: true });
+                    else if (m === "del") confirmDeleteTemplate(t, draw);
+                });
+                return;
+            }
+            if ((el = e.target.closest("[data-tpl-edit]"))) host.navigate("trlab_plantilla__" + el.getAttribute("data-tpl-edit"));
+        });
+        draw();
+    }
+
+    function newTemplateModal() {
+        var M = Modal();
+        if (!M) return;
+        var cats = host.categories();
+        var m = M.open({
+            title: "Nueva plantilla",
+            body: '<form class="trl-newform" novalidate>' +
+                '<div class="tb-field"><span>Nombre</span><input name="nombre" maxlength="140" placeholder="Ej: Finalizaciones y lanzamiento · 90 min"></div>' +
+                '<div class="tb-field-row"><div class="tb-field"><span>Equipo o categoría (opcional)</span><input name="categoria" list="trl-cats-tpl"><datalist id="trl-cats-tpl">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + "</datalist></div>" +
+                '<div class="tb-field"><span>Duración objetivo (min)</span><input type="number" name="duracion" min="10" max="300" step="5" value="90" inputmode="numeric"></div></div>' +
+                '<div class="tb-field"><span>Estructura inicial</span><select name="estructura">' + C().STRUCTURES.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("") + "</select></div>" +
+                '<div class="tb-field"><span>Descripción (opcional)</span><textarea name="descripcion" rows="2" maxlength="500"></textarea></div></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Crear y editar</button>',
+            className: "trl-modal",
+            initialFocus: 'input[name="nombre"]'
+        });
+        var form = m.el.querySelector("form");
+        function go() {
+            var tpl = C().newTemplate({ nombre: form.elements.nombre.value.trim() || "Plantilla nueva", categoria: form.elements.categoria.value.trim(), duracion_objetivo: form.elements.duracion.value, estructura: form.elements.estructura.value, descripcion: form.elements.descripcion.value.trim() }, { now: new Date().toISOString() });
+            m.close("ok");
+            host.saveTemplate(tpl);
+            host.navigate("trlab_plantilla__" + tpl.id);
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); go(); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", go);
+    }
+
+    function confirmDeleteTemplate(t, after) {
+        var M = Modal();
+        var run = function () {
+            Promise.resolve(host.deleteTemplate(t.id)).then(function () { toast("Plantilla eliminada. Los entrenamientos creados con ella no cambian."); if (after) after(); });
+        };
+        if (!M) { if (root.confirm("¿Eliminar la plantilla «" + (t.nombre || "") + "»?")) run(); return; }
+        var m = M.open({
+            title: "Eliminar plantilla",
+            body: "<p>¿Eliminar «" + esc(t.nombre || "esta plantilla") + "»? Los entrenamientos que creaste con ella no cambian.</p>",
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--danger" data-ok>Eliminar</button>',
+            className: "trl-modal"
+        });
+        m.footer.querySelector("[data-ok]").addEventListener("click", function () { m.close("ok"); run(); });
+    }
+
+    // ------------------------------------------------------------------
+    // Historial básico
+    // ------------------------------------------------------------------
+    var histState = { categoria: "", periodo: "90", tema: "" };
+
+    function renderHistory() {
+        var list = host.list();
+        var cats = C().categoriesOf(list, []);
+        var topics = {};
+        list.forEach(function (t) { C().trainingTopics(t, topicOfBlock).forEach(function (x) { topics[x] = true; }); });
+        var opt = function (v, label, sel) { return '<option value="' + esc(v) + '"' + (sel === v ? " selected" : "") + ">" + esc(label) + "</option>"; };
+        container.innerHTML =
+            '<section class="trl trl-hist">' +
+            '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Historial</h2></div></header>' +
+            subnav("historial") +
+            '<p class="trl-intro ac-muted">Sesiones con fecha anterior a hoy o marcadas como realizadas. Muestra lo planificado: la duración real y la evaluación posterior llegan con el modo cancha.</p>' +
+            '<form class="trl-filters" aria-label="Filtrar historial">' +
+            '<label class="trl-f"><span>Período</span><select name="periodo">' + opt("30", "Últimos 30 días", histState.periodo) + opt("90", "Últimos 3 meses", histState.periodo) + opt("365", "Último año", histState.periodo) + opt("", "Todo", histState.periodo) + "</select></label>" +
+            '<label class="trl-f"><span>Equipo o categoría</span><select name="categoria">' + opt("", "Todas", histState.categoria) + cats.map(function (c) { return opt(c, c, histState.categoria); }).join("") + "</select></label>" +
+            (Object.keys(topics).length ? '<label class="trl-f"><span>Contenido trabajado</span><select name="tema">' + opt("", "Todos", histState.tema) + Object.keys(topics).sort().map(function (x) { return opt(x, x, histState.tema); }).join("") + "</select></label>" : "") +
+            "</form>" +
+            '<div class="trl-hist-body"></div></section>';
+        var sec = container.querySelector(".trl-hist");
+        bindCommon(sec);
+        function draw() {
+            var f = { categoria: histState.categoria, tema: histState.tema };
+            if (histState.periodo) f.desde = C().addDays(today(), -Number(histState.periodo));
+            var items = C().historyList(host.list(), new Date(), f, topicOfBlock);
+            var s = C().historySummary(items, topicOfBlock);
+            var body = sec.querySelector(".trl-hist-body");
+            if (!items.length) {
+                body.innerHTML = '<div class="trl-empty"><p><strong>No hay sesiones anteriores en este período.</strong></p><p>Probá con un período más amplio u otra categoría.</p></div>';
+                return;
+            }
+            var maxT = s.topics.length ? s.topics[0].minutes : 0;
+            body.innerHTML =
+                '<div class="trl-kpis trl-kpis--hist">' +
+                '<div class="trl-kpi"><span class="trl-kpi-label">Sesiones</span><strong class="trl-kpi-value">' + s.sessions + '</strong><span class="trl-kpi-sub">' + (s.done ? s.done + " marcadas como realizadas" : "ninguna marcada como realizada") + (s.cancelled ? " · " + s.cancelled + (s.cancelled === 1 ? " cancelada, no se cuenta" : " canceladas, no se cuentan") : "") + "</span></div>" +
+                '<div class="trl-kpi"><span class="trl-kpi-label">Minutos planificados</span><strong class="trl-kpi-value">' + s.minutes + '</strong><span class="trl-kpi-sub">duración real: sin registrar</span></div>' +
+                '<div class="trl-kpi"><span class="trl-kpi-label">Frecuencia</span><strong class="trl-kpi-value">' + (s.perWeek != null ? String(s.perWeek).replace(".", ",") : "–") + '</strong><span class="trl-kpi-sub">sesiones por semana</span></div>' +
+                "</div>" +
+                '<div class="trl-hist-grid">' +
+                '<section class="trl-panel"><div class="trl-panel-head"><h3>Sesiones</h3></div><div class="trl-hist-list">' + items.map(function (t) {
+                    var tp = C().trainingTopics(t, topicOfBlock);
+                    var o = t.objetivos || {};
+                    return '<article class="trl-hrow" data-open="' + esc(t.id) + '">' +
+                        '<div class="trl-hrow-date">' + esc(fmtDate(t)) + "</div>" +
+                        '<div class="trl-hrow-main"><h4><a href="#" class="trl-card-link" data-open="' + esc(t.id) + '">' + esc(t.nombre || "Entrenamiento sin nombre") + "</a></h4>" +
+                        '<p class="trl-lc-meta">' + (t.categoria ? '<span class="trl-lc-cat">' + esc(t.categoria) + "</span>" : "") + "<span>" + C().totalMinutes(t) + " min planificados</span>" + (tp.length ? "<span>" + esc(tp.slice(0, 3).join(", ")) + (tp.length > 3 ? "…" : "") + "</span>" : "") + "</p>" +
+                        (o.principal ? '<p class="trl-hrow-obj">' + esc(o.principal) + "</p>" : "") + "</div>" +
+                        '<div class="trl-hrow-side">' + (t.estado ? statusPill(t.estado) : "") + '<span class="trl-noeval">No evaluado</span></div>' +
+                        "</article>";
+                }).join("") + "</div></section>" +
+                '<aside class="trl-panel"><h3>Contenidos trabajados</h3><p class="ac-muted trl-note">Minutos planificados por área de la Academia. Cada actividad cuenta una sola vez, por su área principal.</p>' +
+                (s.topics.length ? '<ul class="trl-topics">' + s.topics.slice(0, 10).map(function (x) {
+                    return '<li><span class="trl-topic-name">' + esc(x.topic) + '</span><span class="trl-topic-bar"><span style="width:' + Math.max(4, Math.round(x.minutes / maxT * 100)) + '%"></span></span><span class="trl-topic-min">' + x.minutes + " min</span></li>";
+                }).join("") + "</ul>" : '<p class="ac-muted">Ninguna actividad de estas sesiones viene de la Academia.</p>') +
+                (s.unclassified ? '<p class="ac-muted trl-note">' + s.unclassified + " min en actividades propias o sin clasificar.</p>" : "") +
+                "</aside></div>";
+        }
+        sec.querySelector(".trl-filters").addEventListener("change", function (e) { histState[e.target.name] = e.target.value; draw(); });
+        sec.addEventListener("click", function (e) { if (e.target.closest(".trl-card-link")) e.preventDefault(); });
         draw();
     }
 
@@ -477,18 +867,21 @@
     function openNewModal(opts) {
         opts = opts || {};
         var M = Modal();
-        var list = host.list();
+        // Desde el editor de una plantilla el host es el de plantillas: los caminos crean entrenamientos igual.
+        var list = host.trainings ? host.trainings() : host.list();
         var cats = host.categories();
         var prev = C().recentList(list, 20);
+        var tpls = host.templates ? C().filterTemplates(host.templates(), {}) : [];
         if (!M) return createAndOpen({ nombre: "", fecha: today(), estructura: "clasica" }, "cero");
         var body =
             '<form class="trl-newform" novalidate>' +
             '<fieldset class="trl-paths"><legend>¿Cómo querés empezar?</legend>' +
-            [["cero", "Desde cero", "Una sesión con la estructura que elijas."], ["academia", "Desde la Academia", "Se abre el editor con la biblioteca para elegir ejercicios."], ["copia", "Desde un entrenamiento anterior", "Una copia editable como borrador."]].map(function (p, i) {
-                return '<label class="trl-path"><input type="radio" name="path" value="' + p[0] + '"' + ((opts.path || "cero") === p[0] ? " checked" : "") + (p[0] === "copia" && !prev.length ? " disabled" : "") + "><span><strong>" + esc(p[1]) + "</strong><small>" + esc(p[2]) + "</small></span></label>";
+            [["cero", "Desde cero", "Una sesión con la estructura que elijas."], ["academia", "Desde la Academia", "Se abre el editor con la biblioteca para elegir ejercicios."], ["plantilla", "Desde una plantilla", tpls.length ? "Usa una de tus plantillas; la plantilla no cambia." : "Todavía no guardaste plantillas."], ["copia", "Desde un entrenamiento anterior", "Una copia editable como borrador."]].map(function (p, i) {
+                return '<label class="trl-path"><input type="radio" name="path" value="' + p[0] + '"' + ((opts.path || "cero") === p[0] ? " checked" : "") + ((p[0] === "copia" && !prev.length) || (p[0] === "plantilla" && !tpls.length) ? " disabled" : "") + "><span><strong>" + esc(p[1]) + "</strong><small>" + esc(p[2]) + "</small></span></label>";
             }).join("") +
-            '<p class="trl-paths-note ac-muted">Plantillas y propuesta con el asistente llegan en las próximas etapas de Training Lab.</p></fieldset>' +
+            '<p class="trl-paths-note ac-muted">La propuesta con el asistente llega en una próxima etapa de Training Lab.</p></fieldset>' +
             '<div class="trl-copy-pick" hidden><div class="tb-field"><span>Entrenamiento a copiar</span><select name="from">' + prev.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc((t.nombre || "Sin nombre") + " · " + (t.categoria || "Sin categoría") + " · " + fmtDate(t)) + "</option>"; }).join("") + "</select></div></div>" +
+            '<div class="trl-tpl-pick" hidden><div class="tb-field"><span>Plantilla</span><select name="tpl">' + tpls.map(function (t) { return '<option value="' + esc(t.id) + '"' + (String(opts.templateId) === String(t.id) ? " selected" : "") + ">" + esc((t.nombre || "Plantilla") + (t.categoria ? " · " + t.categoria : "") + " · " + C().totalMinutes(t) + " min") + "</option>"; }).join("") + "</select></div></div>" +
             '<div class="tb-field"><span>Nombre (opcional)</span><input name="nombre" maxlength="140" placeholder="Ej: Martes · ventajas y finalizaciones"></div>' +
             '<div class="tb-field-row">' +
             '<div class="tb-field"><span>Fecha</span><input type="date" name="fecha" value="' + esc(opts.fecha || today()) + '"></div>' +
@@ -510,7 +903,8 @@
         function sync() {
             var p = form.elements.path.value;
             m.el.querySelector(".trl-copy-pick").hidden = p !== "copia";
-            m.el.querySelector(".trl-structure").hidden = p === "copia";
+            m.el.querySelector(".trl-tpl-pick").hidden = p !== "plantilla";
+            m.el.querySelector(".trl-structure").hidden = p === "copia" || p === "plantilla";
         }
         form.addEventListener("change", sync);
         sync();
@@ -519,6 +913,18 @@
             if (busy) return;
             busy = true;
             var p = form.elements.path.value;
+            if (p === "plantilla") {
+                var tpl = tpls.filter(function (x) { return String(x.id) === String(form.elements.tpl.value); })[0];
+                m.close("ok");
+                if (tpl) openFromTemplate(tpl, {
+                    nombre: form.elements.nombre.value.trim(),
+                    fecha: form.elements.fecha.value,
+                    hora: form.elements.hora.value,
+                    categoria: form.elements.categoria.value.trim(),
+                    duracion_objetivo: form.elements.duracion.value
+                });
+                return;
+            }
             if (p === "copia") {
                 var src = host.get(form.elements.from.value);
                 m.close("ok");
@@ -526,8 +932,7 @@
                     var copy = C().duplicateTraining(src, { now: new Date().toISOString(), fecha: form.elements.fecha.value || "" });
                     if (form.elements.nombre.value.trim()) copy.nombre = form.elements.nombre.value.trim();
                     if (form.elements.hora.value) copy.hora = form.elements.hora.value;
-                    host.saveLocal(copy);
-                    host.syncRemote(copy, null);
+                    host.saveTraining(copy);
                     host.navigate("trlab_editor__" + copy.id);
                 }
                 return;
@@ -548,13 +953,116 @@
 
     function createAndOpen(data, path) {
         var t = C().newTraining(data, { now: new Date().toISOString() });
-        var prevCond = C().lastConditionsFor(host.list(), t.categoria, t.id);
-        host.saveLocal(t);
-        host.syncRemote(t, null);
+        var prevCond = C().lastConditionsFor(host.trainings ? host.trainings() : host.list(), t.categoria, t.id);
+        host.saveTraining(t);
         pendingOpen = { libraryFirst: path === "academia", suggestCond: prevCond };
         host.navigate("trlab_editor__" + t.id);
     }
     var pendingOpen = null;
+
+    function openFromTemplate(tpl, data) {
+        var t = C().trainingFromTemplate(tpl, data, { now: new Date().toISOString() });
+        host.saveTraining(t);
+        toast("Entrenamiento creado desde «" + (tpl.nombre || "la plantilla") + "». La plantilla no cambió.");
+        host.navigate("trlab_editor__" + t.id);
+    }
+
+    // ------------------------------------------------------------------
+    // Modales de organización: duplicar en otra fecha, guardar como plantilla, reprogramar
+    // ------------------------------------------------------------------
+    function duplicateToDate(t, fecha) {
+        var M = Modal();
+        if (!M) return duplicate(t);
+        var m = M.open({
+            title: "Duplicar en otra fecha",
+            body: '<form class="trl-newform" novalidate><p class="ac-muted">Se crea una copia como borrador con todos los bloques y actividades de «' + esc(t.nombre || "este entrenamiento") + '». El original no cambia.</p>' +
+                '<div class="tb-field-row"><div class="tb-field"><span>Fecha</span><input type="date" name="fecha" value="' + esc(fecha || today()) + '"></div>' +
+                '<div class="tb-field"><span>Horario</span><input type="time" name="hora" value="' + esc(t.hora || "") + '"></div></div>' +
+                '<div class="tb-field"><span>Nombre</span><input name="nombre" maxlength="140" value="' + esc(t.nombre || "") + '"></div></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Duplicar y abrir</button>',
+            className: "trl-modal",
+            initialFocus: 'input[name="fecha"]'
+        });
+        var form = m.el.querySelector("form");
+        function go() {
+            var copy = C().duplicateTraining(t, { now: new Date().toISOString(), fecha: form.elements.fecha.value || "" });
+            copy.nombre = (form.elements.nombre.value.trim() || copy.nombre).slice(0, 140);
+            copy.hora = form.elements.hora.value || "";
+            m.close("ok");
+            host.saveTraining(copy);
+            toast("Copia creada para el " + fmtDate(copy, true) + ".");
+            host.navigate("trlab_editor__" + copy.id);
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); go(); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", go);
+    }
+
+    function saveAsTemplate(t) {
+        var M = Modal();
+        if (!M) return;
+        var hasItems = (t.bloques || []).some(function (b) { return !C().isPause(b); });
+        var m = M.open({
+            title: "Guardar como plantilla",
+            body: '<form class="trl-newform" novalidate>' +
+                '<div class="tb-field"><span>Nombre de la plantilla</span><input name="nombre" maxlength="140" value="' + esc(t.nombre || "") + '"></div>' +
+                '<div class="tb-field"><span>Descripción (opcional)</span><textarea name="descripcion" rows="2" maxlength="500" placeholder="Para qué grupo o momento la pensaste"></textarea></div>' +
+                '<fieldset class="trl-paths"><legend>¿Qué guardar?</legend>' +
+                [["completa", "Sesión completa", "Bloques, actividades, minutos, objetivos y condiciones."], ["estructura", "Solo la estructura", "Los bloques con sus nombres y colores, sin actividades."], ["ejercicios", "Solo los ejercicios", "Las actividades en un único bloque."]].map(function (k, i) {
+                    return '<label class="trl-path"><input type="radio" name="kind" value="' + k[0] + '"' + (i === 0 ? " checked" : "") + (!hasItems && k[0] === "ejercicios" ? " disabled" : "") + "><span><strong>" + esc(k[1]) + "</strong><small>" + esc(k[2]) + "</small></span></label>";
+                }).join("") + "</fieldset>" +
+                '<p class="ac-muted">No se guardan la fecha, el horario ni el estado. Los ejercicios de la Academia quedan con su referencia y los textos de esta sesión.</p></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Guardar plantilla</button>',
+            className: "trl-modal",
+            initialFocus: 'input[name="nombre"]'
+        });
+        var form = m.el.querySelector("form");
+        function go() {
+            var tpl = C().templateFromTraining(t, { now: new Date().toISOString(), kind: form.elements.kind.value, nombre: form.elements.nombre.value.trim() || t.nombre || "Plantilla", descripcion: form.elements.descripcion.value.trim() });
+            m.close("ok");
+            host.saveTemplate(tpl);
+            toast("Plantilla «" + tpl.nombre + "» guardada.", { label: "Ver plantillas", run: function () { host.navigate("trlab_plantillas"); } });
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); go(); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", go);
+    }
+
+    function rescheduleTraining(t, fecha, after) {
+        var prevFecha = t.fecha || "";
+        if (prevFecha === fecha) return;
+        var moved = C().reschedule(t, fecha);
+        host.saveTraining(moved);
+        if (after) after();
+        toast("«" + (t.nombre || "Entrenamiento") + "» pasó al " + fmtDate(moved, true) + ".", {
+            label: "Deshacer",
+            run: function () {
+                var cur = host.get(t.id);
+                if (!cur) return;
+                host.saveTraining(C().reschedule(cur, prevFecha));
+                if (after) after();
+            }
+        });
+    }
+
+    function askReschedule(t, after) {
+        var M = Modal();
+        if (!M) return;
+        var m = M.open({
+            title: "Cambiar fecha",
+            body: '<form class="trl-newform" novalidate><p class="ac-muted">«' + esc(t.nombre || "Entrenamiento sin nombre") + '». El estado y el contenido no cambian.</p>' +
+                '<div class="tb-field"><span>Nueva fecha</span><input type="date" name="fecha" value="' + esc(t.fecha || today()) + '"></div></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Cambiar fecha</button>',
+            className: "trl-modal",
+            initialFocus: 'input[name="fecha"]'
+        });
+        var form = m.el.querySelector("form");
+        function go() {
+            var f = form.elements.fecha.value;
+            m.close("ok");
+            if (f) rescheduleTraining(t, f, after);
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); go(); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", go);
+    }
 
     // ------------------------------------------------------------------
     // Editor
@@ -574,7 +1082,9 @@
     function renderEditor(id) {
         var raw = host.get(id);
         if (!raw) {
-            container.innerHTML = '<section class="trl"><div class="trl-empty"><p><strong>No encontramos ese entrenamiento.</strong></p><p>Puede haberse eliminado en otro dispositivo.</p><button type="button" class="tb-btn" data-nav="trlab_lista">Ir a Mis entrenamientos</button></div></section>';
+            container.innerHTML = isTplMode()
+                ? '<section class="trl"><div class="trl-empty"><p><strong>No encontramos esa plantilla.</strong></p><p>Puede haberse eliminado en otro dispositivo.</p><button type="button" class="tb-btn" data-nav="trlab_plantillas">Ir a Plantillas</button></div></section>'
+                : '<section class="trl"><div class="trl-empty"><p><strong>No encontramos ese entrenamiento.</strong></p><p>Puede haberse eliminado en otro dispositivo.</p><button type="button" class="tb-btn" data-nav="trlab_lista">Ir a Mis entrenamientos</button></div></section>';
             bindCommon(container.querySelector(".trl"));
             return;
         }
@@ -595,12 +1105,15 @@
             setupOpen: keepUi ? keepUi.setupOpen : !raw.bloques || !raw.bloques.length,
             suggestCond: opening.suggestCond || null,
             addLocks: {},
-            pendingRemote: false
+            pendingRemote: false,
+            mode: isTplMode() ? "template" : "training",
+            host: host
         };
         if (!ed.targetSection || !C().findSection(ed.t, ed.targetSection)) ed.targetSection = ed.t.secciones[0] ? ed.t.secciones[0].id : null;
-        setActive(ed.t.id);
+        // Una plantilla nunca es destino del «Añadir al entrenamiento» de la Academia.
+        if (ed.mode === "training") setActive(ed.t.id);
         container.innerHTML =
-            '<section class="trl trl-editor" data-panel="' + ed.panel + '" data-inspector="' + (ed.inspectorOpen ? "open" : "closed") + '">' +
+            '<section class="trl trl-editor' + (ed.mode === "template" ? " trl-editor--tpl" : "") + '" data-panel="' + ed.panel + '" data-inspector="' + (ed.inspectorOpen ? "open" : "closed") + '">' +
             '<header class="trl-topbar"></header>' +
             '<div class="trl-mobtabs" role="tablist" aria-label="Paneles del editor">' +
             '<button type="button" role="tab" data-panel-btn="lib">' + icon("book") + "Biblioteca</button>" +
@@ -637,7 +1150,8 @@
         }
     }
 
-    function editorTitle() { return ed.t.nombre || "Entrenamiento sin nombre"; }
+    function editorTitle() { return ed.t.nombre || (ed.mode === "template" ? "Plantilla sin nombre" : "Entrenamiento sin nombre"); }
+    function editorRoute(id) { return (isTplMode() ? "trlab_plantilla__" : "trlab_editor__") + id; }
 
     var SAVE_LABEL = {
         idle: ["", "Sin cambios"],
@@ -663,14 +1177,17 @@
         var target = tl.target;
         var pct = target ? Math.min(100, Math.round(tl.total / target * 100)) : 0;
         var bar = ed.root.querySelector(".trl-topbar");
+        var tpl = ed.mode === "template";
         bar.innerHTML =
             '<div class="trl-topbar-row">' +
-            '<button type="button" class="trl-icon-btn" data-nav="trlab_lista" aria-label="Volver a Mis entrenamientos">' + icon("back") + "</button>" +
-            '<div class="trl-title"><label class="trl-sr" for="trl-name">Nombre del entrenamiento</label>' +
-            '<input id="trl-name" class="trl-name" name="nombre" value="' + esc(t.nombre || "") + '" placeholder="Entrenamiento sin nombre" maxlength="140" data-field="nombre">' +
-            '<div class="trl-title-meta"><select class="trl-status-select" data-field="estado" aria-label="Estado del entrenamiento">' +
+            (tpl ? '<button type="button" class="trl-icon-btn" data-nav="trlab_plantillas" aria-label="Volver a Plantillas">' + icon("back") + "</button>"
+                : '<button type="button" class="trl-icon-btn" data-nav="trlab_lista" aria-label="Volver a Mis entrenamientos">' + icon("back") + "</button>") +
+            '<div class="trl-title"><label class="trl-sr" for="trl-name">' + (tpl ? "Nombre de la plantilla" : "Nombre del entrenamiento") + "</label>" +
+            '<input id="trl-name" class="trl-name" name="nombre" value="' + esc(t.nombre || "") + '" placeholder="' + (tpl ? "Plantilla sin nombre" : "Entrenamiento sin nombre") + '" maxlength="140" data-field="nombre">' +
+            '<div class="trl-title-meta">' + (tpl ? '<span class="trl-tpl-badge">' + icon("layers") + "Plantilla · " + esc(templateKindLabel(t.tipo_plantilla)) + "</span>"
+                : '<select class="trl-status-select" data-field="estado" aria-label="Estado del entrenamiento">' +
             (!t.estado ? '<option value="" selected>Sin estado</option>' : "") +
-            C().STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (t.estado === s[0] ? " selected" : "") + ">" + esc(s[1]) + "</option>"; }).join("") + "</select>" +
+            C().STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (t.estado === s[0] ? " selected" : "") + ">" + esc(s[1]) + "</option>"; }).join("") + "</select>") +
             '<span class="trl-save-slot">' + saveStatusHtml() + "</span></div></div>" +
             '<div class="trl-dur" title="Duración planificada / objetivo">' +
             '<span class="trl-dur-num"><strong>' + tl.total + "</strong>" + (target ? " / " + target : "") + " min</span>" +
@@ -681,7 +1198,9 @@
             '<div class="trl-topbar-actions">' +
             '<button type="button" class="tb-btn tb-btn--small" data-save>' + icon("save") + '<span class="trl-hide-sm">Guardar</span></button>' +
             '<button type="button" class="tb-btn tb-btn--small" data-preview>' + icon("eye") + '<span class="trl-hide-sm">Vista previa</span></button>' +
-            '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("file") + '<span class="trl-hide-sm">PDF</span></button>' +
+            (tpl ? '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-tpl-use-ed>' + icon("plus") + '<span class="trl-hide-sm">Usar plantilla</span></button>'
+                : '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("file") + '<span class="trl-hide-sm">PDF</span></button>') +
+            '<button type="button" class="trl-icon-btn" data-ed-menu aria-haspopup="menu" aria-label="Más acciones">' + icon("dots") + "</button>" +
             '<button type="button" class="trl-icon-btn trl-insp-toggle" data-toggle-insp aria-pressed="' + (ed.inspectorOpen ? "true" : "false") + '" aria-label="Mostrar u ocultar el panel de detalle">' + icon("panel") + "</button>" +
             "</div></div>";
     }
@@ -715,7 +1234,8 @@
         var mats = ["Balones", "Conos"].concat((catalog().facets.materiales || []).filter(function (m) { return ["Balones", "Conos"].indexOf(m) < 0; }));
         var cats = host.categories();
         var ciclos = host.ciclos ? host.ciclos() : [];
-        var sum = [t.fecha ? fmtDate(t) : "Sin fecha", t.hora, t.categoria || "Sin categoría", t.duracion_objetivo ? t.duracion_objetivo + " min objetivo" : null].filter(Boolean).join(" · ");
+        var sum = (ed.mode === "template" ? [t.categoria || "Cualquier categoría", t.duracion_objetivo ? t.duracion_objetivo + " min objetivo" : null]
+            : [t.fecha ? fmtDate(t) : "Sin fecha", t.hora, t.categoria || "Sin categoría", t.duracion_objetivo ? t.duracion_objetivo + " min objetivo" : null]).filter(Boolean).join(" · ");
         var cond = condSummary(t);
         var sug = ed.suggestCond && !cond ? '<div class="trl-suggest"><span>¿Usar las condiciones de «' + esc(ed.suggestCond.from.nombre || "tu último entrenamiento") + "» (" + esc(Ex() ? Ex().describeConditions(ed.suggestCond.from) : "") + ")?</span>" +
             '<button type="button" class="tb-btn tb-btn--small" data-use-cond>Usar</button><button type="button" class="trl-link" data-dismiss-cond>No</button></div>' : "";
@@ -723,12 +1243,14 @@
             '<summary><span class="trl-setup-title">Datos de la sesión</span><span class="trl-setup-sum">' + esc(sum) + (o.principal ? " · " + esc(o.principal) : "") + "</span>" + icon("chevron", "trl-chev") + "</summary>" +
             '<div class="trl-setup-body">' + sug +
             '<div class="trl-grid">' +
+            (ed.mode === "template" ? "" :
             '<label class="tb-field"><span>Fecha</span><input type="date" data-field="fecha" value="' + esc(t.fecha || "") + '"></label>' +
-            '<label class="tb-field"><span>Horario</span><input type="time" data-field="hora" value="' + esc(t.hora || "") + '"></label>' +
+            '<label class="tb-field"><span>Horario</span><input type="time" data-field="hora" value="' + esc(t.hora || "") + '"></label>') +
             '<label class="tb-field"><span>Equipo o categoría</span><input data-field="categoria" list="trl-cats-ed" value="' + esc(t.categoria || "") + '" placeholder="Ej: U15"><datalist id="trl-cats-ed">' + cats.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist></label>" +
             '<label class="tb-field"><span>Duración objetivo (min)</span><input type="number" min="0" max="300" step="5" data-field="duracion_objetivo" value="' + esc(t.duracion_objetivo || "") + '" inputmode="numeric"></label>' +
             '<label class="tb-field"><span>Lugar</span><input data-field="lugar" value="' + esc(t.lugar || "") + '" placeholder="Opcional"></label>' +
             "</div>" +
+            (ed.mode === "template" ? '<label class="tb-field"><span>Descripción de la plantilla</span><textarea rows="2" maxlength="500" data-field="descripcion" placeholder="Para qué grupo o momento la pensaste">' + esc(t.descripcion || "") + "</textarea></label>" : "") +
             '<label class="tb-field"><span>Objetivo principal</span><input data-field="objetivos.principal" value="' + esc(o.principal || "") + '" placeholder="Ej: Crear ventajas y finalizar con la mano menos hábil"></label>' +
             '<details class="trl-sub"><summary>Más objetivos' + (asList(o.secundarios).length + asList(o.contenidos).length + asList(o.reforzar).length ? " (" + (asList(o.secundarios).length + asList(o.contenidos).length + asList(o.reforzar).length) + ")" : "") + "</summary>" +
             '<div class="trl-grid trl-grid--2">' +
@@ -851,6 +1373,7 @@
         if (keepSetup) ed.setupOpen = keepSetup.open;
         plan.innerHTML =
             (opts.keepSetup && keepSetup ? "" : setupHtml()) +
+            continuityHtml() +
             timelineHtml() +
             '<div class="trl-secs">' + (ed.t.secciones.length ? ed.t.secciones.map(function (s, i) { return sectionHtml(s, tl.sections[i], i, ed.t.secciones.length); }).join("")
                 : '<div class="trl-empty trl-empty--plan"><p><strong>La sesión no tiene bloques todavía.</strong></p><p>Creá tu propia estructura: los bloques son tuyos, ninguno es obligatorio.</p></div>') + "</div>" +
@@ -864,6 +1387,46 @@
             var f = plan.querySelector(opts.focus);
             if (f) f.focus();
         }
+    }
+
+    /** Sesión anterior y siguiente de la misma categoría, para planificar con continuidad. */
+    function continuityHtml() {
+        if (ed.mode !== "training" || !ed.t.categoria || !ed.t.fecha) return "";
+        var n = C().neighbors(host.list(), ed.t);
+        if (!n.prev && !n.next) return "";
+        function one(t, label) {
+            if (!t) return "";
+            var o = t.objetivos || {};
+            var tp = C().trainingTopics(t, topicOfBlock);
+            return '<button type="button" class="trl-cont-item" data-nav="trlab_editor__' + esc(t.id) + '">' +
+                '<span class="trl-cont-label">' + esc(label) + " · " + esc(fmtDate(t)) + "</span>" +
+                "<strong>" + esc(t.nombre || "Sin nombre") + "</strong>" +
+                '<span class="trl-cont-meta">' + esc([o.principal, tp.slice(0, 3).join(", ")].filter(Boolean).join(" · ") || C().exerciseCount(t) + " ejercicios · " + C().totalMinutes(t) + " min") + "</span></button>";
+        }
+        return '<div class="trl-cont" aria-label="Continuidad con otras sesiones de ' + esc(ed.t.categoria) + '">' + one(n.prev, "Sesión anterior") + one(n.next, "Próxima sesión") + "</div>";
+    }
+
+    function openEditorMenu(btn) {
+        var t = ed.t;
+        if (ed.mode === "template") {
+            popMenu(btn, [["use", "Crear entrenamiento con esta plantilla", "plus"], ["dup", "Duplicar plantilla", "copy"], ["preview", "Vista previa", "eye"], ["del", "Eliminar plantilla", "trash", true]], function (m) {
+                if (m === "use") useTemplateFromEditor();
+                else if (m === "dup") { flush(); var c = C().duplicateTemplate(t, { now: new Date().toISOString() }); host.saveTemplate(c); toast("Plantilla duplicada."); host.navigate("trlab_plantilla__" + c.id); }
+                else if (m === "preview") { flush(); host.print(t, { preview: true }); }
+                else if (m === "del") confirmDeleteTemplate(t, function () { host.navigate("trlab_plantillas"); });
+            });
+            return;
+        }
+        popMenu(btn, [["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
+            flush();
+            if (m === "tpl") saveAsTemplate(ed.t);
+            else if (m === "dupdate") duplicateToDate(ed.t);
+            else if (m === "cal") { calState.cursor = t.fecha || today(); calState.view = "semana"; host.navigate("trlab_calendario"); }
+        });
+    }
+
+    function useTemplateFromEditor() {
+        openNewModal({ path: "plantilla", templateId: ed.t.id });
     }
 
     // ---------------- Biblioteca integrada (panel izquierdo) ----------------
@@ -1172,7 +1735,7 @@
     function commit(next, opts) {
         opts = opts || {};
         ed.t = next;
-        var res = host.saveLocal(ed.t);
+        var res = ed.host.saveLocal(ed.t);
         if (res && res.training) ed.t.updated_at = res.training.updated_at;
         if (res && res.ok === false) { ed.status = "error"; ed.lastError = res.error; updateSaveSlot(); }
         else { ed.status = "pending"; updateSaveSlot(); }
@@ -1193,7 +1756,7 @@
         current.pendingRemote = false;
         current.status = "saving";
         updateSaveSlot();
-        current.saving = Promise.resolve(host.syncRemote(current.t, current.baseUpdatedAt)).then(function (r) {
+        current.saving = Promise.resolve(current.host.syncRemote(current.t, current.baseUpdatedAt)).then(function (r) {
             r = r || {};
             current.saving = null;
             if (r.sync === "remote") {
@@ -1226,7 +1789,7 @@
         if (focused && ed.root && ed.root.contains(focused) && focused.matches && focused.matches("input,textarea,select")) focused.blur();
         if (ed.pendingRemote && ed.status !== "conflict") {
             syncNow();
-            if (host.flushNow) host.flushNow();
+            if (ed.host.flushNow) ed.host.flushNow();
         }
     }
 
@@ -1259,16 +1822,16 @@
                 ed.status = "saved";
                 renderEditor(remote.id);
             } else if (c === "copy") {
-                var copy = C().duplicateTraining(ed.t, { now: new Date().toISOString(), fecha: ed.t.fecha });
+                var copy = ed.mode === "template" ? C().duplicateTemplate(ed.t, { now: new Date().toISOString() }) : C().duplicateTraining(ed.t, { now: new Date().toISOString(), fecha: ed.t.fecha });
                 copy.nombre = (ed.t.nombre || "Entrenamiento") + " (mi versión)";
-                copy.estado = ed.t.estado || "borrador";
+                if (ed.mode !== "template") copy.estado = ed.t.estado || "borrador";
                 host.saveLocal(remote, { keepStamp: true });
                 host.saveLocal(copy);
                 host.syncRemote(copy, null);
                 ed.baseUpdatedAt = remote.updated_at;
                 ed.pendingRemote = false;
                 toast("Tu versión quedó guardada como copia.");
-                host.navigate("trlab_editor__" + copy.id);
+                host.navigate(editorRoute(copy.id));
             } else {
                 ed.baseUpdatedAt = remote.updated_at;
                 ed.pendingRemote = true;
@@ -1681,6 +2244,8 @@
             if (e.target.closest("[data-save]")) { explicitSave(); return; }
             if (e.target.closest("[data-preview]")) { flush(); host.print(ed.t, { preview: true }); return; }
             if (e.target.closest("[data-pdf]")) { flush(); host.print(ed.t, {}); return; }
+            if (e.target.closest("[data-tpl-use-ed]")) { flush(); useTemplateFromEditor(); return; }
+            if ((el = e.target.closest("[data-ed-menu]"))) { openEditorMenu(el); return; }
             if (e.target.closest("[data-retry]")) { if (ed.status === "conflict") openConflict(); else { ed.pendingRemote = true; syncNow(); } return; }
             if (e.target.closest("[data-toggle-insp]")) {
                 ed.inspectorOpen = !ed.inspectorOpen;
