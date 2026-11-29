@@ -75,7 +75,9 @@
         prev: '<path d="M15 5l-7 7 7 7"/>',
         next: '<path d="M9 5l7 7-7 7"/>',
         history: '<path d="M3 12a9 9 0 103-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/>',
-        download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>'
+        download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
+        play: '<path d="M7 4.5v15l13-7.5z"/>',
+        pause: '<path d="M8 5v14M16 5v14"/>'
     };
     function icon(name, cls) {
         return '<svg class="trl-ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON_PATHS[name] || "") + "</svg>";
@@ -211,9 +213,11 @@
         route = String(route || "inicio");
         // Se cierra (y guarda) el editor anterior con su propio almacenamiento antes de cambiar de host.
         if (ed && (route.indexOf("editor:") !== 0 || (h.mode || "training") !== ed.mode || route.slice(7) !== String(ed.t.id))) closeEditor();
+        stopCourt();
         host = h;
         container = target;
         if (route.indexOf("editor:") === 0) return renderEditor(route.slice(7));
+        if (route.indexOf("cancha:") === 0) return renderCourt(route.slice(7));
         if (route === "lista") return renderList();
         if (route === "calendario") return renderCalendar();
         if (route === "plantillas") return renderTemplates();
@@ -432,8 +436,10 @@
             var act = a.getAttribute("data-act");
             if (act === "menu") {
                 var arch = C().isArchived(t);
-                popMenu(a, [["open", "Abrir", "note"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
+                popMenu(a, [["open", "Abrir", "note"], ["court", "Modo cancha", "play"], ["eval", t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
+                    else if (m === "court") host.navigate("trlab_cancha__" + t.id);
+                    else if (m === "eval") openEvaluationModal(t, function () { draw(); });
                     else if (m === "preview") previewTraining(t);
                     else if (m === "dupdate") duplicateToDate(t);
                     else if (m === "tpl") saveAsTemplate(t);
@@ -600,8 +606,9 @@
             if ((el = e.target.closest("[data-ev-menu]"))) {
                 var t = host.get(el.getAttribute("data-ev-menu"));
                 if (!t) return;
-                popMenu(el, [["open", "Abrir", "note"], ["date", "Cambiar fecha", "calendar"], ["dupdate", "Duplicar en otra fecha", "copy"], ["preview", "Vista previa", "eye"]], function (m) {
+                popMenu(el, [["open", "Abrir", "note"], ["court", "Modo cancha", "play"], ["date", "Cambiar fecha", "calendar"], ["dupdate", "Duplicar en otra fecha", "copy"], ["preview", "Vista previa", "eye"]], function (m) {
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
+                    else if (m === "court") host.navigate("trlab_cancha__" + t.id);
                     else if (m === "date") askReschedule(t, draw);
                     else if (m === "dupdate") duplicateToDate(t);
                     else if (m === "preview") previewTraining(t);
@@ -785,7 +792,7 @@
             '<section class="trl trl-hist">' +
             '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Historial</h2></div></header>' +
             subnav("historial") +
-            '<p class="trl-intro ac-muted">Sesiones con fecha anterior a hoy o marcadas como realizadas. Muestra lo planificado: la duración real y la evaluación posterior llegan con el modo cancha.</p>' +
+            '<p class="trl-intro ac-muted">Sesiones con fecha anterior a hoy o marcadas como realizadas. Si usaste el modo cancha o evaluaste la sesión, se muestra la duración real; si no, la planificada.</p>' +
             '<form class="trl-filters" aria-label="Filtrar historial">' +
             '<label class="trl-f"><span>Período</span><select name="periodo">' + opt("30", "Últimos 30 días", histState.periodo) + opt("90", "Últimos 3 meses", histState.periodo) + opt("365", "Último año", histState.periodo) + opt("", "Todo", histState.periodo) + "</select></label>" +
             '<label class="trl-f"><span>Equipo o categoría</span><select name="categoria">' + opt("", "Todas", histState.categoria) + cats.map(function (c) { return opt(c, c, histState.categoria); }).join("") + "</select></label>" +
@@ -808,7 +815,8 @@
             body.innerHTML =
                 '<div class="trl-kpis trl-kpis--hist">' +
                 '<div class="trl-kpi"><span class="trl-kpi-label">Sesiones</span><strong class="trl-kpi-value">' + s.sessions + '</strong><span class="trl-kpi-sub">' + (s.done ? s.done + " marcadas como realizadas" : "ninguna marcada como realizada") + (s.cancelled ? " · " + s.cancelled + (s.cancelled === 1 ? " cancelada, no se cuenta" : " canceladas, no se cuentan") : "") + "</span></div>" +
-                '<div class="trl-kpi"><span class="trl-kpi-label">Minutos planificados</span><strong class="trl-kpi-value">' + s.minutes + '</strong><span class="trl-kpi-sub">duración real: sin registrar</span></div>' +
+                '<div class="trl-kpi"><span class="trl-kpi-label">Minutos planificados</span><strong class="trl-kpi-value">' + s.minutes + '</strong><span class="trl-kpi-sub">' + (s.realKnown ? "real: " + s.realMinutes + " min en " + s.realKnown + (s.realKnown === 1 ? " sesión registrada" : " sesiones registradas") : "duración real: sin registrar") + "</span></div>" +
+                '<div class="trl-kpi"><span class="trl-kpi-label">Evaluadas</span><strong class="trl-kpi-value">' + s.evaluated + '</strong><span class="trl-kpi-sub">de ' + s.sessions + (s.sessions === 1 ? " sesión" : " sesiones") + "</span></div>" +
                 '<div class="trl-kpi"><span class="trl-kpi-label">Frecuencia</span><strong class="trl-kpi-value">' + (s.perWeek != null ? String(s.perWeek).replace(".", ",") : "–") + '</strong><span class="trl-kpi-sub">sesiones por semana</span></div>' +
                 "</div>" +
                 '<div class="trl-hist-grid">' +
@@ -818,9 +826,11 @@
                     return '<article class="trl-hrow" data-open="' + esc(t.id) + '">' +
                         '<div class="trl-hrow-date">' + esc(fmtDate(t)) + "</div>" +
                         '<div class="trl-hrow-main"><h4><a href="#" class="trl-card-link" data-open="' + esc(t.id) + '">' + esc(t.nombre || "Entrenamiento sin nombre") + "</a></h4>" +
-                        '<p class="trl-lc-meta">' + (t.categoria ? '<span class="trl-lc-cat">' + esc(t.categoria) + "</span>" : "") + "<span>" + C().totalMinutes(t) + " min planificados</span>" + (tp.length ? "<span>" + esc(tp.slice(0, 3).join(", ")) + (tp.length > 3 ? "…" : "") + "</span>" : "") + "</p>" +
+                        '<p class="trl-lc-meta">' + (t.categoria ? '<span class="trl-lc-cat">' + esc(t.categoria) + "</span>" : "") + "<span>" + C().totalMinutes(t) + " min planificados</span>" + (C().realMinutesOf(t) != null ? '<span class="trl-real">' + C().realMinutesOf(t) + " min reales</span>" : "") + (tp.length ? "<span>" + esc(tp.slice(0, 3).join(", ")) + (tp.length > 3 ? "…" : "") + "</span>" : "") + "</p>" +
                         (o.principal ? '<p class="trl-hrow-obj">' + esc(o.principal) + "</p>" : "") + "</div>" +
-                        '<div class="trl-hrow-side">' + (t.estado ? statusPill(t.estado) : "") + '<span class="trl-noeval">No evaluado</span></div>' +
+                        '<div class="trl-hrow-side">' + (t.estado ? statusPill(t.estado) : "") +
+                        (t.evaluacion ? '<button type="button" class="trl-evalchip" data-eval="' + esc(t.id) + '" title="Editar evaluación">' + icon("check") + "Evaluado" + (t.evaluacion.valoracion ? " · " + esc(C().ratingLabel(t.evaluacion.valoracion)) : "") + "</button>"
+                            : '<span class="trl-noeval">No evaluado</span><button type="button" class="tb-btn tb-btn--small" data-eval="' + esc(t.id) + '">Evaluar</button>') + "</div>" +
                         "</article>";
                 }).join("") + "</div></section>" +
                 '<aside class="trl-panel"><h3>Contenidos trabajados</h3><p class="ac-muted trl-note">Minutos planificados por área de la Academia. Cada actividad cuenta una sola vez, por su área principal.</p>' +
@@ -831,7 +841,11 @@
                 "</aside></div>";
         }
         sec.querySelector(".trl-filters").addEventListener("change", function (e) { histState[e.target.name] = e.target.value; draw(); });
-        sec.addEventListener("click", function (e) { if (e.target.closest(".trl-card-link")) e.preventDefault(); });
+        sec.addEventListener("click", function (e) {
+            if (e.target.closest(".trl-card-link")) e.preventDefault();
+            var ev = e.target.closest("[data-eval]");
+            if (ev) { e.stopPropagation(); var tr = host.get(ev.getAttribute("data-eval")); if (tr) openEvaluationModal(tr, draw); }
+        }, true);
         draw();
     }
 
@@ -1063,7 +1077,8 @@
             correcciones: "Errores frecuentes, cómo intervenir y qué observar",
             variantes: "Otras variantes y progresiones (la elegida sale siempre)",
             observaciones: "Tus observaciones y notas generales",
-            analisis: "Minutos por bloque y por área de la Academia"
+            analisis: "Minutos por bloque y por área de la Academia",
+            evaluacion: "Duración real, objetivos logrados y lo que hay que retomar"
         };
         var m = M.open({
             title: "Descargar entrenamiento",
@@ -1088,11 +1103,12 @@
         function drawOptions() {
             var saved = prefs.all[state.formato];
             var inc = P.resolveOptions(state.formato, saved);
-            var keys = Object.keys(P.FORMAT_OPTIONS[state.formato]);
+            // La opción de evaluación solo aparece cuando la sesión ya fue evaluada.
+            var keys = Object.keys(P.FORMAT_OPTIONS[state.formato]).filter(function (k) { return k !== "evaluacion" || !!t.evaluacion; });
             listEl.innerHTML = keys.map(function (k) {
                 var disabled = k === "pizarras" && !hasBoards;
                 return '<label class="trl-check"><input type="checkbox" name="' + k + '"' + (inc[k] && !disabled ? " checked" : "") + (disabled ? " disabled" : "") + "><span><strong>" + esc(P.OPTIONS[k]) + "</strong><small>" + esc(optionHelp[k]) + "</small></span></label>";
-            }).join("") + (state.formato === "informe" ? '<p class="ac-muted">El informe siempre incluye el análisis. La duración real y la evaluación posterior figuran como pendientes hasta que se registren.</p>' : "");
+            }).join("") + (state.formato === "informe" ? '<p class="ac-muted">El informe siempre incluye el análisis' + (t.evaluacion ? " y la evaluación posterior." : ". La duración real y la evaluación posterior figuran como pendientes hasta que se registren.") + "</p>" : "");
         }
         drawOptions();
         form.addEventListener("change", function (e) {
@@ -1287,7 +1303,8 @@
             '<button type="button" class="tb-btn tb-btn--small" data-save>' + icon("save") + '<span class="trl-hide-sm">Guardar</span></button>' +
             '<button type="button" class="tb-btn tb-btn--small" data-preview>' + icon("eye") + '<span class="trl-hide-sm">Vista previa</span></button>' +
             (tpl ? '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-tpl-use-ed>' + icon("plus") + '<span class="trl-hide-sm">Usar plantilla</span></button>'
-                : '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("download") + '<span class="trl-hide-sm">Descargar</span></button>') +
+                : '<button type="button" class="tb-btn tb-btn--small" data-court-open title="Usar este entrenamiento en la cancha">' + icon("play") + '<span class="trl-hide-sm">Modo cancha</span></button>' +
+                  '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("download") + '<span class="trl-hide-sm">Descargar</span></button>') +
             '<button type="button" class="trl-icon-btn" data-ed-menu aria-haspopup="menu" aria-label="Más acciones">' + icon("dots") + "</button>" +
             '<button type="button" class="trl-icon-btn trl-insp-toggle" data-toggle-insp aria-pressed="' + (ed.inspectorOpen ? "true" : "false") + '" aria-label="Mostrar u ocultar el panel de detalle">' + icon("panel") + "</button>" +
             "</div></div>";
@@ -1505,9 +1522,11 @@
             });
             return;
         }
-        popMenu(btn, [["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
+        popMenu(btn, [["court", "Modo cancha", "play"], ["eval", ed.t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
             flush();
-            if (m === "tpl") saveAsTemplate(ed.t);
+            if (m === "court") host.navigate("trlab_cancha__" + ed.t.id);
+            else if (m === "eval") openEvaluationModal(host.get(ed.t.id) || ed.t, function (nt) { if (ed) ed.baseUpdatedAt = nt && nt.updated_at || ed.baseUpdatedAt; host.navigate("trlab_editor__" + nt.id); });
+            else if (m === "tpl") saveAsTemplate(ed.t);
             else if (m === "dupdate") duplicateToDate(ed.t);
             else if (m === "cal") { calState.cursor = t.fecha || today(); calState.view = "semana"; host.navigate("trlab_calendario"); }
         });
@@ -2332,6 +2351,7 @@
             if (e.target.closest("[data-save]")) { explicitSave(); return; }
             if (e.target.closest("[data-preview]")) { flush(); previewTraining(ed.t); return; }
             if (e.target.closest("[data-pdf]")) { flush(); openDownloadModal(ed.t); return; }
+            if (e.target.closest("[data-court-open]")) { flush(); host.navigate("trlab_cancha__" + ed.t.id); return; }
             if (e.target.closest("[data-tpl-use-ed]")) { flush(); useTemplateFromEditor(); return; }
             if ((el = e.target.closest("[data-ed-menu]"))) { openEditorMenu(el); return; }
             if (e.target.closest("[data-retry]")) { if (ed.status === "conflict") openConflict(); else { ed.pendingRemote = true; syncNow(); } return; }
@@ -2472,6 +2492,321 @@
         if (focused && ed.root.contains(focused) && focused.matches("input,textarea")) focused.blur();
         ed.pendingRemote = true;
         syncNow();
+    }
+
+    // ------------------------------------------------------------------
+    // Modo cancha: un ejercicio por vez, cronómetro y registro de lo realizado
+    // ------------------------------------------------------------------
+    var court = null;
+
+    function stopCourt() {
+        if (!court) return;
+        if (court.tick) root.clearInterval(court.tick);
+        if (court.onVis) root.document.removeEventListener("visibilitychange", court.onVis);
+        releaseWakeLock();
+        court = null;
+    }
+
+    function requestWakeLock() {
+        // Mantener la pantalla encendida mientras corre el cronómetro (si el navegador lo permite).
+        try {
+            if (!court || court.lock || !root.navigator || !root.navigator.wakeLock) return;
+            root.navigator.wakeLock.request("screen").then(function (l) { if (court) court.lock = l; else l.release(); }).catch(function () { /* no disponible */ });
+        } catch (e) { /* no disponible */ }
+    }
+    function releaseWakeLock() {
+        try { if (court && court.lock) { court.lock.release(); court.lock = null; } } catch (e) { /* nada */ }
+    }
+
+    function courtContent(b) {
+        var P = root.BasketTrainingPdf;
+        var snap = P ? P.parseSnapshot(b.descripcion) : { estructurado: false, texto: b.descripcion ? [b.descripcion] : [] };
+        var own = Array.isArray(b.consignas_propias) ? b.consignas_propias.filter(Boolean) : [];
+        var cues = own.length ? own : (snap.consignas || []);
+        var it = itemForBlock(b);
+        var ex = it && it.ex;
+        var errs = ex && Array.isArray(ex.errors) ? ex.errors : [];
+        var cors = ex && Array.isArray(ex.corrections) ? ex.corrections : [];
+        var plain = function (x) { return Ex() && Ex().plain ? Ex().plain(x) : String(x || ""); };
+        var fixes = errs.length && errs.length === cors.length ? errs.map(function (e, i) { return plain(e) + " → " + plain(cors[i]); }) : cors.map(plain);
+        return {
+            objetivo: (snap.objetivo || [])[0] || b.objetivo || "",
+            organizacion: (snap.organizacion || []).join(" "),
+            consignas: cues.slice(0, 3),
+            corregir: fixes.slice(0, 3),
+            materiales: (snap.materiales || []).join(" ") || b.materiales || "",
+            texto: !snap.estructurado && snap.texto.length ? snap.texto[0] : "",
+            item: it
+        };
+    }
+
+    function renderCourt(id) {
+        stopCourt();
+        var t = host.get(id);
+        if (!t) {
+            container.innerHTML = '<section class="trl trl-court"><div class="trl-empty"><p><strong>No encontramos ese entrenamiento.</strong></p><p>Puede haberse borrado en otro dispositivo.</p><button type="button" class="tb-btn" data-nav="trlab_lista">Ir a Mis entrenamientos</button></div></section>';
+            bindCommon(container.querySelector(".trl-court"));
+            return;
+        }
+        if (!C().courtItems(t).length) {
+            container.innerHTML = '<section class="trl trl-court"><div class="trl-empty"><p><strong>Este entrenamiento no tiene actividades.</strong></p><p>Agregá ejercicios en el editor para usarlo en la cancha.</p><button type="button" class="tb-btn tb-btn--accent" data-nav="trlab_editor__' + esc(t.id) + '">Abrir el editor</button></div></section>';
+            bindCommon(container.querySelector(".trl-court"));
+            return;
+        }
+        // Abrir el modo cancha retoma la ejecución si ya estaba en curso (no la reinicia).
+        if (!t.ejecucion || t.ejecucion.estado !== "finalizada") t = C().startExecution(t, Date.now());
+        // Abrir y mirar no guarda nada: la ejecución se registra con la primera acción (Iniciar, Hecho, etc.).
+        court = { t: t, showList: false, showFrames: false, lastBeep: null };
+        container.innerHTML = '<section class="trl trl-court" aria-label="Modo cancha"></section>';
+        var sec = container.querySelector(".trl-court");
+        drawCourt();
+        // En el celular el menú de la app queda arriba: llevar la pantalla directo al ejercicio.
+        try { sec.scrollIntoView({ block: "start" }); } catch (e) { /* nada */ }
+        sec.addEventListener("click", onCourtClick);
+        court.tick = root.setInterval(tickCourt, 500);
+        court.onVis = function () { if (!root.document.hidden) { drawCourt(); if (court && court.t.ejecucion.corriendo) requestWakeLock(); } };
+        root.document.addEventListener("visibilitychange", court.onVis);
+        if (t.ejecucion.corriendo) requestWakeLock();
+    }
+
+    function persistCourt() {
+        var r = host.saveTraining(court.t);
+        if (r && r.training) court.t = r.training;
+    }
+
+    function courtDo(action, arg) {
+        if (!court) return;
+        court.t = C().courtAction(court.t, action, Date.now(), arg);
+        persistCourt();
+        if (court.t.ejecucion.corriendo) requestWakeLock(); else releaseWakeLock();
+        drawCourt();
+    }
+
+    function tickCourt() {
+        if (!court) return;
+        if (!container || !container.querySelector(".trl-court")) { stopCourt(); return; }
+        var ex = court.t.ejecucion;
+        var s = C().executionSummary(court.t, Date.now());
+        var row = s.rows[s.current];
+        var timer = container.querySelector("[data-court-timer]");
+        if (timer && row) {
+            timer.textContent = C().fmtElapsed(row.ms);
+            var left = row.target * 60000 - row.ms;
+            var rem = container.querySelector("[data-court-rem]");
+            if (rem) rem.textContent = row.target ? (left >= 0 ? "Quedan " + C().fmtElapsed(left) : "+" + C().fmtElapsed(-left) + " sobre lo previsto") : "";
+            var card = container.querySelector(".trl-court-timer");
+            if (card) card.classList.toggle("is-over", row.target > 0 && left < 0);
+            // Aviso único al cumplirse el tiempo de la actividad (vibración si el teléfono la permite).
+            if (ex.corriendo && row.target > 0 && left < 0 && court.lastBeep !== row.id) {
+                court.lastBeep = row.id;
+                try { if (root.navigator && root.navigator.vibrate) root.navigator.vibrate([200, 100, 200]); } catch (e) { /* nada */ }
+            }
+        }
+        var total = container.querySelector("[data-court-total]");
+        if (total) total.textContent = C().fmtElapsed(s.realMs);
+    }
+
+    function onCourtClick(e) {
+        var el;
+        if ((el = e.target.closest("[data-court]"))) {
+            var a = el.getAttribute("data-court");
+            if (a === "exit") { host.navigate("trlab_editor__" + court.t.id); return; }
+            if (a === "list") { court.showList = !court.showList; drawCourt(); return; }
+            if (a === "frames") { court.showFrames = !court.showFrames; drawCourt(); return; }
+            if (a === "ficha") { openCourtFicha(); return; }
+            if (a === "finish") { confirmFinish(); return; }
+            if (a === "evaluate") { openEvaluationModal(court.t, function (nt) { court.t = nt; drawCourt(); }); return; }
+            if (a === "reopen") { court.t = C().startExecution(Object.assign(C().clone(court.t), { ejecucion: Object.assign({}, court.t.ejecucion, { estado: "en_curso" }) }), Date.now()); persistCourt(); drawCourt(); return; }
+            courtDo(a, el.hasAttribute("data-arg") ? el.getAttribute("data-arg") : undefined);
+            if (a === "goto") { court.showList = false; drawCourt(); }
+        }
+        if (e.target.closest("[data-nav]")) host.navigate(e.target.closest("[data-nav]").getAttribute("data-nav"));
+    }
+
+    function openCourtFicha() {
+        var s = C().executionSummary(court.t, Date.now());
+        var row = s.rows[s.current];
+        var it = row && itemForBlock(row.item);
+        var M = Modal();
+        if (!it || !M) return;
+        var m = M.open({ title: row.item.titulo || "Ejercicio", body: '<div class="trl-court-ficha"></div>', footer: '<button type="button" class="tb-btn" data-modal-close>Volver a la cancha</button>', className: "trl-modal trl-modal--wide" });
+        mountFicha(m.el.querySelector(".trl-court-ficha"), it, row.item.academy_ref && row.item.academy_ref.variant_key);
+    }
+
+    function courtBoard(b) {
+        if (!host.boardFrames || !b.academy_ref || !b.academy_ref.board_id) return "";
+        var key = String(b.id) + (court.showFrames ? ":all" : ":1");
+        court.boardCache = court.boardCache || {};
+        var bf = court.boardCache[key];
+        if (bf === undefined) { bf = host.boardFrames(b, court.showFrames ? 8 : 1, 720); court.boardCache[key] = bf; }
+        if (!bf || !bf.frames || !bf.frames.length) return "";
+        return '<section class="trl-court-board"><h3>Pizarra' + (b.academy_ref.variant_label ? ' <span class="ac-muted">· ' + esc(b.academy_ref.variant_label) + "</span>" : "") + "</h3>" +
+            '<div class="trl-court-frames' + (court.showFrames ? " is-all" : "") + '">' + bf.frames.map(function (f) {
+                return '<figure><img src="' + f.src + '" alt="Pizarra, paso ' + f.n + '"><figcaption>Paso ' + f.n + (f.name ? " · " + esc(f.name) : "") + "</figcaption>" + (court.showFrames && f.note ? "<p>" + esc(f.note) + "</p>" : "") + "</figure>";
+            }).join("") + "</div>" +
+            (bf.total > 1 ? '<button type="button" class="tb-btn tb-btn--small" data-court="frames">' + (court.showFrames ? "Ver solo el inicio" : "Ver los " + bf.total + " pasos") + "</button>" : "") +
+            "</section>";
+    }
+
+    function drawCourt() {
+        if (!court) return;
+        var sec = container.querySelector(".trl-court");
+        if (!sec) return;
+        var t = court.t;
+        var now = Date.now();
+        var s = C().executionSummary(t, now);
+        var ex = t.ejecucion;
+        var finished = s.finished;
+        var row = s.rows[s.current] || s.rows[0];
+        var b = row.item;
+        var doneCount = s.done.length + s.skipped.length;
+        var pct = s.total ? Math.round(doneCount / s.total * 100) : 0;
+        var next = s.rows.slice(s.current + 1).filter(function (r) { return r.estado === "pendiente"; })[0] || null;
+        var stateChip = row.estado === "realizado" ? '<span class="trl-court-chip is-done">' + icon("check") + "Hecho</span>" : row.estado === "omitido" ? '<span class="trl-court-chip is-skip">Omitido</span>' : "";
+        var head =
+            '<header class="trl-court-head">' +
+            '<button type="button" class="trl-icon-btn" data-court="exit" aria-label="Salir del modo cancha">' + icon("back") + "</button>" +
+            '<div class="trl-court-title"><h2>' + esc(t.nombre || "Entrenamiento") + "</h2><p>" + esc(t.categoria || "Sin categoría") + " · " + doneCount + " de " + s.total + " ejercicios" + "</p></div>" +
+            '<div class="trl-court-session"><span>Sesión</span><strong data-court-total>' + C().fmtElapsed(s.realMs) + "</strong><small>de " + s.planned + " min</small></div>" +
+            '<div class="trl-court-progress" role="progressbar" aria-label="Ejercicios terminados" aria-valuemin="0" aria-valuemax="' + s.total + '" aria-valuenow="' + doneCount + '"><span style="width:' + pct + '%"></span></div>' +
+            "</header>";
+        if (finished) {
+            var ev = t.evaluacion;
+            sec.innerHTML = head +
+                '<div class="trl-court-end"><h3>' + icon("check") + "Sesión terminada</h3>" +
+                '<dl class="trl-court-sum"><div><dt>Planificado</dt><dd>' + s.planned + " min</dd></div><div><dt>Real (cronómetro)</dt><dd>" + (s.realMin != null ? s.realMin + " min" : "Sin registrar") + "</dd></div>" +
+                "<div><dt>Realizados</dt><dd>" + s.done.length + " de " + s.total + "</dd></div><div><dt>Omitidos</dt><dd>" + s.skipped.length + "</dd></div></dl>" +
+                (ev ? '<p class="trl-court-ev">' + icon("check") + "Evaluada" + (ev.valoracion ? ": " + esc(C().ratingLabel(ev.valoracion)) : "") + "</p>" : '<p class="ac-muted">Todavía no la evaluaste. Es opcional y podés hacerlo después desde el historial.</p>') +
+                '<div class="trl-court-endbtns"><button type="button" class="tb-btn tb-btn--accent trl-court-big" data-court="evaluate">' + (ev ? "Editar evaluación" : "Evaluar ahora") + "</button>" +
+                '<button type="button" class="tb-btn" data-court="reopen">Volver a la sesión</button>' +
+                '<button type="button" class="tb-btn" data-nav="trlab_historial">Ir al historial</button></div></div>';
+            return;
+        }
+        var info = courtContent(b);
+        var left = row.target * 60000 - row.ms;
+        var main = row.pause
+            ? '<div class="trl-court-pause">' + icon("drop") + "<p>" + esc(b.titulo || "Pausa") + "</p></div>"
+            : (info.objetivo ? '<section><h3>Objetivo</h3><p>' + esc(info.objetivo) + "</p></section>" : "") +
+              (info.consignas.length ? '<section class="trl-court-cues"><h3>Consignas</h3><ul>' + info.consignas.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></section>" : "") +
+              (info.organizacion ? '<section><h3>Organización</h3><p>' + esc(info.organizacion) + "</p></section>" : "") +
+              (info.corregir.length ? '<section><h3>A corregir</h3><ul>' + info.corregir.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></section>" : "") +
+              (info.texto ? '<section><p class="trl-court-text">' + esc(info.texto) + "</p></section>" : "") +
+              (b.observaciones ? '<section class="trl-court-obs"><h3>Tus observaciones</h3><p>' + esc(b.observaciones) + "</p></section>" : "") +
+              courtBoard(b) +
+              (info.item ? '<button type="button" class="tb-btn trl-court-wide" data-court="ficha">' + icon("book") + "Ver ficha completa y simulación</button>" : "");
+        var list = court.showList ? '<ol class="trl-court-list">' + s.rows.map(function (r) {
+            var st = r.estado === "realizado" ? "Hecho" : r.estado === "omitido" ? "Omitido" : r.index === s.current ? "En pantalla" : "";
+            return '<li><button type="button" class="trl-court-li' + (r.index === s.current ? " is-current" : "") + (r.estado !== "pendiente" ? " is-" + r.estado : "") + '" data-court="goto" data-arg="' + esc(r.id) + '"><span>' + (r.index + 1) + ". " + esc(r.item.titulo || "Sin título") + "</span><small>" + r.target + " min" + (st ? " · " + st : "") + "</small></button></li>";
+        }).join("") + "</ol>" : "";
+        sec.innerHTML = head +
+            '<div class="trl-court-body">' +
+            '<article class="trl-court-card">' +
+            '<p class="trl-court-sec"><span class="trl-dot" style="background:' + C().colorHex(row.section.color) + '"></span>' + esc(row.section.nombre) + " · " + (s.current + 1) + " de " + s.rows.length + stateChip + "</p>" +
+            "<h2>" + esc(b.titulo || "Sin título") + "</h2>" +
+            '<div class="trl-court-timer' + (row.target > 0 && left < 0 ? " is-over" : "") + '">' +
+            '<strong data-court-timer aria-live="off">' + C().fmtElapsed(row.ms) + "</strong>" +
+            '<span>de ' + row.target + " min" + (row.extra ? " (" + (row.extra > 0 ? "+" : "") + row.extra + " sobre lo planificado)" : "") + "</span>" +
+            '<span data-court-rem>' + (row.target ? (left >= 0 ? "Quedan " + C().fmtElapsed(left) : "+" + C().fmtElapsed(-left) + " sobre lo previsto") : "") + "</span>" +
+            "</div>" +
+            '<div class="trl-court-ctrl">' +
+            (ex.corriendo
+                ? '<button type="button" class="trl-court-play is-on" data-court="pause">' + icon("pause") + "Pausar</button>"
+                : '<button type="button" class="trl-court-play" data-court="' + (row.ms > 0 ? "resume" : "start") + '">' + icon("play") + (row.ms > 0 ? "Reanudar" : "Iniciar") + "</button>") +
+            '<button type="button" class="trl-court-btn" data-court="time" data-arg="-1" aria-label="Restar un minuto">−1 min</button>' +
+            '<button type="button" class="trl-court-btn" data-court="time" data-arg="1" aria-label="Sumar un minuto">+1 min</button>' +
+            '<button type="button" class="trl-court-btn" data-court="reset" aria-label="Reiniciar el cronómetro de este ejercicio">' + icon("history") + "Reiniciar</button>" +
+            "</div>" +
+            '<div class="trl-court-nav">' +
+            '<button type="button" class="trl-court-btn" data-court="prev"' + (s.current <= 0 ? " disabled" : "") + ">" + icon("prev") + "Anterior</button>" +
+            (row.estado === "pendiente"
+                ? '<button type="button" class="trl-court-btn trl-court-done" data-court="done">' + icon("check") + "Hecho</button>" +
+                  '<button type="button" class="trl-court-btn" data-court="skip">Omitir</button>'
+                : '<button type="button" class="trl-court-btn" data-court="undo">Deshacer «' + (row.estado === "realizado" ? "Hecho" : "Omitido") + "»</button>") +
+            '<button type="button" class="trl-court-btn" data-court="next"' + (s.current >= s.rows.length - 1 ? " disabled" : "") + ">Siguiente" + icon("next") + "</button>" +
+            "</div>" +
+            '<div class="trl-court-info">' + main + "</div>" +
+            "</article>" +
+            (next ? '<aside class="trl-court-next"><span>Después</span><strong>' + esc(next.item.titulo || "Sin título") + "</strong><small>" + next.target + " min" + (courtContent(next.item).materiales ? " · Materiales: " + esc(courtContent(next.item).materiales) : "") + "</small></aside>" : '<aside class="trl-court-next"><span>Después</span><strong>No quedan ejercicios pendientes</strong></aside>') +
+            '<div class="trl-court-foot"><button type="button" class="tb-btn" data-court="list" aria-expanded="' + (court.showList ? "true" : "false") + '">' + icon("list") + (court.showList ? "Ocultar ejercicios" : "Todos los ejercicios") + "</button>" +
+            '<button type="button" class="tb-btn tb-btn--accent" data-court="finish">Terminar sesión</button></div>' +
+            list +
+            '<p class="trl-court-note ac-muted">El cronómetro se guarda con marcas de tiempo: si la pantalla se apaga o cambiás de app, al volver muestra el tiempo correcto. Lo que hagas acá no cambia lo planificado.</p>' +
+            "</div>";
+    }
+
+    function confirmFinish() {
+        var M = Modal();
+        var s = C().executionSummary(court.t, Date.now());
+        var go = function (evaluate) {
+            court.t = C().courtAction(court.t, "finish", Date.now());
+            persistCourt();
+            releaseWakeLock();
+            drawCourt();
+            try { container.querySelector(".trl-court").scrollIntoView({ block: "start" }); } catch (e) { /* nada */ }
+            if (evaluate) openEvaluationModal(court.t, function (nt) { court.t = nt; drawCourt(); });
+        };
+        if (!M) { go(false); return; }
+        var m = M.open({
+            title: "Terminar sesión",
+            body: '<p>Realizados: <strong>' + s.done.length + " de " + s.total + "</strong>" + (s.skipped.length ? " · Omitidos: <strong>" + s.skipped.length + "</strong>" : "") + (s.pending.length ? " · Sin marcar: <strong>" + s.pending.length + "</strong>" : "") + "</p>" +
+                "<p>Tiempo con el cronómetro: <strong>" + (s.realMin != null ? s.realMin + " min" : "sin registrar") + "</strong> (planificado: " + s.planned + " min).</p>" +
+                '<p class="ac-muted">El entrenamiento pasa a «Realizado». Lo planificado no cambia.</p>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Seguir en la cancha</button><button type="button" class="tb-btn" data-end-only>Terminar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Terminar y evaluar</button>',
+            className: "trl-modal"
+        });
+        m.footer.querySelector("[data-ok]").addEventListener("click", function () { m.close("ok"); go(true); });
+        m.footer.querySelector("[data-end-only]").addEventListener("click", function () { m.close("ok"); go(false); });
+    }
+
+    // ------------------------------------------------------------------
+    // Evaluación posterior (rápida o detallada, siempre opcional)
+    // ------------------------------------------------------------------
+    function openEvaluationModal(t, after) {
+        var M = Modal();
+        if (!M) return;
+        var cur = t.evaluacion || null;
+        var objs = C().trainingObjectives(t);
+        var s = C().executionSummary(t, Date.now());
+        var timerMin = s.realMin;
+        var curRes = function (i) { return cur && cur.objetivos && cur.objetivos[i] && cur.objetivos[i].texto === objs[i] ? cur.objetivos[i].resultado : ""; };
+        var detailed = !!(cur && (cur.dificultades || cur.positivos || cur.retomar || cur.observaciones));
+        var m = M.open({
+            title: cur ? "Editar evaluación" : "Evaluar la sesión",
+            body: '<form class="trl-newform trl-eval" novalidate>' +
+                '<p class="ac-muted">Es opcional. Marcá solo lo que observaste: lo que no marques queda como «no observado», no como «no logrado».</p>' +
+                '<fieldset class="trl-eval-rate"><legend>¿Cómo salió en general?</legend><div class="trl-eval-seg">' +
+                C().RATINGS.map(function (r) { return '<label><input type="radio" name="valoracion" value="' + r[0] + '"' + (cur && cur.valoracion === r[0] ? " checked" : "") + "><span>" + esc(r[1]) + "</span></label>"; }).join("") + "</div></fieldset>" +
+                (objs.length ? '<fieldset class="trl-eval-objs"><legend>Objetivos</legend>' + objs.map(function (o, i) {
+                    return '<div class="trl-eval-obj"><p>' + esc(o) + '</p><div class="trl-eval-seg trl-eval-seg--sm">' +
+                        C().OBJECTIVE_RESULTS.map(function (r) { return '<label><input type="radio" name="obj' + i + '" value="' + r[0] + '"' + (curRes(i) === r[0] ? " checked" : "") + "><span>" + esc(r[1]) + "</span></label>"; }).join("") + "</div></div>";
+                }).join("") + "</fieldset>" : '<p class="ac-muted">Este entrenamiento no tenía objetivos cargados.</p>') +
+                '<div class="tb-field"><span>Duración real (min)</span>' +
+                (timerMin != null && !(cur && cur.duracion_real_origen === "manual")
+                    ? '<input type="number" name="duracion" min="1" max="600" inputmode="numeric" placeholder="' + timerMin + '"><small class="ac-muted">Medida con el cronómetro: ' + timerMin + " min. Escribí otra solo si no fue así.</small>"
+                    : '<input type="number" name="duracion" min="1" max="600" inputmode="numeric" value="' + (cur && cur.duracion_real_origen === "manual" ? esc(cur.duracion_real_min) : "") + '" placeholder="Sin registrar"><small class="ac-muted">Planificado: ' + C().totalMinutes(t) + " min. Dejalo vacío si no lo sabés.</small>") + "</div>" +
+                '<details class="trl-eval-more"' + (detailed ? " open" : "") + "><summary>Agregar más detalle</summary>" +
+                [["dificultades", "Dificultades observadas"], ["positivos", "Aspectos positivos"], ["retomar", "Contenidos a retomar"], ["observaciones", "Observaciones personales"]].map(function (f) {
+                    return '<div class="tb-field"><span>' + esc(f[1]) + '</span><textarea name="' + f[0] + '" rows="2" maxlength="2000">' + esc(cur && cur[f[0]] || "") + "</textarea></div>";
+                }).join("") + "</details></form>",
+            footer: '<button type="button" class="tb-btn" data-modal-close>Ahora no</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Guardar evaluación</button>',
+            className: "trl-modal"
+        });
+        var form = m.el.querySelector("form");
+        function save() {
+            var f = form.elements;
+            var data = { objetivos: {}, valoracion: (form.querySelector('input[name="valoracion"]:checked') || {}).value, duracion_real_min: f.duracion.value };
+            objs.forEach(function (_o, i) { var x = form.querySelector('input[name="obj' + i + '"]:checked'); if (x) data.objetivos[i] = x.value; });
+            ["dificultades", "positivos", "retomar", "observaciones"].forEach(function (k) { data[k] = f[k].value; });
+            data.modo = ["dificultades", "positivos", "retomar", "observaciones"].some(function (k) { return String(data[k] || "").trim(); }) ? "detallada" : "rapida";
+            var latest = host.get(t.id) || t;
+            var nt = C().applyEvaluation(latest, C().buildEvaluation(latest, data, Date.now()));
+            var r = host.saveTraining(nt);
+            m.close("ok");
+            toast("Evaluación guardada. Lo planificado no cambió.");
+            if (after) after(r && r.training || nt);
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); save(); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", save);
     }
 
     return {

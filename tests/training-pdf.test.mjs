@@ -118,3 +118,30 @@ test("descarga: el texto del usuario se escapa", () => {
   const html = P.build(t, {}, env);
   assert.ok(!html.includes("<script>alert(1)"));
 });
+
+test("descarga: el informe usa la evaluación y la duración real cuando existen", () => {
+  let t = C.startExecution(training(), 0);
+  t = C.courtAction(t, "start", 0);
+  t = C.courtAction(t, "done", 12 * 60000);
+  t = C.courtAction(t, "skip", 12 * 60000);
+  t = C.courtAction(t, "finish", 12 * 60000);
+  t = C.applyEvaluation(t, C.buildEvaluation(t, { valoracion: "4", objetivos: { 0: "logrado" }, retomar: "Recepción en movimiento", dificultades: "Pases flotados" }, 13 * 60000));
+  const html = P.build(t, { formato: "informe" }, env);
+  assert.ok(html.includes("Buena"));
+  assert.ok(html.includes("Logrado"));
+  // El objetivo sin marcar queda como no observado, nunca como no logrado.
+  assert.ok(html.includes("No observado"));
+  assert.ok(!html.includes("No logrado"));
+  assert.ok(html.includes("Recepción en movimiento"));
+  assert.ok(html.includes("Pases flotados"));
+  assert.ok(html.includes("Real: <strong>12 min</strong>"));
+  assert.ok(html.includes("Omitidos: <strong>1</strong> (Pase en movimiento)"));
+  assert.ok(!html.includes("Pendiente: todavía no hay una evaluación"));
+  // Lo planificado sigue igual.
+  assert.ok(html.includes("35 min"));
+  // El completo la agrega al final y se puede apagar.
+  assert.ok(P.build(t, { formato: "completo" }, env).includes("Evaluación posterior"));
+  assert.ok(!P.build(t, { formato: "completo", incluir: { evaluacion: false } }, env).includes("Evaluación posterior"));
+  // Sin evaluación, el completo no muestra esa parte.
+  assert.ok(!P.build(training(), { formato: "completo" }, env).includes("Evaluación posterior"));
+});

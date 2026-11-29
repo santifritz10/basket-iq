@@ -36,12 +36,16 @@
         correcciones: "Correcciones",
         variantes: "Otras variantes",
         observaciones: "Observaciones personales",
-        analisis: "Análisis de la sesión"
+        analisis: "Análisis de la sesión",
+        evaluacion: "Evaluación posterior"
     };
+
+    var RATING_LABELS = { 1: "Muy floja", 2: "Floja", 3: "Regular", 4: "Buena", 5: "Muy buena" };
+    var RESULT_LABELS = { logrado: "Logrado", parcial: "Parcialmente logrado", no_logrado: "No logrado", no_observado: "No observado" };
 
     // Qué opciones tienen sentido en cada formato y su valor inicial.
     var FORMAT_OPTIONS = {
-        completo: { pizarras: true, correcciones: true, variantes: true, observaciones: true, analisis: false },
+        completo: { pizarras: true, correcciones: true, variantes: true, observaciones: true, analisis: false, evaluacion: true },
         resumen: { pizarras: false, observaciones: true },
         informe: { observaciones: true }
     };
@@ -343,6 +347,45 @@
             return notasGenerales() + (per ? '<h3 class="h3">Por ejercicio</h3><ul class="obj">' + per + "</ul>" : "");
         }
 
+        // ---------- ejecución y evaluación posterior (modo cancha) ----------
+        var ev = ent.evaluacion && typeof ent.evaluacion === "object" ? ent.evaluacion : null;
+        var realMin = Core && Core.realMinutesOf ? Core.realMinutesOf(ent) : (ev && Number(ev.duracion_real_min) > 0 ? Number(ev.duracion_real_min) : null);
+        var realOrigin = ev && ev.duracion_real_min && ev.duracion_real_origen === "manual" ? "cargada a mano" : "medida con el cronómetro";
+        var exSum = Core && Core.executionSummary && ent.ejecucion ? Core.executionSummary(ent, Date.now()) : null;
+        var titleOf = function (id) { var b = items.filter(function (x) { return String(x.id) === String(id); })[0]; return b ? b.titulo || "Sin título" : null; };
+        var idsDone = ev && Array.isArray(ev.realizados) ? ev.realizados : exSum ? exSum.done : null;
+        var idsSkip = ev && Array.isArray(ev.omitidos) ? ev.omitidos : exSum ? exSum.skipped : null;
+
+        function realHtml() {
+            if (realMin == null) return '<p class="pending">Sin registrar. Este documento muestra la duración planificada (' + total + " min).</p>";
+            var diff = realMin - total;
+            var exec = "";
+            if (idsDone || idsSkip) {
+                var names = function (ids) { return (ids || []).map(titleOf).filter(Boolean).map(esc).join(", "); };
+                exec = "<p>Ejercicios realizados: <strong>" + (idsDone ? idsDone.length : 0) + "</strong>" + (idsDone && idsDone.length ? " (" + names(idsDone) + ")" : "") + "</p>" +
+                    (idsSkip && idsSkip.length ? "<p>Omitidos: <strong>" + idsSkip.length + "</strong> (" + names(idsSkip) + ")</p>" : "");
+            }
+            return "<p>Real: <strong>" + realMin + " min</strong>, " + realOrigin + ". Planificado: " + total + " min" + (diff ? " (" + (diff > 0 ? "+" : "") + diff + " min)" : "") + ".</p>" + exec;
+        }
+
+        function evaluationHtml() {
+            if (!ev) return '<p class="pending">Pendiente: todavía no hay una evaluación registrada para esta sesión.</p>';
+            var objs = Array.isArray(ev.objetivos) ? ev.objetivos : [];
+            var text = function (label, v) { return String(v || "").trim() ? '<h3 class="h3">' + label + '</h3><p class="pre">' + esc(String(v).trim()) + "</p>" : ""; };
+            return "<p>Valoración general: <strong>" + (RATING_LABELS[ev.valoracion] ? esc(RATING_LABELS[ev.valoracion]) : "sin valorar") + "</strong>" + (ev.fecha ? ' <span class="muted">· evaluada el ' + esc(fmtDate(String(ev.fecha).slice(0, 10))) + "</span>" : "") + "</p>" +
+                (objs.length ? '<table class="tbl"><thead><tr><th>Objetivo</th><th>Resultado</th></tr></thead><tbody>' + objs.map(function (o) {
+                    return "<tr><td>" + esc(o.texto || "") + "</td><td>" + esc(RESULT_LABELS[o.resultado] || RESULT_LABELS.no_observado) + "</td></tr>";
+                }).join("") + "</tbody></table>" : "") +
+                text("Dificultades observadas", ev.dificultades) +
+                text("Aspectos positivos", ev.positivos) +
+                (inc.observaciones ? text("Observaciones personales", ev.observaciones) : "");
+        }
+
+        function retomarHtml() {
+            if (ev && String(ev.retomar || "").trim()) return '<p class="pre">' + esc(String(ev.retomar).trim()) + "</p>";
+            return '<p class="pending">' + (ev ? "No se anotaron contenidos a retomar." : "Pendiente: se completan con la evaluación posterior.") + "</p>";
+        }
+
         function section(title, body, extraClass) {
             return '<section class="block' + (extraClass ? " " + extraClass : "") + '"><h2 class="block-title">' + esc(title) + "</h2>" + body + "</section>";
         }
@@ -354,7 +397,8 @@
                 (cronologia() ? section("Cronología", cronologia()) : "") +
                 (inc.analisis ? section("Análisis de la sesión", analisis()) : "") +
                 section("Plan de la sesión · " + exercisesCount + (exercisesCount === 1 ? " ejercicio" : " ejercicios"), planCompleto(), "block--plan") +
-                (inc.observaciones ? section("Notas generales", notasGenerales()) : "");
+                (inc.observaciones ? section("Notas generales", notasGenerales()) : "") +
+                (ev && inc.evaluacion !== false ? section("Duración real", realHtml()) + section("Evaluación posterior", evaluationHtml()) + section("Aspectos a retomar", retomarHtml()) : "");
         } else if (format === "resumen") {
             var o = objetivosHtml(true);
             main = (o || cronologia() ? '<div class="grid2 sum-top">' + (o ? '<div><h2 class="block-title">Objetivos</h2>' + o + "</div>" : "") + (cronologia() ? '<div><h2 class="block-title">Cronología</h2>' + cronologia() + "</div>" : "") + "</div>" : "") +
@@ -365,10 +409,10 @@
                 section("Objetivos", objetivosHtml(false)) +
                 section("Distribución metodológica", analisis()) +
                 section("Contenidos trabajados", contenidos()) +
-                section("Duración real", '<p class="pending">Sin registrar. Este documento muestra la duración planificada (' + total + " min).</p>") +
-                section("Evaluación posterior", '<p class="pending">Pendiente: todavía no hay una evaluación registrada para esta sesión.</p>') +
+                section("Duración real", realHtml()) +
+                section("Evaluación posterior", evaluationHtml()) +
                 (inc.observaciones ? section("Observaciones", observacionesInforme()) : "") +
-                section("Aspectos a retomar", '<p class="pending">Pendiente: se completan con la evaluación posterior.</p>');
+                section("Aspectos a retomar", retomarHtml());
         }
 
         var footerLeft = cssString("Basket Lab · " + (ent.nombre || "Entrenamiento"));
