@@ -10,22 +10,22 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | --- | ---: |
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
-| Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 51 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 51 |
-| Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
-| Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 75 |
+| Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 0 |
+| Subáreas con al menos un ejercicio | 54 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 54 |
+| Conceptos técnicos (tarjetas de técnica o subfundamento) | 80 |
+| Variantes técnicas dentro de los conceptos | 26 |
+| Conceptos con al menos un ejercicio | 80 |
 | Conceptos sin ejercicios | 0 |
-| Conceptos con el mínimo cumplido (3 completos) | 75 |
-| Conceptos con el objetivo cumplido (5) | 24 |
-| Ejercicios en la Academia | 195 |
-| Ejercicios completos | 195 |
-| Con pizarra válida | 195 |
-| Con secuencia animada | 195 |
+| Conceptos con el mínimo cumplido (3 completos) | 80 |
+| Conceptos con el objetivo cumplido (5) | 29 |
+| Ejercicios en la Academia | 210 |
+| Ejercicios completos | 210 |
+| Con pizarra válida | 210 |
+| Con secuencia animada | 210 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 195 |
-| Con representación para el PDF | 195 |
+| Se pueden añadir al entrenamiento | 210 |
+| Con representación para el PDF | 210 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
 | Ejercicios completos que faltan para el mínimo | 0 |
 | **Cobertura (conceptos con el mínimo / conceptos)** | **100 %** |
@@ -34,14 +34,14 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 
 | Fundamento | Subáreas | Conceptos | Con ejercicios | Completos | Pendientes | Ejercicios | Con pizarra | Animados | Interactivos | Planificador | PDF | Cobertura |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Dominio del balón | 6 | 15 | 15 | 15 | 0 | 36 | 36 | 36 | 0 | 36 | 36 | 100 % |
-| Pase y recepción | 6 | 15 | 15 | 15 | 0 | 43 | 43 | 43 | 0 | 43 | 43 | 100 % |
+| Dominio del balón | 6 | 15 | 15 | 15 | 0 | 37 | 37 | 37 | 0 | 37 | 37 | 100 % |
+| Pase y recepción | 6 | 15 | 15 | 15 | 0 | 48 | 48 | 48 | 0 | 48 | 48 | 100 % |
 | Lanzamiento | 8 | 10 | 10 | 10 | 0 | 33 | 33 | 33 | 0 | 33 | 33 | 100 % |
-| Finalizaciones | 7 | 8 | 8 | 8 | 0 | 24 | 24 | 24 | 0 | 24 | 24 | 100 % |
-| Juego de pies | 7 | 10 | 10 | 10 | 0 | 20 | 20 | 20 | 0 | 20 | 20 | 100 % |
-| Juego en el poste | 6 | 7 | 7 | 7 | 0 | 16 | 16 | 16 | 0 | 16 | 16 | 100 % |
+| Finalizaciones | 7 | 10 | 10 | 10 | 0 | 30 | 30 | 30 | 0 | 30 | 30 | 100 % |
+| Juego de pies | 7 | 10 | 10 | 10 | 0 | 21 | 21 | 21 | 0 | 21 | 21 | 100 % |
+| Juego en el poste | 6 | 9 | 9 | 9 | 0 | 22 | 22 | 22 | 0 | 22 | 22 | 100 % |
 | Defensa individual | 8 | 6 | 6 | 6 | 0 | 18 | 18 | 18 | 0 | 18 | 18 | 100 % |
-| Rebote | 6 | 4 | 4 | 4 | 0 | 13 | 13 | 13 | 0 | 13 | 13 | 100 % |
+| Rebote | 6 | 5 | 5 | 5 | 0 | 16 | 16 | 16 | 0 | 16 | 16 | 100 % |
 
 Un ejercicio que trabaja conceptos de dos fundamentos cuenta en los dos; por eso la suma de la columna Ejercicios puede superar el total.
 
@@ -49,9 +49,7 @@ Un ejercicio que trabaja conceptos de dos fundamentos cuenta en los dos; por eso
 
 Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarjeta de concepto, ni propia ni compartida desde otra subárea, así que hoy no pueden mostrar ejercicios. Hay que crear sus conceptos (o asociarles conceptos existentes) antes de cargarles ejercicios.
 
-- Finalizaciones · Extensiones (`finalizaciones/extensiones`)
-- Juego en el poste · Lecturas (`poste/lecturas`)
-- Rebote · Lectura de trayectoria (`rebote/trayectoria`)
+Ninguna.
 
 ## Por concepto
 
@@ -61,7 +59,7 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Control y coordinación | Drible de control | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
 | Protección y avance | Drible de protección | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Protección y avance | Drible de avance | Inicial | no | 12 | 12 | 12 | 12 | Objetivo cumplido |
+| Protección y avance | Drible de avance | Inicial | no | 13 | 13 | 13 | 13 | Objetivo cumplido |
 | Cambios de ritmo | Cambio de ritmo | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 | Cambios de ritmo | Hesitation | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 | Cambios de dirección | Crossover | Inicial | sí | 7 | 7 | 7 | 7 | Objetivo cumplido |
@@ -89,11 +87,11 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Pase bajo oposición | Pase de gancho | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 | Pase bajo oposición | Pase por detrás de la espalda | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 | Pase bajo oposición | Pase picado envolvente | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Lecturas y aplicaciones tácticas | Pase cruzado al lado débil | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Lecturas y aplicaciones tácticas | Pase de descarga | Intermedio | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Lecturas y aplicaciones tácticas | Pase cruzado al lado débil | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase de descarga | Intermedio | no | 9 | 9 | 9 | 9 | Objetivo cumplido |
 | Lecturas y aplicaciones tácticas | Pocket pass | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Lecturas y aplicaciones tácticas | Pase dejado | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Lecturas y aplicaciones tácticas | Pase bombeado | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase dejado | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase bombeado | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 
 ### Lanzamiento
 
@@ -114,12 +112,14 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Bandejas | Bandeja | Inicial | sí | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Bandejas | Bandeja | Inicial | sí | 6 | 6 | 6 | 6 | Objetivo cumplido |
 | Finalizaciones con contacto | Bandeja de potencia | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 | Cambios de dirección cerca del aro | Bandeja reversa | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Cambios de mano | Elección de mano al finalizar | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Cambios de mano | Elección de mano al finalizar | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
 | Finalizaciones con contacto | Pro hop | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 | Cambios de dirección cerca del aro | Eurostep | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Extensiones | Bandeja en extensión | Intermedio | sí | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Extensiones | Finger roll | Intermedio | sí | 4 | 4 | 4 | 4 | Mínimo cumplido |
 | Finalizaciones por encima de defensores | Finalización alta al tablero | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 | Finalizaciones por encima de defensores | Floater | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
@@ -129,7 +129,7 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Paradas | Parada en un tiempo | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
 | Paradas | Parada en dos tiempos | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Pivotes | Pivote frontal | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Pivotes | Pivote frontal | Inicial | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
 | Pivotes | Pivote reverso | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
 | Arranques | Salida abierta | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 | Arranques | Salida cruzada | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
@@ -142,13 +142,15 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Movimientos | Up and under | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Sellado | Sellar al defensor | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Movimientos | Up and under | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Sellado | Sellar al defensor | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 | Recepción | Recepción en el poste | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Movimientos | Drop step | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
-| Finalizaciones | Gancho | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Movimientos | Drop step | Intermedio | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Finalizaciones | Gancho | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
 | Movimientos | Giro en el poste | Avanzado | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
 | Movimientos | Dream shake | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Lecturas | Lectura del defensor en el poste | Intermedio | sí | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Lecturas | Pase desde el poste | Avanzado | sí | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
 ### Defensa individual
 
@@ -165,10 +167,11 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Bloqueo defensivo | Bloqueo de rebote | Inicial | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
-| Captura | Captura del rebote | Inicial | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
-| Rebote ofensivo | Palmeo | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
-| Rebote ofensivo | Segundo salto | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Bloqueo defensivo | Bloqueo de rebote | Inicial | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Captura | Captura del rebote | Inicial | no | 9 | 9 | 9 | 9 | Objetivo cumplido |
+| Rebote ofensivo | Palmeo | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
+| Rebote ofensivo | Segundo salto | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
+| Lectura de trayectoria | Lectura de la trayectoria del tiro | Inicial | sí | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
 ## Ejercicios
 
@@ -340,6 +343,21 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Penetrar, descargar y cerrar (2 contra 2) | `fund-closeout:ej-penetrar-descargar` | closeout, ayuda, kick-out, catch-shoot, crossover | sí | 4 | sí | sí | — |
 | Zigzag de crossover entre conos | `fund-crossover:ej-zigzag` | crossover, drible-avance, cambio-ritmo | sí | 9 | sí | sí | — |
 | Uno contra uno en carril | `fund-crossover:ej-carril` | crossover, contencion, desplazamiento | sí | 4 | sí | sí | — |
+| Extensión contra el escudo | `fund-extension:ej-extension-escudo` | extension, bandeja | sí | 5 | sí | sí | — |
+| Rueda de extensiones bajo el aro | `fund-extension:ej-extension-rueda` | extension, finger-roll | sí | 4 | sí | sí | — |
+| Persecución con ayuda: extender o pasar | `fund-extension:ej-extension-ayuda` | extension, mano-finalizacion, drop-pass | sí | 7 | sí | sí | — |
+| Finger roll en carrera desde dos filas | `fund-finger-roll:ej-fingerroll-filas` | finger-roll, bandeja | sí | 4 | sí | sí | — |
+| Finger roll con perseguidor | `fund-finger-roll:ej-fingerroll-perseguidor` | finger-roll, drible-avance | sí | 4 | sí | sí | — |
+| Decidir la finalización ante el defensor | `fund-finger-roll:ej-fingerroll-decidir` | finger-roll, extension, mano-finalizacion | sí | 6 | sí | sí | — |
+| Sentir y decir: ¿dónde está mi defensor? | `fund-lectura-poste:ej-poste-sentir` | lectura-defensor-poste, drop-step, hook-shot | sí | 4 | sí | sí | — |
+| 1 contra 1 en el poste con defensor libre | `fund-lectura-poste:ej-poste-1c1-libre` | lectura-defensor-poste, drop-step, hook-shot, up-under | sí | 6 | sí | sí | — |
+| Defensor por delante: sellar y pase alto | `fund-lectura-poste:ej-poste-por-delante` | lectura-defensor-poste, sellar, lob | sí | 5 | sí | sí | — |
+| Salidas del poste con señal del entrenador | `fund-pase-poste:ej-poste-salidas-senal` | pase-desde-poste, kick-out, pivote-frontal | sí | 5 | sí | sí | — |
+| Poste más dos tiradores contra dos defensores | `fund-pase-poste:ej-poste-3c2` | pase-desde-poste, lectura-defensor-poste, kick-out | sí | 5 | sí | sí | — |
+| 4 contra 4 adentro-afuera | `fund-pase-poste:ej-poste-4c4` | pase-desde-poste, lectura-defensor-poste, skip | sí | 5 | sí | sí | — |
+| ¿Dónde cae? Rebote tras el tiro del entrenador | `fund-trayectoria:ej-trayectoria-donde-cae` | lectura-trayectoria, captura | sí | 4 | sí | sí | — |
+| Lanzar al tablero y capturar arriba | `fund-trayectoria:ej-trayectoria-tablero` | lectura-trayectoria, captura, segundo-salto | sí | 4 | sí | sí | — |
+| 3 contra 3 de rebote: leer y ganar el lado | `fund-trayectoria:ej-trayectoria-3c3` | lectura-trayectoria, box-out, tip | sí | 5 | sí | sí | — |
 | 2 contra 2 con cobertura señalada | `pick-and-roll:ej-2c2-cobertura` | — | sí | 2 | sí | sí | — |
 | 3 contra 3: pick and roll con la esquina ocupada | `pick-and-roll:ej-3c3-esquina` | — | sí | 3 | sí | sí | — |
 | 4 contra 4: mostrar y recuperar | `pick-and-roll:ej-mostrar` | — | sí | 3 | sí | sí | — |

@@ -192,10 +192,10 @@ export default async function HomePage() {
         {playerDomainConfigScript}
       </Script>
       <Script src="/assets/js/fundamentos-data.js?v=20260702" strategy="afterInteractive" />
-      <Script src="/assets/js/fundamentos-catalog.js?v=20261128c" strategy="afterInteractive" />
+      <Script src="/assets/js/fundamentos-catalog.js?v=20261129h" strategy="afterInteractive" />
       <Script src="/assets/js/fundamentos-media.js?v=20261128b" strategy="afterInteractive" />
-      <Script src="/assets/js/video-catalog.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/fundamentos-figures.js?v=20261128a" strategy="afterInteractive" />
+      <Script src="/assets/js/video-catalog.js?v=20261129h" strategy="afterInteractive" />
+      <Script src="/assets/js/fundamentos-figures.js?v=20261129h" strategy="afterInteractive" />
       <Script src="/assets/js/player-domain-api.js?v=20260714" strategy="afterInteractive" />
       <Script src="/assets/js/player-domain-realtime.js?v=20260714" strategy="afterInteractive" />
       <Script src="/assets/js/shooting-zones-heatmap.js?v=20260714" strategy="afterInteractive" />
@@ -221,6 +221,11 @@ export default async function HomePage() {
       <Script src="/assets/js/academy-content/fund-catch-shoot.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/fund-bandeja.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/fund-closeout.js?v=20261128y" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-extension.js?v=20261129h" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-finger-roll.js?v=20261129h" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-lectura-poste.js?v=20261129h" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-pase-poste.js?v=20261129h" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/fund-trayectoria.js?v=20261129h" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/tl-ventajas.js?v=20261128y" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/tl-5-out.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/tl-ataque-zona-2-3.js?v=20261128y" strategy="afterInteractive" />

@@ -169,6 +169,77 @@
                 label(180, 150, "Closeout corto (penetrador): frenar antes, a unos 2–3 m, para no ser superado", "middle", "rgba(232,238,251,.85)") +
                 label(180, 164, "Esquema orientativo · WABC Coaches Manual, glosario", "middle", "rgba(232,238,251,.45)"),
                 "Closeout: carrera, pasos cortos, llegada a un brazo de distancia; largo contra un tirador y corto contra un penetrador");
+        },
+
+        // ---------------------------------------------------------- Extensiones
+        "extension-reach": function () {
+            return svg("0 0 320 190", ARROW +
+                '<rect x="1" y="1" width="318" height="188" rx="12" fill="rgba(255,152,0,.05)" stroke="' + SOFT + '"/>' +
+                hoop(160, 30) +
+                att(160, 120, "1") + def(196, 92) + label(220, 84, "defensor", "start", DEF) +
+                '<path d="M152 114 Q128 86 140 46" fill="none" stroke="' + OR + '" stroke-width="3" marker-end="url(#bfA)"/>' + ball(140, 46, 5) +
+                label(118, 80, "brazo extendido,", "end") + label(118, 92, "lejos del defensor", "end") +
+                '<path d="M170 116 L186 104" stroke="' + LINE + '" stroke-width="3" stroke-linecap="round"/>' + label(214, 128, "brazo libre protege", "start") + label(214, 140, "(sin empujar)", "start") +
+                '<path d="M60 160 H260" stroke="' + SOFT + '"/>' +
+                label(160, 172, "El cuerpo, entre el defensor y el balón;", "middle", "rgba(232,238,251,.55)") + label(160, 183, "el balón se suelta lejos y arriba.", "middle", "rgba(232,238,251,.55)"),
+                "Bandeja en extensión: el cuerpo entre el defensor y el balón, el brazo de tiro estirado hacia el lado contrario y el brazo libre protegiendo");
+        },
+        "finger-roll": function () {
+            return svg("0 0 320 190", ARROW +
+                '<rect x="1" y="1" width="318" height="188" rx="12" fill="rgba(255,152,0,.05)" stroke="' + SOFT + '"/>' +
+                '<path d="M236 20 V70" stroke="' + LINE + '" stroke-width="4"/><path d="M236 52 H252" stroke="' + OR + '" stroke-width="2.5"/>' +
+                '<path d="M40 170 Q90 150 120 120" fill="none" stroke="' + OR + '" stroke-dasharray="2 5" stroke-width="2"/>' + label(70, 140, "carrera") +
+                '<path d="M124 116 Q150 70 186 52" fill="none" stroke="' + LINE + '" stroke-width="5" stroke-linecap="round"/>' +
+                '<path d="M180 54 l12 -4 l-4 9" fill="none" stroke="' + LINE + '" stroke-width="2.5"/>' + label(150, 104, "brazo estirado,", "start") + label(150, 116, "palma hacia arriba", "start") +
+                ball(198, 46, 5) + '<path d="M204 42 Q224 26 242 48" fill="none" stroke="' + OR + '" stroke-width="2" stroke-dasharray="3 3" marker-end="url(#bfA)"/>' +
+                label(150, 30, "rueda por los dedos", "end", OR2) +
+                label(200, 160, "Finger roll por abajo: el balón sale", "middle", "rgba(232,238,251,.55)") + label(200, 172, "rodando de la punta de los dedos.", "middle", "rgba(232,238,251,.55)"),
+                "Finger roll: en carrera, brazo estirado y el balón que rueda por la punta de los dedos hacia el aro");
+        },
+
+        // ---------------------------------------------------------- Lecturas del poste
+        "post-reads": function () {
+            function mini(x, title, dx, dy, path, res) {
+                return '<g transform="translate(' + x + ' 0)">' +
+                    '<rect x="4" y="8" width="104" height="150" rx="10" fill="rgba(255,152,0,.04)" stroke="' + SOFT + '"/>' +
+                    hoop(56, 26) + '<path d="M28 18 V104 H84 V18" fill="none" stroke="' + LINE + '"/>' +
+                    att(76, 76, "5") + def(76 + dx, 76 + dy) +
+                    '<path d="' + path + '" fill="none" stroke="' + OR + '" stroke-width="2.2" marker-end="url(#bfA)"/>' +
+                    label(56, 124, title, "middle", OR2) + label(56, 140, res) + "</g>";
+            }
+            return svg("0 0 340 175", ARROW +
+                mini(0, "lado alto", -2, 16, "M82 70 Q96 52 72 34", "→ a la línea de fondo") +
+                mini(114, "lado bajo", 10, -14, "M70 72 Q50 60 56 36", "→ al centro") +
+                mini(228, "detrás", 0, -16, "M76 86 Q86 104 70 106", "→ de frente y leer") +
+                label(170, 170, "Dónde siente el poste al defensor y qué lado ataca.", "middle", "rgba(232,238,251,.55)"),
+                "Lecturas del poste: si el defensor está del lado alto, ir hacia la línea de fondo; si está del lado bajo, ir al centro; si está detrás, girar de frente y leer");
+        },
+        "post-pass-out": function () {
+            return svg("0 0 320 190", ARROW +
+                '<rect x="1" y="1" width="318" height="188" rx="12" fill="rgba(255,152,0,.05)" stroke="' + SOFT + '"/>' +
+                hoop(160, 24) + '<path d="M120 16 V100 H200 V16" fill="none" stroke="' + LINE + '"/>' +
+                att(186, 70, "5") + ball(186, 56, 4) + def(176, 82) + def(214, 92) + label(248, 104, "ayuda", "start", DEF) +
+                att(270, 150, "2") + att(60, 120, "3") +
+                '<path d="M226 98 L254 136" stroke="' + DEF + '" stroke-width="1.6" stroke-dasharray="3 3"/>' +
+                '<path d="M194 80 L262 142" stroke="' + OR + '" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#bfA)"/>' + label(250, 70, "pase por donde", "start") + label(250, 82, "vino la ayuda", "start") +
+                '<path d="M178 64 L70 116" stroke="' + OR2 + '" stroke-width="1.6" stroke-dasharray="3 5" marker-end="url(#bfA)"/>' + label(96, 84, "o al lado débil", "middle", OR2) +
+                label(160, 172, "Si nadie ayuda, el poste ataca; si llega la ayuda,", "middle", "rgba(232,238,251,.55)") + label(160, 183, "el balón sale hacia el compañero libre.", "middle", "rgba(232,238,251,.55)"),
+                "Pase desde el poste: cuando llega la ayuda, el pase sale hacia el compañero que dejó libre el defensor que ayudó");
+        },
+
+        // ---------------------------------------------------------- Lectura de trayectoria
+        "rebound-trajectory": function () {
+            return svg("0 0 320 190", ARROW +
+                '<rect x="1" y="1" width="318" height="188" rx="12" fill="rgba(255,152,0,.05)" stroke="' + SOFT + '"/>' +
+                hoop(160, 28) + '<path d="M118 20 V104 H202 V20" fill="none" stroke="' + LINE + '"/>' +
+                att(40, 140, "2") + label(40, 160, "tirador") +
+                '<path d="M48 132 Q100 20 152 30" fill="none" stroke="' + OR + '" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#bfA)"/>' +
+                '<path d="M168 32 Q230 30 250 92" fill="none" stroke="' + OR2 + '" stroke-width="2" stroke-dasharray="2 4" marker-end="url(#bfA)"/>' +
+                '<ellipse cx="252" cy="104" rx="40" ry="22" fill="rgba(255,152,0,.14)" stroke="' + OR2 + '" stroke-dasharray="3 3"/>' +
+                label(252, 108, "zona probable", "middle", OR2) +
+                label(252, 140, "tiro desde el costado:", "middle") + label(252, 152, "suele caer del otro lado", "middle") +
+                label(160, 172, "Orientación habitual, no regla: tiro largo, rebote", "middle", "rgba(232,238,251,.55)") + label(160, 183, "largo. Leer el arco y salir con el tiro.", "middle", "rgba(232,238,251,.55)"),
+                "Lectura de trayectoria: un tiro desde el costado suele caer del lado contrario y un tiro largo da un rebote largo; es una orientación, no una regla");
         }
     };
 
