@@ -498,16 +498,42 @@
         if (!Array.isArray(ent.bloques)) ent.bloques = [];
         var blockId = ctx.blockId || Date.now() + Math.random();
         var maxOrden = ent.bloques.reduce(function (m, b) { return Math.max(m, Number(b.orden) || 0); }, -1);
+        // Training Lab: si el entrenamiento tiene bloques propios (secciones), el ejercicio va al elegido.
+        var sections = Array.isArray(ent.secciones) ? ent.secciones : [];
+        var sectionId = null;
+        if (sections.length) {
+            var chosen = sections.filter(function (s) { return String(s.id) === String(payload.sectionId); })[0] ||
+                sections.filter(function (s) { return s.tipo && s.tipo === (payload.block && payload.block.tipo_bloque); })[0] ||
+                sections[sections.length - 1];
+            sectionId = chosen.id;
+            // Al final de su sección: el orden global se recalcula en Training Lab; acá se ubica después
+            // de la última actividad de esa sección para que el PDF lo muestre en el lugar correcto.
+            var inSec = ent.bloques.filter(function (b) { return String(b.seccion_id) === String(sectionId); });
+            if (inSec.length) maxOrden = inSec.reduce(function (m, b) { return Math.max(m, Number(b.orden) || 0); }, -1);
+        }
         var block = Object.assign({}, payload.block, {
             id: blockId,
             entrenamiento_id: ent.id,
             play_ids: [],
             op_id: payload.opId || null,
             added_at: now,
-            orden: maxOrden + 1
+            orden: maxOrden + (sectionId != null ? 0.5 : 1)
         });
+        if (sectionId != null) {
+            block.seccion_id = sectionId;
+            // Reenumera el orden global para que quede entero y consecutivo.
+            var order = ent.bloques.concat([block]).sort(function (a, b) { return (Number(a.orden) || 0) - (Number(b.orden) || 0); });
+            order.forEach(function (b, i) { b.orden = i; });
+        }
         if (payload.incompatibilities && payload.incompatibilities.length) block.incompatibilidades = payload.incompatibilities.slice();
         ent.bloques.push(block);
+        var Core = root && root.BasketTrainingLabCore;
+        if (sectionId != null && Core) {
+            // Orden global de ejecución sección por sección (el mismo que muestra el editor y el PDF).
+            var ord = {};
+            Core.normalize(ent).bloques.forEach(function (b) { ord[String(b.id)] = b.orden; });
+            ent.bloques.forEach(function (b) { if (ord[String(b.id)] != null) b.orden = ord[String(b.id)]; });
+        }
         ent.updated_at = now;
         return { ok: true, duplicate: false, trainings: list, training: ent, block: block };
     }
@@ -750,9 +776,10 @@
             }).join("") + "</div>" +
             "</fieldset></div>" +
             '<div class="exl-check-result" aria-live="polite"></div>' +
-            '<div class="tb-field-row"><div class="tb-field"><span>Bloque de la sesión</span><select name="blockType">' + BLOCK_TYPES.map(function (b) {
+            '<div class="tb-field-row"><div class="tb-field exl-blocktype"><span>Bloque de la sesión</span><select name="blockType">' + BLOCK_TYPES.map(function (b) {
                 return '<option value="' + b[0] + '"' + ((ex.meta.blockType || "ejercicio") === b[0] ? " selected" : "") + ">" + esc(b[1]) + "</option>";
             }).join("") + "</select></div>" +
+            '<div class="tb-field exl-section" hidden><span>Bloque de la sesión</span><select name="section"></select></div>' +
             '<div class="tb-field"><span>Duración (min)</span><input type="number" min="1" max="120" name="minutes" value="' + defMinutes + '" inputmode="numeric"></div></div>' +
             '<p class="exl-total ac-muted" aria-live="polite"></p>' +
             '<div class="tb-field"><span>Variante</span><select name="variant">' + variantOptions + "</select></div>" +
@@ -797,7 +824,22 @@
             });
         }
 
+        /** Entrenamientos de Training Lab: se elige uno de sus bloques (secciones) en vez del tipo. */
+        function renderSections() {
+            var t = selectedTraining();
+            var secs = t && Array.isArray(t.secciones) ? t.secciones : [];
+            var wrap = overlay.querySelector(".exl-section");
+            overlay.querySelector(".exl-blocktype").hidden = secs.length > 0;
+            wrap.hidden = !secs.length;
+            if (!secs.length) return;
+            var pref = secs.filter(function (s) { return s.tipo && s.tipo === (ex.meta.blockType || "ejercicio"); })[0] || secs[0];
+            form.elements.section.innerHTML = secs.map(function (s) {
+                return '<option value="' + esc(s.id) + '"' + (s === pref ? " selected" : "") + ">" + esc(s.nombre) + "</option>";
+            }).join("");
+        }
+
         function renderConditions() {
+            renderSections();
             var t = selectedTraining();
             overlay.querySelector(".exl-new").hidden = !isNew();
             var sum = overlay.querySelector(".exl-cond-summary");
@@ -940,6 +982,11 @@
                 materiales: c.materials
             };
             var t = selectedTraining();
+            if (t && form.elements.section && !overlay.querySelector(".exl-section").hidden) {
+                payload.sectionId = form.elements.section.value;
+                var secSel = (t.secciones || []).filter(function (s) { return String(s.id) === String(payload.sectionId); })[0];
+                if (secSel && secSel.tipo) block.tipo_bloque = secSel.tipo;
+            }
             if (t) {
                 payload.trainingId = t.id;
                 if (editingConditions) { payload.updateConditions = true; payload.conditions = condPayload; }
@@ -1020,7 +1067,8 @@
             }, 450);
         }
 
-        if (opts.trainingId != null && trainings.some(function (t) { return String(t.id) === String(opts.trainingId); })) form.elements.training.value = String(opts.trainingId);
+        var active = opts.trainingId != null ? opts.trainingId : (host.activeTrainingId ? host.activeTrainingId() : null);
+        if (active != null && trainings.some(function (t) { return String(t.id) === String(active); })) form.elements.training.value = String(active);
         else if (trainings.length) form.elements.training.value = String(trainings[0].id);
         else form.elements.training.value = "__new";
         if (opts.variantKey && variantByKey(ex, opts.variantKey)) form.elements.variant.value = opts.variantKey;
@@ -1061,6 +1109,8 @@
         buildBlock: buildBlock,
         applyAddBlock: applyAddBlock,
         renderLibrary: renderLibrary,
+        /** Filtros iniciales de la biblioteca (por ejemplo, abrirla en «Solo guardados» desde Training Lab). */
+        setLibraryFilters: function (f) { state.filters = Object.assign({}, f || {}); state.returning = false; },
         openAddModal: openAddModal,
         plain: plain
     };

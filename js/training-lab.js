@@ -1,0 +1,1786 @@
+/*
+ * Basket Lab · Training Lab — interfaz del planificador (window.BasketTrainingLab)
+ *
+ * Es el planificador de siempre, renovado: mismos entrenamientos, mismo blob de datos, misma
+ * incorporación desde la Academia y el mismo PDF. Las reglas viven en js/training-lab-core.js.
+ *
+ * Pantallas (navegación interna, sin sumar entradas al menú global):
+ *   inicio            centro de organización (indicadores reales, próximos, accesos)
+ *   lista             Mis entrenamientos (buscar, filtrar, ordenar, duplicar, archivar, borrar)
+ *   editor:<id>       constructor por bloques: biblioteca · sesión · inspector
+ *
+ * Reutiliza: BasketExercises (catálogo canónico, compatibilidad, buildBlock), BasketExerciseFicha
+ * (la ficha de siempre dentro del inspector), BasketAcademy.mountViewer (pizarra y simulación),
+ * BasketModal (diálogos). No hay otra biblioteca, otra pizarra ni otro modelo de datos.
+ *
+ * host (main.js) = {
+ *   list(), get(id), saveLocal(t) -> { ok, training }, syncRemote(t, baseUpdatedAt) -> Promise<{ sync, error, remote, training }>,
+ *   saveCopy(t), deleteTraining(id) -> Promise, flushNow(),
+ *   articles(), isFavorite(key), setFavorite(key, on), renderBoardThumb(article, boardId),
+ *   categories(), ciclos(), plays(), print(training, { preview }), openExercisePage(key), openLibraryPage(opts),
+ *   openAssistant(), navigate(route), online()
+ * }
+ */
+(function (root, factory) {
+    var api = factory(root);
+    if (typeof module === "object" && module.exports) module.exports = api;
+    if (root) root.BasketTrainingLab = api;
+})(typeof window !== "undefined" ? window : null, function (root) {
+    "use strict";
+
+    function C() { return root.BasketTrainingLabCore; }
+    function Ex() { return root.BasketExercises; }
+    function Modal() { return root.BasketModal; }
+
+    function esc(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+    }
+    function asList(v) { return Array.isArray(v) ? v : v == null || v === "" ? [] : [v]; }
+    function lines(v) { return String(v || "").split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean); }
+    function today() { return C().localKey(new Date()); }
+
+    var ICON_PATHS = {
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        grip: '<circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/>',
+        dots: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+        chevron: '<path d="M6 9l6 6 6-6"/>',
+        back: '<path d="M15 18l-6-6 6-6"/>',
+        clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.5a3 3 0 010 6M21 20c0-2.6-1.6-4.8-4-5.6"/>',
+        board: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2.5"/>',
+        warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5v.5"/>',
+        check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+        search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+        x: '<path d="M6 6l12 12M18 6L6 18"/>',
+        copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 00-1-1H5a1 1 0 00-1 1v10a1 1 0 001 1h3"/>',
+        trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+        up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+        down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+        file: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',
+        eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+        star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+        note: '<path d="M5 4h14v12l-4 4H5z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>',
+        drop: '<path d="M12 3s6 6.5 6 11a6 6 0 01-12 0c0-4.5 6-11 6-11z"/>',
+        calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/>',
+        spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>',
+        list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+        grid: '<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="8" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/><rect x="13" y="13" width="8" height="8" rx="1.5"/>',
+        archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+        panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+        save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>'
+    };
+    function icon(name, cls) {
+        return '<svg class="trl-ic' + (cls ? " " + cls : "") + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (ICON_PATHS[name] || "") + "</svg>";
+    }
+
+    function statusPill(estado) {
+        var label = C().statusLabel(estado);
+        return '<span class="trl-status trl-status--' + esc(estado || "none") + '">' + esc(label) + "</span>";
+    }
+
+    function fmtDate(t, long) {
+        var d = C().parseLocalDate(t && t.fecha);
+        if (!d) return "Sin fecha";
+        var opts = long ? { weekday: "long", day: "numeric", month: "long" } : { weekday: "short", day: "numeric", month: "short" };
+        var s = d.toLocaleDateString("es-AR", opts);
+        return s.charAt(0).toUpperCase() + s.slice(1);
+    }
+
+    // ------------------------------------------------------------------
+    // Estado del módulo
+    // ------------------------------------------------------------------
+    var host = null;
+    var container = null;
+    var ed = null; // editor abierto
+    var catalogCache = null;
+    var listState = { filters: { periodo: "" }, view: "cards", shown: 24 };
+    var ACTIVE_KEY = "basketLab_trainingLab_active";
+
+    function catalog() {
+        if (catalogCache && catalogCache.articles === host.articles()) return catalogCache;
+        var arts = host.articles();
+        var items = Ex() ? Ex().collect(arts) : [];
+        var deps = { fund: root.BasketFundCatalog, tactical: root.BasketTacticalCatalog };
+        var index = C().buildIndex(items, deps);
+        var byKey = {};
+        items.forEach(function (it, i) { byKey[it.key] = { item: it, row: index[i] }; });
+        catalogCache = { articles: arts, items: items, index: index, byKey: byKey, areas: C().libraryAreas(index, deps), facets: Ex() ? Ex().facetValues(items) : { materiales: [] } };
+        return catalogCache;
+    }
+
+    function itemForBlock(b) {
+        var r = b && b.academy_ref;
+        if (!r) return null;
+        var key = r.exercise_key || (r.article_id + ":" + r.exercise_id);
+        var hit = catalog().byKey[key];
+        return hit ? hit.item : null;
+    }
+    function topicOfBlock(b) {
+        var r = b && b.academy_ref;
+        if (!r) return null;
+        var key = r.exercise_key || (r.article_id + ":" + r.exercise_id);
+        var hit = catalog().byKey[key];
+        return hit ? hit.row.topic : null;
+    }
+
+    function setActive(id) {
+        try { if (id == null) root.sessionStorage.removeItem(ACTIVE_KEY); else root.sessionStorage.setItem(ACTIVE_KEY, String(id)); } catch (e) { /* sin almacenamiento de sesión */ }
+    }
+    function activeTrainingId() {
+        try { return root.sessionStorage.getItem(ACTIVE_KEY); } catch (e) { return null; }
+    }
+
+    // ------------------------------------------------------------------
+    // Miniaturas livianas: se dibujan solo cuando entran en pantalla
+    // ------------------------------------------------------------------
+    var thumbObserver = null;
+    function thumbHtml(articleId, boardId, cls) {
+        if (!articleId || !boardId) return '<span class="trl-thumb trl-thumb--empty ' + (cls || "") + '" aria-hidden="true">' + icon("board") + "</span>";
+        return '<img class="trl-thumb ' + (cls || "") + '" alt="" width="84" height="45" data-thumb="' + esc(articleId) + "|" + esc(boardId) + '" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">';
+    }
+    function fillThumb(img) {
+        var parts = String(img.getAttribute("data-thumb") || "").split("|");
+        img.removeAttribute("data-thumb");
+        var art = (host.articles() || []).filter(function (a) { return a.id === parts[0]; })[0];
+        if (!art) return;
+        try {
+            var src = host.renderBoardThumb(art, parts[1]);
+            if (src) img.src = src;
+        } catch (e) { /* sin miniatura */ }
+    }
+    function observeThumbs(scope) {
+        var imgs = (scope || container).querySelectorAll("img[data-thumb]");
+        if (!imgs.length) return;
+        if (!root.IntersectionObserver) { Array.prototype.forEach.call(imgs, fillThumb); return; }
+        if (!thumbObserver) {
+            thumbObserver = new root.IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (!en.isIntersecting) return;
+                    thumbObserver.unobserve(en.target);
+                    fillThumb(en.target);
+                });
+            }, { rootMargin: "200px" });
+        }
+        Array.prototype.forEach.call(imgs, function (img) { thumbObserver.observe(img); });
+    }
+
+    // ------------------------------------------------------------------
+    // Avisos breves (con deshacer)
+    // ------------------------------------------------------------------
+    var toastTimer = null;
+    function toast(msg, action) {
+        var el = root.document.getElementById("trl-toast");
+        if (!el) {
+            el = root.document.createElement("div");
+            el.id = "trl-toast";
+            el.className = "trl-toast";
+            el.setAttribute("role", "status");
+            el.setAttribute("aria-live", "polite");
+            root.document.body.appendChild(el);
+        }
+        el.innerHTML = "<span>" + esc(msg) + "</span>" + (action ? '<button type="button" class="trl-toast-btn">' + esc(action.label) + "</button>" : "") +
+            '<button type="button" class="trl-toast-x" aria-label="Cerrar aviso">' + icon("x") + "</button>";
+        el.classList.add("is-on");
+        if (action) el.querySelector(".trl-toast-btn").onclick = function () { el.classList.remove("is-on"); action.run(); };
+        el.querySelector(".trl-toast-x").onclick = function () { el.classList.remove("is-on"); };
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { el.classList.remove("is-on"); }, action ? 7000 : 3500);
+    }
+
+    // ------------------------------------------------------------------
+    // Navegación interna
+    // ------------------------------------------------------------------
+    function subnav(current) {
+        var tabs = [["inicio", "Inicio", "planificacion"], ["lista", "Mis entrenamientos", "trlab_lista"]];
+        return '<nav class="trl-subnav" aria-label="Training Lab">' + tabs.map(function (t) {
+            return '<button type="button" class="trl-subnav-btn' + (t[0] === current ? " is-active" : "") + '"' + (t[0] === current ? ' aria-current="page"' : "") + ' data-nav="' + t[2] + '">' + esc(t[1]) + "</button>";
+        }).join("") +
+            '<button type="button" class="trl-subnav-btn" data-lib-page>Biblioteca de ejercicios</button>' +
+            "</nav>";
+    }
+
+    function render(target, route, h) {
+        host = h;
+        container = target;
+        route = String(route || "inicio");
+        if (ed && route.indexOf("editor:") !== 0) closeEditor();
+        if (route.indexOf("editor:") === 0) return renderEditor(route.slice(7));
+        if (route === "lista") return renderList();
+        return renderHome();
+    }
+
+    function bindCommon(scope) {
+        scope.addEventListener("click", function (e) {
+            var n = e.target.closest("[data-nav]");
+            if (n) { host.navigate(n.getAttribute("data-nav")); return; }
+            if (e.target.closest("[data-lib-page]")) { host.openLibraryPage({}); return; }
+            if (e.target.closest("[data-new]")) { openNewModal({}); return; }
+            var o = e.target.closest("[data-open]");
+            if (o && !e.target.closest("[data-act]")) { host.navigate("trlab_editor__" + o.getAttribute("data-open")); }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Inicio
+    // ------------------------------------------------------------------
+    function trainingCard(t, compact) {
+        var o = t.objetivos || {};
+        var n = C().exerciseCount(t);
+        var min = C().totalMinutes(t);
+        var target = Number(t.duracion_objetivo) || 0;
+        return '<article class="trl-tcard' + (compact ? " trl-tcard--row" : "") + '" data-open="' + esc(t.id) + '">' +
+            '<div class="trl-tcard-date"><span>' + esc(fmtDate(t)) + "</span>" + (t.hora ? "<strong>" + esc(t.hora) + "</strong>" : "") + "</div>" +
+            '<div class="trl-tcard-main">' +
+            '<h3><a href="#" class="trl-card-link" data-open="' + esc(t.id) + '">' + esc(t.nombre || "Entrenamiento sin nombre") + "</a></h3>" +
+            '<p class="trl-tcard-meta">' + esc(t.categoria || "Sin categoría") + " · " + min + (target ? " / " + target : "") + " min · " + n + (n === 1 ? " ejercicio" : " ejercicios") + "</p>" +
+            (o.principal ? '<p class="trl-tcard-obj">' + esc(o.principal) + "</p>" : "") +
+            "</div>" +
+            '<div class="trl-tcard-side">' + statusPill(t.estado) + "</div>" +
+            "</article>";
+    }
+
+    function renderHome() {
+        var list = host.list();
+        var st = C().homeStats(list, new Date());
+        var upcoming = C().upcomingList(list, new Date(), 6);
+        var recent = C().recentList(list, 4);
+        var next = st.next;
+        var kpis = [
+            ["Esta semana", st.week ? String(st.week) : "0", st.week === 1 ? "entrenamiento" : "entrenamientos"],
+            ["Minutos planificados", String(st.weekMinutes), "esta semana"],
+            ["Equipos activos", String(st.teams.length), st.teams.length ? st.teams.slice(0, 3).join(" · ") + (st.teams.length > 3 ? "…" : "") : "en los últimos 30 días"],
+            ["Borradores", String(st.drafts), "por completar"]
+        ];
+        container.innerHTML =
+            '<section class="trl trl-home">' +
+            '<header class="trl-hero">' +
+            '<div class="trl-hero-art" aria-hidden="true">' + heroArt() + "</div>" +
+            '<div class="trl-hero-text">' +
+            '<p class="trl-kicker">Basket Lab · Planificación de entrenamientos</p>' +
+            "<h2>Training Lab</h2>" +
+            '<p class="trl-lead">Planificá, organizá y desarrollá tus sesiones de entrenamiento.</p>' +
+            '<p class="trl-quote">Cada entrenamiento tiene un propósito.</p>' +
+            '<div class="trl-hero-actions"><button type="button" class="tb-btn tb-btn--accent trl-btn-lg" data-new>' + icon("plus") + "Nuevo entrenamiento</button>" +
+            '<button type="button" class="tb-btn trl-btn-lg" data-nav="trlab_lista">' + icon("list") + "Mis entrenamientos</button></div>" +
+            "</div></header>" +
+            subnav("inicio") +
+            '<div class="trl-kpis">' + kpis.map(function (k) {
+                return '<div class="trl-kpi"><span class="trl-kpi-label">' + esc(k[0]) + '</span><strong class="trl-kpi-value">' + esc(k[1]) + '</strong><span class="trl-kpi-sub">' + esc(k[2]) + "</span></div>";
+            }).join("") +
+            '<div class="trl-kpi trl-kpi--next">' + (next
+                ? '<span class="trl-kpi-label">Próximo entrenamiento</span><button type="button" class="trl-kpi-next" data-open="' + esc(next.id) + '"><strong>' + esc(next.nombre || "Sin nombre") + "</strong><span>" + esc(fmtDate(next, true)) + (next.hora ? " · " + esc(next.hora) : "") + (next.categoria ? " · " + esc(next.categoria) : "") + "</span></button>"
+                : '<span class="trl-kpi-label">Próximo entrenamiento</span><span class="trl-kpi-sub">No hay entrenamientos con fecha próxima.</span>') +
+            "</div></div>" +
+            '<div class="trl-home-grid">' +
+            '<section class="trl-panel"><div class="trl-panel-head"><h3>Próximos entrenamientos</h3><button type="button" class="trl-link" data-nav="trlab_lista">Ver todos</button></div>' +
+            (upcoming.length ? '<div class="trl-tlist">' + upcoming.map(function (t) { return trainingCard(t); }).join("") + "</div>"
+                : '<div class="trl-empty"><p><strong>No tenés entrenamientos con fecha próxima.</strong></p><p>Creá una sesión con fecha para verla acá. Los entrenamientos sin fecha están en «Mis entrenamientos».</p><button type="button" class="tb-btn tb-btn--accent" data-new>' + icon("plus") + "Nuevo entrenamiento</button></div>") +
+            "</section>" +
+            '<aside class="trl-panel trl-quick"><h3>Accesos rápidos</h3>' +
+            '<button type="button" class="trl-quick-btn" data-lib-page>' + icon("book") + "<span><strong>Biblioteca de ejercicios</strong><small>" + catalog().items.length + " ejercicios de Fundamentos y Tactical Lab</small></span></button>" +
+            '<button type="button" class="trl-quick-btn" data-fav-page>' + icon("star") + "<span><strong>Ejercicios favoritos</strong><small>Los que guardaste con ☆</small></span></button>" +
+            '<button type="button" class="trl-quick-btn" data-nav="trlab_lista">' + icon("list") + "<span><strong>Mis entrenamientos</strong><small>" + st.total + " guardados</small></span></button>" +
+            '<button type="button" class="trl-quick-btn" data-assistant>' + icon("spark") + "<span><strong>Asistente de Basket Lab</strong><small>Consultas sobre la planificación (no modifica tus sesiones)</small></span></button>" +
+            (recent.length ? '<h4 class="trl-quick-sub">Editados recientemente</h4>' + recent.map(function (t) {
+                return '<button type="button" class="trl-recent" data-open="' + esc(t.id) + '"><strong>' + esc(t.nombre || "Sin nombre") + "</strong><span>" + esc(t.categoria || "Sin categoría") + " · " + esc(fmtDate(t)) + "</span></button>";
+            }).join("") : "") +
+            "</aside></div></section>";
+        var sec = container.querySelector(".trl-home");
+        bindCommon(sec);
+        sec.addEventListener("click", function (e) {
+            if (e.target.closest("[data-fav-page]")) host.openLibraryPage({ favoritos: true });
+            if (e.target.closest("[data-assistant]")) host.openAssistant();
+            if (e.target.closest(".trl-card-link")) e.preventDefault();
+        });
+    }
+
+    /** Composición gráfica de portada (cancha, bloques y cronología). Se reemplaza por la foto cuando exista. */
+    function heroArt() {
+        var photo = host && host.heroImage ? host.heroImage() : null;
+        if (photo) return '<img src="' + esc(photo) + '" alt="" class="trl-hero-photo">';
+        return '<svg viewBox="0 0 600 260" preserveAspectRatio="xMidYMid slice" class="trl-hero-svg">' +
+            '<defs><radialGradient id="trlg" cx="78%" cy="30%" r="70%"><stop offset="0" stop-color="#ff8b2b" stop-opacity=".38"/><stop offset=".55" stop-color="#ff8b2b" stop-opacity=".06"/><stop offset="1" stop-color="#0e1524" stop-opacity="0"/></radialGradient></defs>' +
+            '<rect width="600" height="260" fill="url(#trlg)"/>' +
+            '<g fill="none" stroke="#ffb067" stroke-opacity=".22" stroke-width="2"><rect x="330" y="20" width="250" height="220" rx="6"/><path d="M455 20v220"/><circle cx="455" cy="130" r="34"/><path d="M330 75h58a55 55 0 010 110h-58"/><path d="M580 75h-58a55 55 0 000 110h58"/></g>' +
+            '<g opacity=".9"><rect x="350" y="200" width="44" height="10" rx="5" fill="#f5c542" fill-opacity=".7"/><rect x="398" y="200" width="70" height="10" rx="5" fill="#ff8b2b" fill-opacity=".8"/><rect x="472" y="200" width="56" height="10" rx="5" fill="#4f8cff" fill-opacity=".7"/><rect x="532" y="200" width="30" height="10" rx="5" fill="#34c38f" fill-opacity=".7"/></g>' +
+            '<g fill="#e8eefb" fill-opacity=".85"><circle cx="410" cy="110" r="7"/><circle cx="470" cy="80" r="7"/><circle cx="500" cy="150" r="7"/></g>' +
+            '<g fill="none" stroke="#ff8b2b" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="6 7"><path d="M410 110C430 90 450 84 470 80"/><path d="M470 80c22 18 30 44 30 70"/></g>' +
+            "</svg>";
+    }
+
+    // ------------------------------------------------------------------
+    // Mis entrenamientos
+    // ------------------------------------------------------------------
+    function renderList() {
+        var list = host.list();
+        var f = listState.filters;
+        var cats = C().categoriesOf(list, []);
+        var topics = {};
+        list.forEach(function (t) { C().trainingTopics(t, topicOfBlock).forEach(function (x) { topics[x] = true; }); });
+        var opt = function (v, label, sel) { return '<option value="' + esc(v) + '"' + (sel === v ? " selected" : "") + ">" + esc(label) + "</option>"; };
+        container.innerHTML =
+            '<section class="trl trl-listv">' +
+            '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Mis entrenamientos</h2></div>' +
+            '<button type="button" class="tb-btn tb-btn--accent" data-new>' + icon("plus") + "Nuevo entrenamiento</button></header>" +
+            subnav("lista") +
+            '<form class="trl-filters" role="search" aria-label="Buscar y filtrar entrenamientos">' +
+            '<label class="trl-f trl-f--q"><span class="trl-sr">Buscar</span>' + icon("search") + '<input type="search" name="q" placeholder="Buscar por nombre, objetivo o ejercicio" value="' + esc(f.q || "") + '"></label>' +
+            '<label class="trl-f"><span>Período</span><select name="periodo">' + opt("", "Todos", f.periodo) + opt("proximos", "Próximos", f.periodo) + opt("pasados", "Anteriores", f.periodo) + opt("sin_fecha", "Sin fecha", f.periodo) + opt("archivados", "Archivados", f.periodo) + "</select></label>" +
+            '<label class="trl-f"><span>Equipo o categoría</span><select name="categoria">' + opt("", "Todas", f.categoria) + cats.map(function (c) { return opt(c, c, f.categoria); }).join("") + "</select></label>" +
+            '<label class="trl-f"><span>Estado</span><select name="estado">' + opt("", "Todos", f.estado) + C().STATUSES.map(function (s) { return opt(s[0], s[1], f.estado); }).join("") + opt("sin", "Sin estado (anteriores)", f.estado) + "</select></label>" +
+            (Object.keys(topics).length ? '<label class="trl-f"><span>Contenido trabajado</span><select name="tema">' + opt("", "Todos", f.tema) + Object.keys(topics).sort().map(function (x) { return opt(x, x, f.tema); }).join("") + "</select></label>" : "") +
+            '<label class="trl-f"><span>Ordenar</span><select name="sort">' + opt("fecha_desc", "Fecha (recientes primero)", f.sort) + opt("fecha_asc", "Fecha (antiguos primero)", f.sort) + opt("actualizado", "Última edición", f.sort) + opt("nombre", "Nombre", f.sort) + "</select></label>" +
+            '<div class="trl-viewtoggle" role="group" aria-label="Vista"><button type="button" class="trl-icon-btn' + (listState.view === "cards" ? " is-on" : "") + '" data-view="cards" aria-pressed="' + (listState.view === "cards") + '" aria-label="Tarjetas">' + icon("grid") + '</button><button type="button" class="trl-icon-btn' + (listState.view === "rows" ? " is-on" : "") + '" data-view="rows" aria-pressed="' + (listState.view === "rows") + '" aria-label="Lista compacta">' + icon("list") + "</button></div>" +
+            "</form>" +
+            '<p class="trl-count" aria-live="polite"></p>' +
+            '<div class="trl-results"></div>' +
+            "</section>";
+        var sec = container.querySelector(".trl-listv");
+        var form = sec.querySelector(".trl-filters");
+        bindCommon(sec);
+        function read() {
+            var fd = new FormData(form);
+            listState.filters = { q: fd.get("q") || "", periodo: fd.get("periodo") || "", categoria: fd.get("categoria") || "", estado: fd.get("estado") || "", tema: fd.get("tema") || "", sort: fd.get("sort") || "fecha_desc" };
+            listState.shown = 24;
+        }
+        function draw() {
+            var all = host.list();
+            var shown = C().filterTrainings(all, listState.filters, { today: new Date(), topicOf: topicOfBlock });
+            sec.querySelector(".trl-count").textContent = shown.length + (shown.length === 1 ? " entrenamiento" : " entrenamientos");
+            var page = shown.slice(0, listState.shown);
+            var res = sec.querySelector(".trl-results");
+            if (!all.length) {
+                res.innerHTML = '<div class="trl-empty"><p><strong>Todavía no creaste entrenamientos.</strong></p><p>Empezá desde cero o desde la biblioteca de ejercicios de la Academia.</p><button type="button" class="tb-btn tb-btn--accent" data-new>' + icon("plus") + "Nuevo entrenamiento</button></div>";
+                return;
+            }
+            if (!shown.length) {
+                res.innerHTML = '<div class="trl-empty"><p>Ningún entrenamiento coincide con esos filtros.</p><button type="button" class="tb-btn" data-clear>Quitar filtros</button></div>';
+                return;
+            }
+            res.innerHTML = '<div class="trl-tgrid' + (listState.view === "rows" ? " trl-tgrid--rows" : "") + '">' + page.map(function (t) {
+                return '<div class="trl-tcard-wrap">' + trainingCard(t, listState.view === "rows") +
+                    '<div class="trl-tcard-actions">' +
+                    '<button type="button" class="tb-btn tb-btn--small" data-act="pdf" data-id="' + esc(t.id) + '">' + icon("file") + "PDF</button>" +
+                    '<button type="button" class="tb-btn tb-btn--small" data-act="dup" data-id="' + esc(t.id) + '">' + icon("copy") + "Duplicar</button>" +
+                    '<button type="button" class="tb-btn tb-btn--small" data-act="archive" data-id="' + esc(t.id) + '">' + icon("archive") + (C().isArchived(t) ? "Desarchivar" : "Archivar") + "</button>" +
+                    '<button type="button" class="tb-btn tb-btn--small trl-danger" data-act="delete" data-id="' + esc(t.id) + '">' + icon("trash") + "Eliminar</button>" +
+                    "</div></div>";
+            }).join("") + "</div>" +
+                (shown.length > page.length ? '<div class="trl-more"><button type="button" class="tb-btn" data-more>Mostrar más (' + (shown.length - page.length) + ")</button></div>" : "");
+        }
+        form.addEventListener("input", function () { read(); draw(); });
+        // El buscador ya se aplica con "input"; su "change" llega al perder el foco y
+        // redibujar ahí haría que se pierda el clic que lo provocó.
+        form.addEventListener("change", function (e) { if (e.target.name === "q") return; read(); draw(); });
+        form.addEventListener("submit", function (e) { e.preventDefault(); });
+        sec.addEventListener("click", function (e) {
+            if (e.target.closest(".trl-card-link")) e.preventDefault();
+            var v = e.target.closest("[data-view]");
+            if (v) { listState.view = v.getAttribute("data-view"); renderList(); return; }
+            if (e.target.closest("[data-more]")) { listState.shown += 24; draw(); return; }
+            if (e.target.closest("[data-clear]")) { listState.filters = { periodo: "" }; renderList(); return; }
+            var a = e.target.closest("[data-act]");
+            if (!a) return;
+            var t = host.get(a.getAttribute("data-id"));
+            if (!t) return;
+            var act = a.getAttribute("data-act");
+            if (act === "pdf") host.print(t, {});
+            else if (act === "dup") duplicate(t);
+            else if (act === "archive") {
+                var copy = C().clone(t);
+                if (C().isArchived(copy)) delete copy.archivado_at; else copy.archivado_at = new Date().toISOString();
+                host.saveLocal(copy);
+                host.syncRemote(copy, t.updated_at || null);
+                toast(C().isArchived(copy) ? "Entrenamiento archivado. Lo encontrás en Período › Archivados." : "Entrenamiento desarchivado.");
+                draw();
+            } else if (act === "delete") confirmDelete(t, draw);
+        });
+        draw();
+    }
+
+    function duplicate(t) {
+        var copy = C().duplicateTraining(t, { now: new Date().toISOString() });
+        host.saveLocal(copy);
+        host.syncRemote(copy, null);
+        toast("Copia creada como borrador.");
+        host.navigate("trlab_editor__" + copy.id);
+    }
+
+    function confirmDelete(t, after) {
+        var M = Modal();
+        var run = function () {
+            Promise.resolve(host.deleteTraining(t.id)).then(function () {
+                toast("Entrenamiento eliminado.");
+                if (after) after();
+            });
+        };
+        if (!M) { if (root.confirm("¿Eliminar «" + (t.nombre || "este entrenamiento") + "»?")) run(); return; }
+        var m = M.open({
+            title: "Eliminar entrenamiento",
+            subtitle: "<strong>" + esc(t.nombre || "Sin nombre") + "</strong> · " + esc(fmtDate(t)),
+            body: "<p>Se elimina en todos tus dispositivos. Los ejercicios de la Academia no se tocan.</p><p class=\"ac-muted\">Si solo querés sacarlo de la lista, usá <strong>Archivar</strong>: se puede recuperar.</p>",
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--danger" data-ok>Eliminar</button>',
+            className: "trl-modal"
+        });
+        m.footer.querySelector("[data-ok]").addEventListener("click", function () { m.close("ok"); run(); });
+    }
+
+    // ------------------------------------------------------------------
+    // Nuevo entrenamiento (cuatro caminos que terminan en el mismo editor)
+    // ------------------------------------------------------------------
+    function openNewModal(opts) {
+        opts = opts || {};
+        var M = Modal();
+        var list = host.list();
+        var cats = host.categories();
+        var prev = C().recentList(list, 20);
+        if (!M) return createAndOpen({ nombre: "", fecha: today(), estructura: "clasica" }, "cero");
+        var body =
+            '<form class="trl-newform" novalidate>' +
+            '<fieldset class="trl-paths"><legend>¿Cómo querés empezar?</legend>' +
+            [["cero", "Desde cero", "Una sesión con la estructura que elijas."], ["academia", "Desde la Academia", "Se abre el editor con la biblioteca para elegir ejercicios."], ["copia", "Desde un entrenamiento anterior", "Una copia editable como borrador."]].map(function (p, i) {
+                return '<label class="trl-path"><input type="radio" name="path" value="' + p[0] + '"' + ((opts.path || "cero") === p[0] ? " checked" : "") + (p[0] === "copia" && !prev.length ? " disabled" : "") + "><span><strong>" + esc(p[1]) + "</strong><small>" + esc(p[2]) + "</small></span></label>";
+            }).join("") +
+            '<p class="trl-paths-note ac-muted">Plantillas y propuesta con el asistente llegan en las próximas etapas de Training Lab.</p></fieldset>' +
+            '<div class="trl-copy-pick" hidden><div class="tb-field"><span>Entrenamiento a copiar</span><select name="from">' + prev.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc((t.nombre || "Sin nombre") + " · " + (t.categoria || "Sin categoría") + " · " + fmtDate(t)) + "</option>"; }).join("") + "</select></div></div>" +
+            '<div class="tb-field"><span>Nombre (opcional)</span><input name="nombre" maxlength="140" placeholder="Ej: Martes · ventajas y finalizaciones"></div>' +
+            '<div class="tb-field-row">' +
+            '<div class="tb-field"><span>Fecha</span><input type="date" name="fecha" value="' + esc(opts.fecha || today()) + '"></div>' +
+            '<div class="tb-field"><span>Horario</span><input type="time" name="hora"></div></div>' +
+            '<div class="tb-field-row">' +
+            '<div class="tb-field"><span>Equipo o categoría</span><input name="categoria" list="trl-cats" placeholder="Ej: U15"><datalist id="trl-cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + "</datalist></div>" +
+            '<div class="tb-field"><span>Duración objetivo (min)</span><input type="number" name="duracion" min="10" max="300" step="5" value="90" inputmode="numeric"></div></div>' +
+            '<div class="trl-structure"><div class="tb-field"><span>Estructura inicial (la podés cambiar)</span><select name="estructura">' + C().STRUCTURES.map(function (s) { return '<option value="' + s.id + '">' + esc(s.label) + "</option>"; }).join("") + "</select></div></div>" +
+            '<p class="ac-muted">Solo se guarda un borrador: el resto lo completás en el editor cuando quieras.</p>' +
+            "</form>";
+        var m = M.open({
+            title: "Nuevo entrenamiento",
+            body: body,
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>Crear y abrir</button>',
+            className: "trl-modal",
+            initialFocus: 'input[name="nombre"]'
+        });
+        var form = m.el.querySelector("form");
+        function sync() {
+            var p = form.elements.path.value;
+            m.el.querySelector(".trl-copy-pick").hidden = p !== "copia";
+            m.el.querySelector(".trl-structure").hidden = p === "copia";
+        }
+        form.addEventListener("change", sync);
+        sync();
+        var busy = false;
+        function submit() {
+            if (busy) return;
+            busy = true;
+            var p = form.elements.path.value;
+            if (p === "copia") {
+                var src = host.get(form.elements.from.value);
+                m.close("ok");
+                if (src) {
+                    var copy = C().duplicateTraining(src, { now: new Date().toISOString(), fecha: form.elements.fecha.value || "" });
+                    if (form.elements.nombre.value.trim()) copy.nombre = form.elements.nombre.value.trim();
+                    if (form.elements.hora.value) copy.hora = form.elements.hora.value;
+                    host.saveLocal(copy);
+                    host.syncRemote(copy, null);
+                    host.navigate("trlab_editor__" + copy.id);
+                }
+                return;
+            }
+            m.close("ok");
+            createAndOpen({
+                nombre: form.elements.nombre.value.trim(),
+                fecha: form.elements.fecha.value,
+                hora: form.elements.hora.value,
+                categoria: form.elements.categoria.value.trim(),
+                duracion_objetivo: form.elements.duracion.value,
+                estructura: form.elements.estructura.value
+            }, p);
+        }
+        form.addEventListener("submit", function (e) { e.preventDefault(); submit(); });
+        m.footer.querySelector("[data-ok]").addEventListener("click", submit);
+    }
+
+    function createAndOpen(data, path) {
+        var t = C().newTraining(data, { now: new Date().toISOString() });
+        var prevCond = C().lastConditionsFor(host.list(), t.categoria, t.id);
+        host.saveLocal(t);
+        host.syncRemote(t, null);
+        pendingOpen = { libraryFirst: path === "academia", suggestCond: prevCond };
+        host.navigate("trlab_editor__" + t.id);
+    }
+    var pendingOpen = null;
+
+    // ------------------------------------------------------------------
+    // Editor
+    // ------------------------------------------------------------------
+    function closeEditor() {
+        if (!ed) return;
+        flush();
+        clearTimeout(ed.timer);
+        if (ed.onKey) root.document.removeEventListener("keydown", ed.onKey);
+        if (ed.resizeObs) ed.resizeObs.disconnect();
+        if (ed.onResize) root.removeEventListener("resize", ed.onResize);
+        if (ed.onOnline) { root.removeEventListener("online", ed.onOnline); root.removeEventListener("offline", ed.onOnline); }
+        ed = null;
+        setActive(null);
+    }
+
+    function renderEditor(id) {
+        var raw = host.get(id);
+        if (!raw) {
+            container.innerHTML = '<section class="trl"><div class="trl-empty"><p><strong>No encontramos ese entrenamiento.</strong></p><p>Puede haberse eliminado en otro dispositivo.</p><button type="button" class="tb-btn" data-nav="trlab_lista">Ir a Mis entrenamientos</button></div></section>';
+            bindCommon(container.querySelector(".trl"));
+            return;
+        }
+        if (ed && String(ed.t.id) !== String(raw.id)) closeEditor();
+        var opening = pendingOpen || {};
+        pendingOpen = null;
+        var keepUi = ed && String(ed.t.id) === String(raw.id) ? ed : null;
+        ed = {
+            t: C().normalize(raw),
+            baseUpdatedAt: keepUi ? keepUi.baseUpdatedAt : (raw.updated_at || null),
+            status: keepUi ? keepUi.status : "idle",
+            timer: null,
+            selected: keepUi ? keepUi.selected : null,
+            lib: keepUi ? keepUi.lib : { q: "", area: "", shown: 40, more: false },
+            targetSection: keepUi ? keepUi.targetSection : null,
+            panel: opening.libraryFirst ? "lib" : (keepUi ? keepUi.panel : "plan"),
+            inspectorOpen: keepUi ? keepUi.inspectorOpen : true,
+            setupOpen: keepUi ? keepUi.setupOpen : !raw.bloques || !raw.bloques.length,
+            suggestCond: opening.suggestCond || null,
+            addLocks: {},
+            pendingRemote: false
+        };
+        if (!ed.targetSection || !C().findSection(ed.t, ed.targetSection)) ed.targetSection = ed.t.secciones[0] ? ed.t.secciones[0].id : null;
+        setActive(ed.t.id);
+        container.innerHTML =
+            '<section class="trl trl-editor" data-panel="' + ed.panel + '" data-inspector="' + (ed.inspectorOpen ? "open" : "closed") + '">' +
+            '<header class="trl-topbar"></header>' +
+            '<div class="trl-mobtabs" role="tablist" aria-label="Paneles del editor">' +
+            '<button type="button" role="tab" data-panel-btn="lib">' + icon("book") + "Biblioteca</button>" +
+            '<button type="button" role="tab" data-panel-btn="plan">' + icon("list") + "Sesión</button>" +
+            '<button type="button" role="tab" data-panel-btn="insp">' + icon("eye") + "Detalle</button></div>" +
+            '<div class="trl-workspace">' +
+            '<aside class="trl-lib" aria-label="Biblioteca de ejercicios"></aside>' +
+            '<main class="trl-plan" aria-label="Sesión"></main>' +
+            '<aside class="trl-insp" aria-label="Detalle del elemento seleccionado"></aside>' +
+            "</div></section>";
+        ed.root = container.querySelector(".trl-editor");
+        applyLayout();
+        if (root.ResizeObserver) {
+            ed.resizeObs = new root.ResizeObserver(applyLayout);
+            ed.resizeObs.observe(ed.root);
+        }
+        if (!keepUi && !opening.libraryFirst) ed.inspectorOpen = !isDrawer() && !isNarrow();
+        ed.root.setAttribute("data-inspector", ed.inspectorOpen ? "open" : "closed");
+        var focusBlock = host.takeFocusBlock ? host.takeFocusBlock() : null;
+        if (focusBlock != null && C().findItem(ed.t, focusBlock)) ed.selected = { type: "item", id: focusBlock };
+        renderTopbar();
+        renderPlan();
+        renderLibrary();
+        renderInspector();
+        syncPanels();
+        bindEditor();
+        if (focusBlock != null && ed.selected) {
+            var card = ed.root.querySelector('.trl-item[data-item="' + cssEsc(String(focusBlock)) + '"]');
+            if (card) setTimeout(function () { card.scrollIntoView({ block: "center" }); card.classList.add("is-flash"); }, 40);
+        }
+        if (opening.libraryFirst) {
+            var q = ed.root.querySelector('.trl-lib input[name="q"]');
+            if (q) setTimeout(function () { q.focus(); }, 60);
+        }
+    }
+
+    function editorTitle() { return ed.t.nombre || "Entrenamiento sin nombre"; }
+
+    var SAVE_LABEL = {
+        idle: ["", "Sin cambios"],
+        pending: ["pending", "Cambios pendientes"],
+        saving: ["saving", "Guardando…"],
+        saved: ["ok", "Guardado"],
+        local: ["ok", "Guardado en este dispositivo"],
+        offline: ["warn", "Sin conexión · guardado en el dispositivo"],
+        error: ["error", "Error al guardar"],
+        conflict: ["error", "Cambió en otro dispositivo"]
+    };
+
+    function saveStatusHtml() {
+        var s = SAVE_LABEL[ed.status] || SAVE_LABEL.idle;
+        var extra = ed.status === "error" || ed.status === "conflict" ? '<button type="button" class="trl-link" data-retry>' + (ed.status === "conflict" ? "Resolver" : "Reintentar") + "</button>" : "";
+        var when = ed.status === "saved" && ed.savedAt ? " · " + ed.savedAt : "";
+        return '<span class="trl-save trl-save--' + s[0] + '" role="status" aria-live="polite"><span class="trl-save-dot" aria-hidden="true"></span>' + esc(s[1] + when) + "</span>" + extra;
+    }
+
+    function renderTopbar() {
+        var t = ed.t;
+        var tl = C().timeline(t);
+        var target = tl.target;
+        var pct = target ? Math.min(100, Math.round(tl.total / target * 100)) : 0;
+        var bar = ed.root.querySelector(".trl-topbar");
+        bar.innerHTML =
+            '<div class="trl-topbar-row">' +
+            '<button type="button" class="trl-icon-btn" data-nav="trlab_lista" aria-label="Volver a Mis entrenamientos">' + icon("back") + "</button>" +
+            '<div class="trl-title"><label class="trl-sr" for="trl-name">Nombre del entrenamiento</label>' +
+            '<input id="trl-name" class="trl-name" name="nombre" value="' + esc(t.nombre || "") + '" placeholder="Entrenamiento sin nombre" maxlength="140" data-field="nombre">' +
+            '<div class="trl-title-meta"><select class="trl-status-select" data-field="estado" aria-label="Estado del entrenamiento">' +
+            (!t.estado ? '<option value="" selected>Sin estado</option>' : "") +
+            C().STATUSES.map(function (s) { return '<option value="' + s[0] + '"' + (t.estado === s[0] ? " selected" : "") + ">" + esc(s[1]) + "</option>"; }).join("") + "</select>" +
+            '<span class="trl-save-slot">' + saveStatusHtml() + "</span></div></div>" +
+            '<div class="trl-dur" title="Duración planificada / objetivo">' +
+            '<span class="trl-dur-num"><strong>' + tl.total + "</strong>" + (target ? " / " + target : "") + " min</span>" +
+            (target ? '<span class="trl-dur-bar' + (tl.over ? " is-over" : "") + '" role="progressbar" aria-label="Duración planificada" aria-valuemin="0" aria-valuemax="' + target + '" aria-valuenow="' + tl.total + '"><span style="width:' + pct + '%"></span></span>' +
+                '<span class="trl-dur-sub' + (tl.over ? " is-over" : "") + '">' + (tl.over ? "+" + tl.over + " min sobre el objetivo" : tl.remaining + " min disponibles") + "</span>"
+                : '<span class="trl-dur-sub">Sin duración objetivo</span>') +
+            "</div>" +
+            '<div class="trl-topbar-actions">' +
+            '<button type="button" class="tb-btn tb-btn--small" data-save>' + icon("save") + '<span class="trl-hide-sm">Guardar</span></button>' +
+            '<button type="button" class="tb-btn tb-btn--small" data-preview>' + icon("eye") + '<span class="trl-hide-sm">Vista previa</span></button>' +
+            '<button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-pdf>' + icon("file") + '<span class="trl-hide-sm">PDF</span></button>' +
+            '<button type="button" class="trl-icon-btn trl-insp-toggle" data-toggle-insp aria-pressed="' + (ed.inspectorOpen ? "true" : "false") + '" aria-label="Mostrar u ocultar el panel de detalle">' + icon("panel") + "</button>" +
+            "</div></div>";
+    }
+
+    function updateSaveSlot() {
+        var slot = ed && ed.root.querySelector(".trl-save-slot");
+        if (slot) slot.innerHTML = saveStatusHtml();
+    }
+
+    function refreshDuration() {
+        // Barra superior y cronología sin redibujar todo el editor.
+        var nameFocused = root.document.activeElement && root.document.activeElement.id === "trl-name";
+        if (!nameFocused) renderTopbar(); else updateSaveSlot();
+    }
+
+    // ---------------- Sesión (panel central) ----------------
+    function condSummary(t) {
+        var s = Ex() ? Ex().describeConditions(t) : "";
+        var c = t.condiciones || {};
+        var extra = [];
+        if (c.balones != null && c.balones !== "") extra.push(c.balones + " balones");
+        if (c.conos != null && c.conos !== "") extra.push(c.conos + " conos");
+        return [s].concat(extra).filter(Boolean).join(" · ");
+    }
+
+    function setupHtml() {
+        var t = ed.t;
+        var o = t.objetivos || {};
+        var c = t.condiciones || {};
+        var ctx = t.contexto || {};
+        var mats = ["Balones", "Conos"].concat((catalog().facets.materiales || []).filter(function (m) { return ["Balones", "Conos"].indexOf(m) < 0; }));
+        var cats = host.categories();
+        var ciclos = host.ciclos ? host.ciclos() : [];
+        var sum = [t.fecha ? fmtDate(t) : "Sin fecha", t.hora, t.categoria || "Sin categoría", t.duracion_objetivo ? t.duracion_objetivo + " min objetivo" : null].filter(Boolean).join(" · ");
+        var cond = condSummary(t);
+        var sug = ed.suggestCond && !cond ? '<div class="trl-suggest"><span>¿Usar las condiciones de «' + esc(ed.suggestCond.from.nombre || "tu último entrenamiento") + "» (" + esc(Ex() ? Ex().describeConditions(ed.suggestCond.from) : "") + ")?</span>" +
+            '<button type="button" class="tb-btn tb-btn--small" data-use-cond>Usar</button><button type="button" class="trl-link" data-dismiss-cond>No</button></div>' : "";
+        return '<details class="trl-setup"' + (ed.setupOpen ? " open" : "") + ">" +
+            '<summary><span class="trl-setup-title">Datos de la sesión</span><span class="trl-setup-sum">' + esc(sum) + (o.principal ? " · " + esc(o.principal) : "") + "</span>" + icon("chevron", "trl-chev") + "</summary>" +
+            '<div class="trl-setup-body">' + sug +
+            '<div class="trl-grid">' +
+            '<label class="tb-field"><span>Fecha</span><input type="date" data-field="fecha" value="' + esc(t.fecha || "") + '"></label>' +
+            '<label class="tb-field"><span>Horario</span><input type="time" data-field="hora" value="' + esc(t.hora || "") + '"></label>' +
+            '<label class="tb-field"><span>Equipo o categoría</span><input data-field="categoria" list="trl-cats-ed" value="' + esc(t.categoria || "") + '" placeholder="Ej: U15"><datalist id="trl-cats-ed">' + cats.map(function (x) { return '<option value="' + esc(x) + '">'; }).join("") + "</datalist></label>" +
+            '<label class="tb-field"><span>Duración objetivo (min)</span><input type="number" min="0" max="300" step="5" data-field="duracion_objetivo" value="' + esc(t.duracion_objetivo || "") + '" inputmode="numeric"></label>' +
+            '<label class="tb-field"><span>Lugar</span><input data-field="lugar" value="' + esc(t.lugar || "") + '" placeholder="Opcional"></label>' +
+            "</div>" +
+            '<label class="tb-field"><span>Objetivo principal</span><input data-field="objetivos.principal" value="' + esc(o.principal || "") + '" placeholder="Ej: Crear ventajas y finalizar con la mano menos hábil"></label>' +
+            '<details class="trl-sub"><summary>Más objetivos' + (asList(o.secundarios).length + asList(o.contenidos).length + asList(o.reforzar).length ? " (" + (asList(o.secundarios).length + asList(o.contenidos).length + asList(o.reforzar).length) + ")" : "") + "</summary>" +
+            '<div class="trl-grid trl-grid--2">' +
+            '<label class="tb-field"><span>Objetivos secundarios (uno por línea)</span><textarea rows="3" data-field="objetivos.secundarios" data-lines>' + esc(asList(o.secundarios).join("\n")) + "</textarea></label>" +
+            '<label class="tb-field"><span>Contenidos prioritarios</span><textarea rows="3" data-field="objetivos.contenidos" data-lines>' + esc(asList(o.contenidos).join("\n")) + "</textarea></label>" +
+            '<label class="tb-field"><span>Aspectos a reforzar</span><textarea rows="3" data-field="objetivos.reforzar" data-lines>' + esc(asList(o.reforzar).join("\n")) + "</textarea></label>" +
+            "</div></details>" +
+            '<details class="trl-sub"' + (cond ? "" : " open") + "><summary>Condiciones reales" + (cond ? ": <strong>" + esc(cond) + "</strong>" : "") + "</summary>" +
+            '<p class="ac-muted trl-note">Sirven para revisar la compatibilidad de los ejercicios. Son de esta sesión: no cambian los datos del equipo.</p>' +
+            '<div class="trl-grid">' +
+            '<label class="tb-field"><span>Jugadores</span><input type="number" min="1" max="40" data-field="condiciones.jugadores" data-num value="' + esc(c.jugadores != null ? c.jugadores : "") + '" inputmode="numeric"></label>' +
+            '<label class="tb-field"><span>Espacio</span><select data-field="condiciones.espacio"><option value="">Sin indicar</option><option value="half"' + (c.espacio === "half" ? " selected" : "") + '>Media cancha</option><option value="full"' + (c.espacio === "full" ? " selected" : "") + ">Cancha completa</option></select></label>" +
+            '<label class="tb-field"><span>Aros</span><input type="number" min="0" max="12" data-field="condiciones.aros" data-num value="' + esc(c.aros != null ? c.aros : "") + '" inputmode="numeric"></label>' +
+            '<label class="tb-field"><span>Balones</span><input type="number" min="0" max="60" data-field="condiciones.balones" data-num value="' + esc(c.balones != null ? c.balones : "") + '" inputmode="numeric"></label>' +
+            '<label class="tb-field"><span>Conos</span><input type="number" min="0" max="100" data-field="condiciones.conos" data-num value="' + esc(c.conos != null ? c.conos : "") + '" inputmode="numeric"></label>' +
+            "</div>" +
+            '<fieldset class="trl-mats"><legend>Materiales disponibles</legend>' + mats.map(function (m) {
+                var on = Array.isArray(c.materiales) && c.materiales.indexOf(m) >= 0;
+                return '<label class="trl-check"><input type="checkbox" data-mat value="' + esc(m) + '"' + (on ? " checked" : "") + "> " + esc(m) + "</label>";
+            }).join("") + "</fieldset>" +
+            '<div class="trl-grid trl-grid--2"><label class="tb-field"><span>Otros materiales</span><input data-field="condiciones.otros" value="' + esc(c.otros || "") + '"></label>' +
+            '<label class="tb-field"><span>Restricciones particulares</span><input data-field="condiciones.restricciones" value="' + esc(c.restricciones || "") + '" placeholder="Ej: compartimos cancha la primera media hora"></label></div>' +
+            "</details>" +
+            '<details class="trl-sub"><summary>Contexto y notas</summary><div class="trl-grid trl-grid--2">' +
+            '<label class="tb-field"><span>Nivel del grupo</span><input data-field="contexto.nivel" value="' + esc(ctx.nivel || "") + '"></label>' +
+            '<label class="tb-field"><span>Momento de la temporada</span><input data-field="contexto.momento" value="' + esc(ctx.momento || "") + '" placeholder="Ej: pretemporada"></label>' +
+            '<label class="tb-field"><span>Trabajado anteriormente</span><textarea rows="2" data-field="contexto.trabajado">' + esc(ctx.trabajado || "") + "</textarea></label>" +
+            '<label class="tb-field"><span>Necesidades particulares</span><textarea rows="2" data-field="contexto.necesidades">' + esc(ctx.necesidades || "") + "</textarea></label>" +
+            '<label class="tb-field trl-span2"><span>Notas generales</span><textarea rows="2" data-field="notas_generales">' + esc(t.notas_generales || "") + "</textarea></label>" +
+            (ciclos.length ? '<label class="tb-field"><span>Ciclo (planificación anual)</span><select data-field="ciclo_id" data-num><option value="">Sin ciclo</option>' + ciclos.map(function (x) {
+                return '<option value="' + esc(x.ciclo.id) + '"' + (t.ciclo_id != null && String(t.ciclo_id) === String(x.ciclo.id) ? " selected" : "") + ">" + esc(x.planificacionNombre + " · " + x.ciclo.nombre) + "</option>";
+            }).join("") + "</select></label>" : "") +
+            "</div></details>" +
+            "</div></details>";
+    }
+
+    function timelineHtml() {
+        var tl = C().timeline(ed.t);
+        var total = Math.max(tl.total, tl.target || 0) || 1;
+        var segs = tl.sections.filter(function (s) { return s.minutes > 0; });
+        return '<section class="trl-timeline" aria-label="Cronología de la sesión">' +
+            '<div class="trl-tl-bar">' + (segs.length ? segs.map(function (s) {
+                return '<span class="trl-tl-seg" style="width:' + (s.minutes / total * 100) + "%;--c:" + C().colorHex(s.section.color) + '" title="' + esc(s.section.nombre + " · " + s.minutes + " min") + '"><span>' + esc(s.section.nombre) + "</span></span>";
+            }).join("") : '<span class="trl-tl-empty">La cronología aparece cuando sumás actividades.</span>') +
+            (tl.target && tl.total < tl.target ? '<span class="trl-tl-free" style="width:' + ((tl.target - tl.total) / total * 100) + '%"><span>' + (tl.target - tl.total) + " min libres</span></span>" : "") +
+            (tl.target && tl.over ? '<span class="trl-tl-target" style="left:' + (tl.target / total * 100) + '%" aria-hidden="true"></span>' : "") +
+            "</div>" +
+            (segs.length ? '<ol class="trl-tl-list">' + segs.map(function (s) {
+                return '<li><span class="trl-dot" style="--c:' + C().colorHex(s.section.color) + '" aria-hidden="true"></span><span class="trl-tl-clock">' + C().fmtClock(s.start) + "–" + C().fmtClock(s.end) + "</span> " + esc(s.section.nombre) + ' <span class="ac-muted">· ' + s.minutes + " min</span></li>";
+            }).join("") + "</ol>" : "") +
+            (tl.over ? '<p class="trl-over" role="alert">' + icon("warn") + "La sesión supera la duración objetivo por " + tl.over + " min. Podés guardarla igual.</p>" : "") +
+            "</section>";
+    }
+
+    function itemCard(b, slot, tl) {
+        var it = itemForBlock(b);
+        var r = b.academy_ref;
+        var m = it ? it.ex.meta : null;
+        var pause = C().isPause(b);
+        var sel = ed.selected && ed.selected.type === "item" && String(ed.selected.id) === String(b.id);
+        var chips = [];
+        if (m) {
+            chips.push(esc(catalog().byKey[it.key].row.topic || m.fundamento));
+            chips.push(esc(m.level));
+            chips.push(icon("users") + esc(m.minPlayers + (m.maxPlayers ? "–" + m.maxPlayers : "+")));
+        } else if (r) {
+            chips.push('<span class="trl-chip-warn">Ya no está en la biblioteca</span>');
+        } else if (!pause) {
+            chips.push(b.procedencia === "propia" || !r ? "Actividad propia" : "");
+        }
+        if (r && r.variant_label) chips.push('<span class="trl-chip-var">' + esc(r.variant_label) + "</span>");
+        if (b.observaciones) chips.push('<span class="trl-chip-note" title="Tiene observaciones">' + icon("note") + "Notas</span>");
+        if (Array.isArray(b.play_ids) && b.play_ids.length) chips.push(icon("board") + b.play_ids.length + " jugada(s)");
+        var warn = Array.isArray(b.incompatibilidades) && b.incompatibilidades.length;
+        var clock = tl ? C().fmtClock(tl.start) + "–" + C().fmtClock(tl.end) : "";
+        return '<li class="trl-item' + (pause ? " trl-item--pause" : "") + (sel ? " is-selected" : "") + '" data-item="' + esc(b.id) + '">' +
+            '<button type="button" class="trl-grip" data-drag="item" aria-label="Mover «' + esc(b.titulo || "actividad") + '». Arrastrá o usá las flechas arriba y abajo.">' + icon("grip") + "</button>" +
+            (pause ? '<span class="trl-thumb trl-thumb--pause" aria-hidden="true">' + icon("drop") + "</span>" : thumbHtml(r && r.article_id, r && r.board_id)) +
+            '<button type="button" class="trl-item-main" data-select="' + esc(b.id) + '">' +
+            '<span class="trl-item-title">' + esc(b.titulo || "Sin título") + (warn ? ' <span class="trl-warn-ic" title="Añadido con incompatibilidades">' + icon("warn") + "</span>" : "") + "</span>" +
+            '<span class="trl-item-chips">' + chips.filter(Boolean).map(function (c) { return "<span>" + c + "</span>"; }).join("") + "</span>" +
+            "</button>" +
+            '<span class="trl-item-clock" aria-label="Horario dentro de la sesión">' + clock + "</span>" +
+            '<span class="trl-minutes" role="group" aria-label="Duración de «' + esc(b.titulo || "actividad") + '»">' +
+            '<button type="button" class="trl-step" data-min="-1" data-id="' + esc(b.id) + '" aria-label="Restar un minuto">−</button>' +
+            '<input type="number" min="1" max="240" class="trl-min-input" data-min-input="' + esc(b.id) + '" value="' + esc(Number(b.duracion_minutos) || 0) + '" aria-label="Minutos" inputmode="numeric"><span class="trl-min-unit">min</span>' +
+            '<button type="button" class="trl-step" data-min="1" data-id="' + esc(b.id) + '" aria-label="Sumar un minuto">+</button></span>' +
+            '<button type="button" class="trl-icon-btn trl-menu-btn" data-menu="item" data-id="' + esc(b.id) + '" aria-haspopup="menu" aria-label="Más acciones para «' + esc(b.titulo || "actividad") + '»">' + icon("dots") + "</button>" +
+            "</li>";
+    }
+
+    function sectionHtml(s, tlSec, idx, n) {
+        var collapsed = !!s.colapsada;
+        var items = tlSec.items;
+        var target = ed.targetSection === s.id;
+        return '<section class="trl-sec' + (collapsed ? " is-collapsed" : "") + (target ? " is-target" : "") + '" data-sec="' + esc(s.id) + '" style="--c:' + C().colorHex(s.section ? s.section.color : s.color) + '">' +
+            '<header class="trl-sec-head">' +
+            '<button type="button" class="trl-grip" data-drag="section" aria-label="Mover el bloque «' + esc(s.nombre) + '». Arrastrá o usá las flechas.">' + icon("grip") + "</button>" +
+            '<button type="button" class="trl-icon-btn trl-collapse" data-collapse="' + esc(s.id) + '" aria-expanded="' + (!collapsed) + '" aria-label="' + (collapsed ? "Expandir" : "Colapsar") + " el bloque «" + esc(s.nombre) + '»">' + icon("chevron") + "</button>" +
+            '<span class="trl-dot" aria-hidden="true"></span>' +
+            '<input class="trl-sec-name" value="' + esc(s.nombre) + '" data-sec-name="' + esc(s.id) + '" aria-label="Nombre del bloque" maxlength="80">' +
+            '<span class="trl-sec-meta"><span class="trl-tl-clock">' + C().fmtClock(tlSec.start) + "–" + C().fmtClock(tlSec.end) + "</span> · " + tlSec.minutes + " min · " + tlSec.count + (tlSec.count === 1 ? " ejercicio" : " ejercicios") + "</span>" +
+            '<button type="button" class="trl-icon-btn trl-menu-btn" data-menu="section" data-id="' + esc(s.id) + '" aria-haspopup="menu" aria-label="Más acciones del bloque «' + esc(s.nombre) + '»">' + icon("dots") + "</button>" +
+            "</header>" +
+            '<div class="trl-sec-body"' + (collapsed ? " hidden" : "") + ">" +
+            '<ol class="trl-items" data-sec-list="' + esc(s.id) + '">' + (items.length ? items.map(function (x) { return itemCard(x.item, null, x); }).join("") : '<li class="trl-sec-empty">Sin actividades. Sumá ejercicios desde la biblioteca o arrastralos acá.</li>') + "</ol>" +
+            '<div class="trl-sec-add">' +
+            '<button type="button" class="tb-btn tb-btn--small' + (target ? " tb-btn--accent" : "") + '" data-target="' + esc(s.id) + '">' + icon("plus") + (target ? "Destino de la biblioteca" : "Añadir ejercicios acá") + "</button>" +
+            '<button type="button" class="tb-btn tb-btn--small" data-custom="' + esc(s.id) + '">' + icon("note") + "Actividad propia</button>" +
+            '<button type="button" class="tb-btn tb-btn--small" data-pause="' + esc(s.id) + '">' + icon("drop") + "Pausa</button>" +
+            "</div></div></section>";
+    }
+
+    function renderPlan(opts) {
+        opts = opts || {};
+        var plan = ed.root.querySelector(".trl-plan");
+        var scrollTop = plan.scrollTop;
+        var tl = C().timeline(ed.t);
+        var keepSetup = plan.querySelector(".trl-setup");
+        if (keepSetup) ed.setupOpen = keepSetup.open;
+        plan.innerHTML =
+            (opts.keepSetup && keepSetup ? "" : setupHtml()) +
+            timelineHtml() +
+            '<div class="trl-secs">' + (ed.t.secciones.length ? ed.t.secciones.map(function (s, i) { return sectionHtml(s, tl.sections[i], i, ed.t.secciones.length); }).join("")
+                : '<div class="trl-empty trl-empty--plan"><p><strong>La sesión no tiene bloques todavía.</strong></p><p>Creá tu propia estructura: los bloques son tuyos, ninguno es obligatorio.</p></div>') + "</div>" +
+            '<div class="trl-addsec">' +
+            '<label class="trl-sr" for="trl-preset">Tipo de bloque</label><select id="trl-preset" class="trl-preset"><option value="">Bloque en blanco</option>' + C().SECTION_PRESETS.map(function (p) { return '<option value="' + esc(p.nombre) + '">' + esc(p.nombre) + "</option>"; }).join("") + "</select>" +
+            '<button type="button" class="tb-btn" data-add-sec>' + icon("plus") + "Añadir bloque</button></div>";
+        if (opts.keepSetup && keepSetup) plan.insertBefore(keepSetup, plan.firstChild);
+        plan.scrollTop = scrollTop;
+        observeThumbs(plan);
+        if (opts.focus) {
+            var f = plan.querySelector(opts.focus);
+            if (f) f.focus();
+        }
+    }
+
+    // ---------------- Biblioteca integrada (panel izquierdo) ----------------
+    function trainingConditions() {
+        var cond = Ex() ? Ex().conditionsOf(ed.t) : {};
+        var c = ed.t.condiciones || {};
+        cond.materials = (cond.materials || []).slice();
+        if (Number(c.balones) > 0 && cond.materials.indexOf("Balones") < 0) cond.materials.push("Balones");
+        if (Number(c.conos) > 0 && cond.materials.indexOf("Conos") < 0) cond.materials.push("Conos");
+        return cond;
+    }
+
+    function compatFor(item, adaptationId) {
+        if (!Ex() || !Ex().hasConditions(ed.t)) return C().compatState(null);
+        return C().compatState(Ex().checkCompatibility(item.ex, trainingConditions(), adaptationId || null));
+    }
+
+    function compatBadge(st) {
+        var ic = st.id === "compatible" ? "check" : st.id === "adaptar" ? "warn" : "clock";
+        var label = st.id === "adaptar" && st.alternatives && st.alternatives.length ? "Hay adaptación compatible" : st.label;
+        return '<span class="trl-compat trl-compat--' + st.id + '">' + icon(ic) + esc(label) + "</span>";
+    }
+
+    function libFilters() { return ed.lib; }
+
+    function renderLibrary() {
+        var lib = ed.root.querySelector(".trl-lib");
+        var f = libFilters();
+        var cat = catalog();
+        var areaOpts = '<option value="">Todas las áreas (' + cat.items.length + ")</option>" + ["Fundamentos", "Tactical Lab", "Otros"].map(function (g) {
+            var list = cat.areas.filter(function (a) { return a.group === g; });
+            if (!list.length) return "";
+            return '<optgroup label="' + esc(g) + '">' + list.map(function (a) {
+                return '<option value="' + esc(a.id) + '"' + (f.area === a.id ? " selected" : "") + (a.count ? "" : " disabled") + ">" + esc(a.label) + " (" + a.count + ")</option>";
+            }).join("") + "</optgroup>";
+        }).join("");
+        var E = Ex();
+        var sel = function (name, list, labelFn, empty) {
+            return '<select name="' + name + '"><option value="">' + esc(empty) + "</option>" + list.map(function (v) {
+                var id = Array.isArray(v) ? v[0] : v;
+                return '<option value="' + esc(id) + '"' + (f[name] === id ? " selected" : "") + ">" + esc(labelFn ? labelFn(v) : v) + "</option>";
+            }).join("") + "</select>";
+        };
+        lib.innerHTML =
+            '<div class="trl-lib-head"><h3>Biblioteca</h3><button type="button" class="trl-icon-btn trl-only-mob" data-panel-btn="plan" aria-label="Cerrar biblioteca">' + icon("x") + "</button></div>" +
+            '<form class="trl-lib-form" role="search" aria-label="Buscar ejercicios">' +
+            '<label class="trl-f trl-f--q"><span class="trl-sr">Buscar ejercicios</span>' + icon("search") + '<input type="search" name="q" value="' + esc(f.q || "") + '" placeholder="Nombre, fundamento, concepto…" autocomplete="off"></label>' +
+            '<label class="trl-f"><span class="trl-sr">Área</span><select name="area">' + areaOpts + "</select></label>" +
+            '<div class="trl-toggles">' +
+            [["favoritos", "Favoritos"], ["recientes", "Recientes"], ["pizarra", "Con pizarra"], ["compatibles", "Compatibles"]].map(function (x) {
+                return '<label class="trl-toggle"><input type="checkbox" name="' + x[0] + '"' + (f[x[0]] ? " checked" : "") + "><span>" + esc(x[1]) + "</span></label>";
+            }).join("") + "</div>" +
+            '<details class="trl-lib-more"' + (f.more ? " open" : "") + "><summary>Más filtros</summary><div class=\"trl-lib-grid\">" +
+            '<label class="trl-f"><span>Nivel</span>' + sel("nivel", cat.facets.nivel || [], null, "Todos") + "</label>" +
+            '<label class="trl-f"><span>Duración máx.</span><input type="number" name="duracion" min="1" max="120" value="' + esc(f.duracion || "") + '" placeholder="min"></label>' +
+            '<label class="trl-f"><span>Jugadores</span><input type="number" name="jugadores" min="1" max="40" value="' + esc(f.jugadores || "") + '" placeholder="Ej: 12"></label>' +
+            '<label class="trl-f"><span>Oposición</span><select name="oposicion"><option value="">Con y sin</option><option value="con"' + (f.oposicion === "con" ? " selected" : "") + '>Con oposición</option><option value="sin"' + (f.oposicion === "sin" ? " selected" : "") + ">Sin oposición</option></select></label>" +
+            '<label class="trl-f"><span>Tipo de tarea</span>' + sel("tipo", E ? E.TASK_TYPES : [], function (v) { return v[1]; }, "Todos") + "</label>" +
+            '<label class="trl-f"><span>Etapa</span>' + sel("etapa", E ? E.STAGES : [], function (v) { return v[1]; }, "Todas") + "</label>" +
+            "</div></details>" +
+            "</form>" +
+            '<div class="trl-lib-target"></div>' +
+            '<p class="trl-lib-count ac-muted" aria-live="polite"></p>' +
+            '<ul class="trl-lib-list"></ul>';
+        var form = lib.querySelector(".trl-lib-form");
+        var timer = null;
+        function read() {
+            var fd = new FormData(form);
+            ed.lib = {
+                q: fd.get("q") || "", area: fd.get("area") || "", nivel: fd.get("nivel") || "", duracion: fd.get("duracion") || "", jugadores: fd.get("jugadores") || "",
+                oposicion: fd.get("oposicion") || "", tipo: fd.get("tipo") || "", etapa: fd.get("etapa") || "",
+                favoritos: !!fd.get("favoritos"), recientes: !!fd.get("recientes"), pizarra: !!fd.get("pizarra"), compatibles: !!fd.get("compatibles"),
+                more: lib.querySelector(".trl-lib-more").open, shown: 40
+            };
+        }
+        form.addEventListener("input", function (e) {
+            clearTimeout(timer);
+            timer = setTimeout(function () { read(); drawLibList(); }, e.target.name === "q" ? 120 : 0);
+        });
+        form.addEventListener("change", function (e) { if (e.target.name === "q") return; read(); drawLibList(); });
+        form.addEventListener("submit", function (e) { e.preventDefault(); });
+        drawLibTarget();
+        drawLibList();
+    }
+
+    function drawLibTarget() {
+        var box = ed.root.querySelector(".trl-lib-target");
+        if (!box) return;
+        if (!ed.t.secciones.length) { box.innerHTML = '<p class="ac-muted">Se crea un bloque «Parte principal» con el primer ejercicio.</p>'; return; }
+        box.innerHTML = '<label class="trl-f"><span>Añadir a</span><select data-lib-target>' + ed.t.secciones.map(function (s) {
+            return '<option value="' + esc(s.id) + '"' + (s.id === ed.targetSection ? " selected" : "") + ">" + esc(s.nombre) + "</option>";
+        }).join("") + "</select></label>";
+    }
+
+    function drawLibList() {
+        var lib = ed.root.querySelector(".trl-lib");
+        if (!lib) return;
+        var cat = catalog();
+        var favSet = {};
+        cat.items.forEach(function (it) { if (host.isFavorite(it.key)) favSet[it.key] = true; });
+        var rec = C().recentExercises(host.list(), 30);
+        var hasCond = Ex() && Ex().hasConditions(ed.t);
+        var idx = C().searchLibrary(cat.items, cat.index, ed.lib, { Ex: Ex(), favSet: favSet, recentSet: rec.set, recentOrder: rec.order, conditions: hasCond ? trainingConditions() : null });
+        var count = lib.querySelector(".trl-lib-count");
+        count.textContent = idx.length + " de " + cat.items.length + " ejercicios" + (ed.lib.compatibles && !hasCond ? " · cargá las condiciones de la sesión para filtrar por compatibilidad" : "");
+        var page = idx.slice(0, ed.lib.shown || 40);
+        var ul = lib.querySelector(".trl-lib-list");
+        if (!idx.length) {
+            ul.innerHTML = '<li class="trl-empty trl-empty--lib"><p>' + (ed.lib.favoritos ? "No tenés ejercicios favoritos con estos filtros. Marcalos con ☆ desde su ficha." : ed.lib.recientes ? "Todavía no usaste ejercicios de la Academia en tus entrenamientos." : "Ningún ejercicio coincide. Probá con otra palabra o quitá filtros.") + "</p></li>";
+            return;
+        }
+        ul.innerHTML = page.map(function (i) {
+            var it = cat.items[i];
+            var row = cat.index[i];
+            var m = it.ex.meta;
+            var selected = ed.selected && ed.selected.type === "lib" && ed.selected.key === it.key;
+            return '<li class="trl-lib-item' + (selected ? " is-selected" : "") + '" data-key="' + esc(it.key) + '">' +
+                thumbHtml(it.article.id, it.ex.board, "trl-thumb--lib") +
+                '<button type="button" class="trl-lib-main" data-preview-key="' + esc(it.key) + '">' +
+                '<span class="trl-lib-name">' + esc(it.ex.name) + (favSet[it.key] ? ' <span class="trl-fav-ic" title="Favorito">★</span>' : "") + "</span>" +
+                '<span class="trl-lib-meta">' + esc(row.areaLabel) + " · " + esc(m.level) + " · " + esc(m.minutes[0] === m.minutes[1] ? m.minutes[0] : m.minutes[0] + "–" + m.minutes[1]) + " min · " + esc(m.minPlayers + (m.maxPlayers ? "–" + m.maxPlayers : "+")) + " jug.</span>" +
+                (hasCond ? compatBadge(compatFor(it)) : "") +
+                "</button>" +
+                '<button type="button" class="tb-btn tb-btn--small trl-add-btn" data-quick-add="' + esc(it.key) + '" aria-label="Añadir «' + esc(it.ex.name) + '» al bloque elegido">' + icon("plus") + '<span>Añadir</span></button>' +
+                "</li>";
+        }).join("") + (idx.length > page.length ? '<li class="trl-lib-more-row"><button type="button" class="tb-btn tb-btn--small" data-lib-more>Mostrar más (' + (idx.length - page.length) + ")</button></li>" : "");
+        observeThumbs(ul);
+    }
+
+    // ---------------- Inspector (panel derecho) ----------------
+    function sectionOptions(selected) {
+        return ed.t.secciones.map(function (s) { return '<option value="' + esc(s.id) + '"' + (s.id === selected ? " selected" : "") + ">" + esc(s.nombre) + "</option>"; }).join("");
+    }
+
+    function variantOptions(ex, current) {
+        var E = Ex();
+        var vars = E.variantList(ex);
+        return '<option value="">Original</option>' + ["Adaptación", "Variante", "Progresión", "Regresión"].map(function (g) {
+            var l = vars.filter(function (v) { return v.group === g; });
+            if (!l.length) return "";
+            return '<optgroup label="' + esc(g === "Adaptación" ? "Adaptaciones" : g === "Variante" ? "Variantes" : g === "Progresión" ? "Progresiones" : "Regresiones") + '">' +
+                l.map(function (v) { return '<option value="' + esc(v.key) + '"' + (v.key === current ? " selected" : "") + ">" + esc(v.label) + (v.board ? " · con pizarra" : "") + "</option>"; }).join("") + "</optgroup>";
+        }).join("");
+    }
+
+    function compatHtml(st) {
+        if (!Ex() || !Ex().hasConditions(ed.t)) return '<div class="trl-compat-box trl-compat-box--insuficiente"><p>' + compatBadge(st) + '</p><p class="ac-muted">Cargá las condiciones de la sesión (jugadores, espacio, aros, materiales) para revisar la compatibilidad.</p></div>';
+        var body = "";
+        if (st.issues && st.issues.length) body += "<ul>" + st.issues.map(function (i) { return "<li>" + esc(i.text) + "</li>"; }).join("") + "</ul>";
+        if (st.alternatives && st.alternatives.length) body += '<p>Adaptaciones que lo resuelven:</p><div class="trl-alts">' + st.alternatives.map(function (a) { return '<button type="button" class="tb-btn tb-btn--small" data-use-variant="ad:' + esc(a.id) + '">Usar «' + esc(a.label) + "»</button>"; }).join("") + "</div>";
+        else if (st.id === "adaptar" && st.hard) body += '<p class="ac-muted">Podés incorporarlo igual: vos conocés tu cancha. Queda anotado en la actividad.</p>';
+        if (st.unknown && st.unknown.length) body += '<p class="ac-muted">Sin datos de ' + esc(st.unknown.join(", ")) + ": esa parte no se pudo comprobar.</p>";
+        return '<div class="trl-compat-box trl-compat-box--' + st.id + '"><p>' + compatBadge(st) + "</p>" + body + "</div>";
+    }
+
+    function mountFicha(slot, item, variantKey) {
+        var F = root.BasketExerciseFicha;
+        if (!F) { slot.innerHTML = '<p class="ac-muted">No se pudo cargar la ficha.</p>'; return; }
+        var cat = root.BasketFundCatalog;
+        F.render(slot, item, {
+            isFavorite: host.isFavorite,
+            setFavorite: function (k, on) { host.setFavorite(k, on); drawLibList(); },
+            openInBoard: host.openInBoard || null,
+            openArticle: function () { host.openExercisePage(item.key); },
+            openLibrary: function () { host.openLibraryPage({}); },
+            conceptName: function (id) { var c = cat && cat.getConcept(id); return c ? c.name : null; },
+            openConcept: host.openConcept || null
+        }, { variantKey: variantKey || "" });
+        // Dentro del editor la ficha es de consulta: la ruta superior lleva a la página completa.
+        var crumbs = slot.querySelector(".xf-crumbs");
+        if (crumbs) crumbs.remove();
+    }
+
+    function renderInspector() {
+        var box = ed.root.querySelector(".trl-insp");
+        var sel = ed.selected;
+        var head = '<div class="trl-insp-head"><h3>Detalle</h3><button type="button" class="trl-icon-btn" data-close-insp aria-label="Cerrar el panel de detalle">' + icon("x") + "</button></div>";
+        if (!sel) {
+            box.innerHTML = head + '<div class="trl-insp-empty"><p><strong>Elegí un ejercicio</strong> de la sesión o de la biblioteca para ver su ficha, su pizarra y la simulación.</p><p class="ac-muted">Acá también ajustás la duración, la variante y tus observaciones para esta sesión.</p></div>';
+            return;
+        }
+        if (sel.type === "lib") return renderInspectorLib(box, head, sel.key);
+        var b = C().findItem(ed.t, sel.id);
+        if (!b) { ed.selected = null; return renderInspector(); }
+        var it = itemForBlock(b);
+        var tl = C().timeline(ed.t);
+        var slot = null;
+        tl.sections.forEach(function (s) { s.items.forEach(function (x) { if (x.item === b || String(x.item.id) === String(b.id)) slot = x; }); });
+        var sec = C().findSection(ed.t, b.seccion_id);
+        var common =
+            '<p class="trl-insp-kicker"><span class="trl-dot" style="--c:' + C().colorHex(sec && sec.color) + '" aria-hidden="true"></span>' + esc(sec ? sec.nombre : "") + (slot ? " · " + C().fmtClock(slot.start) + "–" + C().fmtClock(slot.end) : "") + "</p>" +
+            "<h4 class=\"trl-insp-title\">" + esc(b.titulo || "Sin título") + "</h4>";
+        if (C().isPause(b)) {
+            box.innerHTML = head + '<div class="trl-insp-body">' + common +
+                '<div class="trl-grid trl-grid--2"><label class="tb-field"><span>Nombre</span><input data-ifield="titulo" value="' + esc(b.titulo || "") + '"></label>' +
+                '<label class="tb-field"><span>Minutos</span><input type="number" min="1" max="60" data-ifield="duracion_minutos" value="' + esc(b.duracion_minutos) + '"></label></div>' +
+                '<label class="tb-field"><span>Bloque</span><select data-ifield="seccion_id">' + sectionOptions(b.seccion_id) + "</select></label>" + "</div>";
+            return;
+        }
+        if (!b.academy_ref) {
+            var plays = host.plays ? host.plays() : [];
+            var chosen = (b.play_ids || []).map(String);
+            box.innerHTML = head + '<div class="trl-insp-body">' + common +
+                '<p class="trl-origin trl-origin--own">Actividad propia de esta sesión</p>' +
+                '<label class="tb-field"><span>Nombre</span><input data-ifield="titulo" value="' + esc(b.titulo || "") + '" maxlength="140"></label>' +
+                '<div class="trl-grid trl-grid--2"><label class="tb-field"><span>Minutos</span><input type="number" min="1" max="240" data-ifield="duracion_minutos" value="' + esc(b.duracion_minutos) + '"></label>' +
+                '<label class="tb-field"><span>Bloque</span><select data-ifield="seccion_id">' + sectionOptions(b.seccion_id) + "</select></label></div>" +
+                '<label class="tb-field"><span>Organización, desarrollo y consignas</span><textarea rows="7" data-ifield="descripcion">' + esc(b.descripcion || "") + "</textarea></label>" +
+                '<label class="tb-field"><span>Observaciones</span><textarea rows="2" data-ifield="observaciones">' + esc(b.observaciones || "") + "</textarea></label>" +
+                '<fieldset class="trl-plays"><legend>Pizarras de tus jugadas guardadas</legend>' +
+                (plays.length ? plays.map(function (p) {
+                    var thumb = p.steps && p.steps[0] ? p.steps[0] : "";
+                    return '<label class="trl-play"><input type="checkbox" data-play value="' + esc(p.id) + '"' + (chosen.indexOf(String(p.id)) >= 0 ? " checked" : "") + ">" +
+                        (thumb ? '<img src="' + esc(thumb) + '" alt="" loading="lazy">' : '<span class="trl-thumb trl-thumb--empty">' + icon("board") + "</span>") + "<span>" + esc(p.name || "Jugada") + "</span></label>";
+                }).join("") : '<p class="ac-muted">No tenés jugadas guardadas. Las que guardes en la pizarra táctica se pueden adjuntar acá y salen en el PDF.</p>') +
+                "</fieldset></div>";
+            return;
+        }
+        var r = b.academy_ref;
+        var cues = Array.isArray(b.consignas_propias) ? b.consignas_propias.join("\n") : (b.consignas_propias || "");
+        var html = head + '<div class="trl-insp-body">' + common;
+        if (!it) {
+            html += '<p class="trl-origin trl-origin--warn">' + icon("warn") + "Este ejercicio ya no está en la biblioteca. Se conserva lo que se guardó en la sesión.</p>" +
+                '<pre class="trl-snapshot">' + esc(b.descripcion || "") + "</pre>";
+        }
+        html += '<section class="trl-insp-config" aria-label="Ajustes de esta sesión"><h5>Ajustes de esta sesión</h5>' +
+            '<p class="ac-muted trl-note">Cambian solo este entrenamiento. El ejercicio original de la Academia no se modifica.</p>' +
+            '<div class="trl-grid trl-grid--2"><label class="tb-field"><span>Minutos</span><input type="number" min="1" max="240" data-ifield="duracion_minutos" value="' + esc(b.duracion_minutos) + '"></label>' +
+            '<label class="tb-field"><span>Bloque</span><select data-ifield="seccion_id">' + sectionOptions(b.seccion_id) + "</select></label></div>" +
+            (it ? '<label class="tb-field"><span>Variante</span><select data-variant>' + variantOptions(it.ex, r.variant_key || "") + "</select></label>" : "") +
+            '<label class="tb-field"><span>Observaciones</span><textarea rows="2" data-ifield="observaciones">' + esc(b.observaciones || "") + "</textarea></label>" +
+            '<label class="tb-field"><span>Consignas para esta sesión (una por línea)</span><textarea rows="3" data-ifield="consignas_propias" data-lines placeholder="Si lo dejás vacío se usan las del ejercicio">' + esc(cues) + "</textarea></label>" +
+            "</section>";
+        if (it) {
+            html += compatHtml(compatFor(it, variantAdaptation(it, r.variant_key))) +
+                '<div class="trl-insp-links"><button type="button" class="trl-link" data-open-page="' + esc(it.key) + '">Abrir la ficha completa</button></div>' +
+                '<p class="trl-origin">Contenido original de la Academia · ' + esc(it.article.title) + "</p>" +
+                '<div class="trl-ficha-slot"></div>';
+        }
+        html += "</div>";
+        box.innerHTML = html;
+        if (it) mountFicha(box.querySelector(".trl-ficha-slot"), it, r.variant_key || "");
+    }
+
+    function variantAdaptation(it, key) {
+        var v = key ? Ex().variantByKey(it.ex, key) : null;
+        return v ? v.adaptationId : null;
+    }
+
+    function renderInspectorLib(box, head, key) {
+        var hit = catalog().byKey[key];
+        if (!hit) { ed.selected = null; return renderInspector(); }
+        var it = hit.item;
+        var m = it.ex.meta;
+        var sid = ed.targetSection;
+        box.innerHTML = head + '<div class="trl-insp-body">' +
+            '<p class="trl-insp-kicker">Biblioteca · ' + esc(hit.row.areaLabel) + "</p>" +
+            '<h4 class="trl-insp-title">' + esc(it.ex.name) + "</h4>" +
+            compatHtml(compatFor(it)) +
+            '<form class="trl-insp-add" novalidate><h5>Añadir a la sesión</h5>' +
+            '<div class="trl-grid trl-grid--2"><label class="tb-field"><span>Bloque</span><select name="sec">' + (ed.t.secciones.length ? sectionOptions(sid) : '<option value="">Parte principal (nuevo)</option>') + "</select></label>" +
+            '<label class="tb-field"><span>Minutos</span><input type="number" name="min" min="1" max="240" value="' + esc(m.minutes ? m.minutes[1] : 10) + '"></label></div>' +
+            '<label class="tb-field"><span>Variante</span><select name="variant">' + variantOptions(it.ex, "") + "</select></label>" +
+            '<label class="tb-field"><span>Observaciones (opcional)</span><textarea name="notes" rows="2"></textarea></label>' +
+            '<div class="trl-insp-actions"><button type="submit" class="tb-btn tb-btn--accent" data-custom-add="' + esc(key) + '">' + icon("plus") + "Añadir</button>" +
+            '<button type="button" class="trl-link" data-open-page="' + esc(key) + '">Abrir la ficha completa</button></div>' +
+            "</form>" +
+            '<p class="trl-origin">Contenido original de la Academia · ' + esc(it.article.title) + "</p>" +
+            '<div class="trl-ficha-slot"></div></div>';
+        mountFicha(box.querySelector(".trl-ficha-slot"), it, "");
+        var form = box.querySelector(".trl-insp-add");
+        form.addEventListener("change", function (e) {
+            if (e.target.name === "variant") {
+                var ad = variantAdaptation(it, e.target.value);
+                var old = box.querySelector(".trl-compat-box");
+                if (old) old.outerHTML = compatHtml(compatFor(it, ad));
+            }
+        });
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            addFromLibrary(key, {
+                sectionId: form.elements.sec.value || null,
+                minutes: form.elements.min.value,
+                variantKey: form.elements.variant.value || null,
+                notes: form.elements.notes.value.trim(),
+                source: form.querySelector("[data-custom-add]")
+            });
+        });
+    }
+
+    // ---------------- Cambios y guardado ----------------
+    function setPath(obj, path, value) {
+        var parts = path.split(".");
+        var o = obj;
+        for (var i = 0; i < parts.length - 1; i++) {
+            if (!o[parts[i]] || typeof o[parts[i]] !== "object") o[parts[i]] = {};
+            o = o[parts[i]];
+        }
+        o[parts[parts.length - 1]] = value;
+    }
+
+    /*
+     * Cada cambio se escribe enseguida en el dispositivo (no se pierde al recargar ni al cambiar de
+     * pantalla) y se sube a la cuenta con una espera corta (sin una solicitud por tecla).
+     */
+    function commit(next, opts) {
+        opts = opts || {};
+        ed.t = next;
+        var res = host.saveLocal(ed.t);
+        if (res && res.training) ed.t.updated_at = res.training.updated_at;
+        if (res && res.ok === false) { ed.status = "error"; ed.lastError = res.error; updateSaveSlot(); }
+        else { ed.status = "pending"; updateSaveSlot(); }
+        ed.pendingRemote = true;
+        clearTimeout(ed.timer);
+        ed.timer = setTimeout(syncNow, opts.delay != null ? opts.delay : 1200);
+        if (opts.plan !== false) renderPlan({ keepSetup: true, focus: opts.focus });
+        if (opts.top !== false) refreshDuration();
+        if (opts.lib) { drawLibTarget(); drawLibList(); }
+        if (opts.insp) renderInspector();
+    }
+
+    function syncNow() {
+        if (!ed || !ed.pendingRemote) return Promise.resolve();
+        if (ed.saving) { ed.again = true; return ed.saving; }
+        clearTimeout(ed.timer);
+        var current = ed;
+        current.pendingRemote = false;
+        current.status = "saving";
+        updateSaveSlot();
+        current.saving = Promise.resolve(host.syncRemote(current.t, current.baseUpdatedAt)).then(function (r) {
+            r = r || {};
+            current.saving = null;
+            if (r.sync === "remote") {
+                current.baseUpdatedAt = r.training ? r.training.updated_at : current.t.updated_at;
+                current.status = "saved";
+                current.savedAt = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+            } else if (r.sync === "local") current.status = "local";
+            else if (r.sync === "offline") { current.status = "offline"; current.pendingRemote = true; }
+            else if (r.sync === "conflict") { current.status = "conflict"; current.conflict = r.remote; }
+            else { current.status = "error"; current.lastError = r.error; current.pendingRemote = true; }
+            if (ed === current) {
+                updateSaveSlot();
+                if (current.status === "conflict") openConflict();
+                if (current.again) { current.again = false; if (current.pendingRemote) syncNow(); }
+            }
+        }, function (err) {
+            current.saving = null;
+            current.status = "error";
+            current.lastError = err && err.message;
+            current.pendingRemote = true;
+            if (ed === current) updateSaveSlot();
+        });
+        return current.saving;
+    }
+
+    /** Guardar al salir: lo local ya está escrito; se intenta subir lo pendiente. */
+    function flush() {
+        if (!ed) return;
+        var focused = root.document.activeElement;
+        if (focused && ed.root && ed.root.contains(focused) && focused.matches && focused.matches("input,textarea,select")) focused.blur();
+        if (ed.pendingRemote && ed.status !== "conflict") {
+            syncNow();
+            if (host.flushNow) host.flushNow();
+        }
+    }
+
+    function openConflict() {
+        var M = Modal();
+        if (!M || !ed || !ed.conflict) return;
+        var remote = ed.conflict;
+        var deleted = C().isDeleted(remote);
+        var m = M.open({
+            title: deleted ? "Este entrenamiento se eliminó en otro dispositivo" : "Este entrenamiento cambió en otro dispositivo",
+            body: deleted
+                ? "<p>Mientras lo editabas, se eliminó desde otro dispositivo. Tus cambios siguen guardados en este dispositivo.</p>"
+                : "<p>Mientras lo editabas, se guardó otra versión desde otro dispositivo" + (remote.updated_at ? " (" + esc(new Date(remote.updated_at).toLocaleString("es-AR")) + ")" : "") + ". Para no perder nada, no se sobrescribió.</p>" +
+                '<p class="ac-muted">La otra versión: «' + esc(remote.nombre || "Sin nombre") + "» · " + C().totalMinutes(remote) + " min · " + (remote.bloques || []).length + " actividades.</p>",
+            footer: (deleted ? "" : '<button type="button" class="tb-btn" data-c="theirs">Usar la otra versión</button>') +
+                '<button type="button" class="tb-btn" data-c="copy">Guardar la mía como copia</button>' +
+                '<button type="button" class="tb-btn tb-btn--accent" data-c="mine">' + (deleted ? "Restaurar con mis cambios" : "Quedarme con la mía") + "</button>",
+            className: "trl-modal"
+        });
+        m.footer.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-c]");
+            if (!b) return;
+            var c = b.getAttribute("data-c");
+            m.close(c);
+            if (!ed) return;
+            ed.conflict = null;
+            if (c === "theirs") {
+                host.saveLocal(remote, { keepStamp: true });
+                ed.baseUpdatedAt = remote.updated_at;
+                ed.status = "saved";
+                renderEditor(remote.id);
+            } else if (c === "copy") {
+                var copy = C().duplicateTraining(ed.t, { now: new Date().toISOString(), fecha: ed.t.fecha });
+                copy.nombre = (ed.t.nombre || "Entrenamiento") + " (mi versión)";
+                copy.estado = ed.t.estado || "borrador";
+                host.saveLocal(remote, { keepStamp: true });
+                host.saveLocal(copy);
+                host.syncRemote(copy, null);
+                ed.baseUpdatedAt = remote.updated_at;
+                ed.pendingRemote = false;
+                toast("Tu versión quedó guardada como copia.");
+                host.navigate("trlab_editor__" + copy.id);
+            } else {
+                ed.baseUpdatedAt = remote.updated_at;
+                ed.pendingRemote = true;
+                syncNow();
+            }
+        });
+    }
+
+    // ---------------- Acciones del editor ----------------
+    function addFromLibrary(key, opts) {
+        opts = opts || {};
+        var hit = catalog().byKey[key];
+        if (!hit || !Ex()) return;
+        var lockKey = key + "|" + (opts.source ? "custom" : "quick");
+        if (ed.addLocks[lockKey]) return; // segundo clic de un doble clic: no duplica
+        ed.addLocks[lockKey] = true;
+        setTimeout(function () { if (ed) delete ed.addLocks[lockKey]; }, 700);
+        var it = hit.item;
+        var sid = opts.sectionId || ed.targetSection;
+        var sec = C().findSection(ed.t, sid);
+        var block = Ex().buildBlock(it, {
+            variantKey: opts.variantKey || null,
+            minutes: opts.minutes || (it.ex.meta.minutes ? it.ex.meta.minutes[1] : 10),
+            notes: opts.notes || "",
+            blockType: (sec && sec.tipo) || it.ex.meta.blockType || "ejercicio"
+        });
+        var adId = block.academy_ref.adaptation_id;
+        var r = Ex().hasConditions(ed.t) ? Ex().checkCompatibility(it.ex, trainingConditions(), adId) : null;
+        var hard = r ? r.issues.filter(function (i) { return !i.soft; }).map(function (i) { return i.text; }) : [];
+        if (hard.length) block.incompatibilidades = hard;
+        block.added_at = new Date().toISOString();
+        block.play_ids = [];
+        var res = C().addItem(ed.t, block, sec ? sec.id : null);
+        if (!ed.targetSection) ed.targetSection = res.item.seccion_id;
+        var addedId = res.item.id;
+        commit(res.training, { lib: false, delay: 600 });
+        drawLibTarget();
+        var secName = (C().findSection(ed.t, res.item.seccion_id) || {}).nombre || "la sesión";
+        if (opts.source) {
+            var btn = opts.source;
+            btn.disabled = true;
+            setTimeout(function () { btn.disabled = false; }, 700);
+        } else {
+            var qb = ed.root.querySelector('[data-quick-add="' + cssEsc(key) + '"]');
+            if (qb) {
+                qb.classList.add("is-done");
+                qb.querySelector("span").textContent = "Añadido";
+                setTimeout(function () { if (qb.isConnected) { qb.classList.remove("is-done"); qb.querySelector("span").textContent = "Añadir"; } }, 1400);
+            }
+        }
+        toast("«" + it.ex.name + "» añadido a " + secName + (hard.length ? " (revisá las condiciones)" : "") + ".", {
+            label: "Deshacer",
+            run: function () {
+                if (!ed) return;
+                commit(C().removeItem(ed.t, addedId).training, { insp: ed.selected && String(ed.selected.id) === String(addedId) });
+            }
+        });
+    }
+
+    function cssEsc(s) { return root.CSS && root.CSS.escape ? root.CSS.escape(s) : String(s).replace(/["\\]/g, "\\$&"); }
+
+    function removeWithUndo(itemId) {
+        var r = C().removeItem(ed.t, itemId);
+        if (!r.removed) return;
+        if (ed.selected && ed.selected.type === "item" && String(ed.selected.id) === String(itemId)) ed.selected = null;
+        commit(r.training, { insp: true });
+        toast("«" + (r.removed.item.titulo || "Actividad") + "» eliminado.", {
+            label: "Deshacer",
+            run: function () { if (ed) commit(C().restoreItem(ed.t, r.removed)); }
+        });
+    }
+
+    function removeSectionFlow(id) {
+        var s = C().findSection(ed.t, id);
+        if (!s) return;
+        var items = C().itemsOf(ed.t, id);
+        var run = function () {
+            var r = C().removeSection(ed.t, id);
+            if (ed.targetSection === id) ed.targetSection = r.training.secciones[0] ? r.training.secciones[0].id : null;
+            if (ed.selected && ed.selected.type === "item" && !C().findItem(r.training, ed.selected.id)) ed.selected = null;
+            commit(r.training, { lib: true, insp: true });
+            toast("Bloque «" + s.nombre + "» eliminado.", { label: "Deshacer", run: function () { if (ed) commit(C().restoreSection(ed.t, r.removed), { lib: true }); } });
+        };
+        if (!items.length || !Modal()) return run();
+        var m = Modal().open({
+            title: "Eliminar el bloque «" + esc(s.nombre) + "»",
+            body: "<p>Tiene " + items.length + (items.length === 1 ? " actividad" : " actividades") + ". Se eliminan de esta sesión (los ejercicios de la Academia no cambian).</p><p class=\"ac-muted\">Si querés conservarlas, movelas antes a otro bloque.</p>",
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn tb-btn--danger" data-ok>Eliminar bloque</button>',
+            className: "trl-modal"
+        });
+        m.footer.querySelector("[data-ok]").addEventListener("click", function () { m.close("ok"); run(); });
+    }
+
+    function select(sel) {
+        ed.selected = sel;
+        ed.inspectorOpen = true;
+        ed.root.setAttribute("data-inspector", "open");
+        ed.root.querySelectorAll(".trl-item.is-selected,.trl-lib-item.is-selected").forEach(function (n) { n.classList.remove("is-selected"); });
+        var node = sel.type === "item" ? ed.root.querySelector('.trl-item[data-item="' + cssEsc(sel.id) + '"]') : ed.root.querySelector('.trl-lib-item[data-key="' + cssEsc(sel.key) + '"]');
+        if (node) node.classList.add("is-selected");
+        renderInspector();
+        if (isNarrow()) setPanel("insp");
+        var insp = ed.root.querySelector(".trl-insp");
+        insp.scrollTop = 0;
+        if (isDrawer()) {
+            var closeBtn = insp.querySelector("[data-close-insp]");
+            if (closeBtn) closeBtn.focus({ preventScroll: true });
+        }
+    }
+
+    /*
+     * La distribución depende del ancho real del editor (no de la ventana: el menú lateral ocupa lugar):
+     *   wide   ≥ 1300 px  biblioteca · sesión · detalle
+     *   mid    ≥ 880 px   biblioteca · sesión, y el detalle como panel lateral superpuesto
+     *   narrow < 880 px   un panel a la vez, con pestañas (tablet vertical y celular)
+     */
+    function layoutFor(w) { return w >= 1300 ? "wide" : w >= 880 ? "mid" : "narrow"; }
+    function applyLayout() {
+        if (!ed || !ed.root) return;
+        var l = layoutFor(ed.root.clientWidth || (root.innerWidth || 1200));
+        if (ed.root.getAttribute("data-layout") !== l) ed.root.setAttribute("data-layout", l);
+    }
+    function isNarrow() { return !!ed && ed.root.getAttribute("data-layout") === "narrow"; }
+    function isDrawer() { return !!ed && ed.root.getAttribute("data-layout") === "mid"; }
+    function isMobile() { return root.matchMedia && root.matchMedia("(max-width: 760px)").matches; }
+
+    function setPanel(p) {
+        ed.panel = p;
+        ed.root.setAttribute("data-panel", p);
+        syncPanels();
+        var target = ed.root.querySelector(p === "lib" ? ".trl-lib" : p === "insp" ? ".trl-insp" : ".trl-plan");
+        if (target && isMobile()) {
+            var sc = target.closest(".content") || root.document.scrollingElement;
+            var top = ed.root.querySelector(".trl-mobtabs");
+            if (top && sc) sc.scrollTop = Math.max(0, top.offsetTop - 4);
+        }
+    }
+    function syncPanels() {
+        ed.root.querySelectorAll("[data-panel-btn]").forEach(function (b) {
+            if (!b.closest(".trl-mobtabs")) return;
+            var on = b.getAttribute("data-panel-btn") === ed.panel;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+    }
+
+    // ---------------- Menús contextuales ----------------
+    function closeMenu() {
+        var old = root.document.querySelector(".trl-menu");
+        if (old) old.remove();
+    }
+    function openMenu(btn, kind, id) {
+        closeMenu();
+        var entries = [];
+        if (kind === "item") {
+            var b = C().findItem(ed.t, id);
+            if (!b) return;
+            entries.push(["open", "Ver detalle", "eye"], ["dup", "Duplicar", "copy"], ["up", "Subir", "up"], ["down", "Bajar", "down"]);
+            ed.t.secciones.filter(function (s) { return s.id !== b.seccion_id; }).forEach(function (s) { entries.push(["moveto:" + s.id, "Mover a «" + s.nombre + "»", "list"]); });
+            if (b.academy_ref && itemForBlock(b)) entries.push(["page", "Abrir la ficha completa", "book"]);
+            entries.push(["del", "Eliminar", "trash", true]);
+        } else {
+            var s = C().findSection(ed.t, id);
+            if (!s) return;
+            entries.push(["rename", "Renombrar", "note"], ["sup", "Subir bloque", "up"], ["sdown", "Bajar bloque", "down"], ["sdup", "Duplicar bloque", "copy"]);
+            C().COLORS.forEach(function (c) { entries.push(["color:" + c[0], "Color " + c[0] + (s.color === c[0] ? " ✓" : ""), "dot:" + c[1]]); });
+            entries.push(["sdel", "Eliminar bloque", "trash", true]);
+        }
+        var menu = root.document.createElement("div");
+        menu.className = "trl-menu";
+        menu.setAttribute("role", "menu");
+        menu.innerHTML = entries.map(function (e) {
+            var ic = e[2].indexOf("dot:") === 0 ? '<span class="trl-dot" style="--c:' + e[2].slice(4) + '" aria-hidden="true"></span>' : icon(e[2]);
+            return '<button type="button" role="menuitem" class="trl-menu-item' + (e[3] ? " trl-danger" : "") + '" data-m="' + esc(e[0]) + '">' + ic + "<span>" + esc(e[1]) + "</span></button>";
+        }).join("");
+        root.document.body.appendChild(menu);
+        var r = btn.getBoundingClientRect();
+        var mh = menu.offsetHeight;
+        var mw = menu.offsetWidth;
+        var top = r.bottom + 4;
+        if (top + mh > root.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+        menu.style.top = top + "px";
+        menu.style.left = Math.max(8, Math.min(root.innerWidth - mw - 8, r.right - mw)) + "px";
+        var first = menu.querySelector("button");
+        if (first) first.focus();
+        menu.addEventListener("keydown", function (e) {
+            var items = Array.prototype.slice.call(menu.querySelectorAll("button"));
+            var i = items.indexOf(root.document.activeElement);
+            if (e.key === "ArrowDown") { e.preventDefault(); items[(i + 1) % items.length].focus(); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+            else if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); closeMenu(); btn.focus(); }
+        });
+        menu.addEventListener("click", function (e) {
+            var x = e.target.closest("[data-m]");
+            if (!x) return;
+            var act = x.getAttribute("data-m");
+            closeMenu();
+            menuAction(kind, id, act, btn);
+        });
+        setTimeout(function () {
+            root.document.addEventListener("pointerdown", function outside(ev) {
+                if (!menu.contains(ev.target)) { closeMenu(); root.document.removeEventListener("pointerdown", outside, true); }
+            }, true);
+        }, 0);
+    }
+
+    function menuAction(kind, id, act, btn) {
+        if (kind === "item") {
+            if (act === "open") return select({ type: "item", id: id });
+            if (act === "dup") { var d = C().duplicateItem(ed.t, id); commit(d.training); return toast("Actividad duplicada."); }
+            if (act === "up" || act === "down") return commit(C().moveItemBy(ed.t, id, act === "up" ? -1 : 1), { focus: '[data-menu="item"][data-id="' + cssEsc(String(id)) + '"]' });
+            if (act.indexOf("moveto:") === 0) { var sid = act.slice(7); commit(C().moveItem(ed.t, id, sid, C().itemsOf(ed.t, sid).length), { insp: true }); return toast("Movido a «" + C().findSection(ed.t, sid).nombre + "»."); }
+            if (act === "page") { var b = C().findItem(ed.t, id); var it = itemForBlock(b); if (it) host.openExercisePage(it.key); return; }
+            if (act === "del") return removeWithUndo(id);
+        } else {
+            if (act === "rename") { var inp = ed.root.querySelector('[data-sec-name="' + cssEsc(id) + '"]'); if (inp) { inp.focus(); inp.select(); } return; }
+            if (act === "sup" || act === "sdown") return commit(C().moveSectionBy(ed.t, id, act === "sup" ? -1 : 1), { lib: true, focus: '[data-menu="section"][data-id="' + cssEsc(id) + '"]' });
+            if (act === "sdup") { var r = C().duplicateSection(ed.t, id); commit(r.training, { lib: true }); return toast("Bloque duplicado con sus actividades."); }
+            if (act.indexOf("color:") === 0) return commit(C().updateSection(ed.t, id, { color: act.slice(6) }), { insp: true });
+            if (act === "sdel") return removeSectionFlow(id);
+        }
+    }
+
+    // ---------------- Arrastrar y soltar (mouse y pantallas táctiles) ----------------
+    var drag = null;
+    function startDrag(e, handle) {
+        if (e.button != null && e.button !== 0) return;
+        var kind = handle.getAttribute("data-drag");
+        var node = kind === "item" ? handle.closest(".trl-item") : handle.closest(".trl-sec");
+        if (!node) return;
+        e.preventDefault();
+        var rect = node.getBoundingClientRect();
+        var ghost = node.cloneNode(true);
+        ghost.classList.add("trl-ghost");
+        ghost.style.width = rect.width + "px";
+        ghost.style.left = rect.left + "px";
+        ghost.style.top = rect.top + "px";
+        root.document.body.appendChild(ghost);
+        node.classList.add("is-dragging");
+        var ind = root.document.createElement(kind === "item" ? "li" : "div");
+        ind.className = "trl-drop-ind";
+        ind.setAttribute("aria-hidden", "true");
+        drag = { kind: kind, id: kind === "item" ? node.getAttribute("data-item") : node.getAttribute("data-sec"), node: node, ghost: ghost, ind: ind, dy: e.clientY - rect.top, dx: e.clientX - rect.left, moved: false, pointerId: e.pointerId, scroller: ed.root.querySelector(".trl-plan") };
+        try { handle.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
+        handle.addEventListener("pointermove", moveDrag);
+        handle.addEventListener("pointerup", endDrag);
+        handle.addEventListener("pointercancel", cancelDrag);
+        drag.handle = handle;
+    }
+    function scrollerOf() {
+        var plan = ed.root.querySelector(".trl-plan");
+        if (plan && plan.scrollHeight > plan.clientHeight + 4 && getComputedStyle(plan).overflowY !== "visible") return plan;
+        return ed.root.closest(".content") || root.document.scrollingElement;
+    }
+    function moveDrag(e) {
+        if (!drag) return;
+        drag.moved = true;
+        drag.ghost.style.top = (e.clientY - drag.dy) + "px";
+        drag.ghost.style.left = (e.clientX - drag.dx) + "px";
+        var sc = scrollerOf();
+        var sr = sc === root.document.scrollingElement ? { top: 0, bottom: root.innerHeight } : sc.getBoundingClientRect();
+        if (e.clientY < sr.top + 60) sc.scrollTop -= 14; else if (e.clientY > sr.bottom - 60) sc.scrollTop += 14;
+        drag.ghost.style.display = "none";
+        var el = root.document.elementFromPoint(e.clientX, e.clientY);
+        drag.ghost.style.display = "";
+        if (!el) return;
+        if (drag.kind === "item") {
+            var over = el.closest(".trl-item");
+            var list = el.closest(".trl-items") || (el.closest(".trl-sec") && el.closest(".trl-sec").querySelector(".trl-items"));
+            if (over && over !== drag.node) {
+                var r = over.getBoundingClientRect();
+                over.parentNode.insertBefore(drag.ind, e.clientY < r.top + r.height / 2 ? over : over.nextSibling);
+            } else if (list && !over) {
+                var empty = list.querySelector(".trl-sec-empty");
+                if (empty) list.insertBefore(drag.ind, empty); else if (!list.contains(drag.ind)) list.appendChild(drag.ind);
+            }
+        } else {
+            var sec = el.closest(".trl-sec");
+            if (sec && sec !== drag.node) {
+                var rs = sec.getBoundingClientRect();
+                sec.parentNode.insertBefore(drag.ind, e.clientY < rs.top + rs.height / 2 ? sec : sec.nextSibling);
+            }
+        }
+    }
+    function finishDrag() {
+        if (!drag) return;
+        drag.handle.removeEventListener("pointermove", moveDrag);
+        drag.handle.removeEventListener("pointerup", endDrag);
+        drag.handle.removeEventListener("pointercancel", cancelDrag);
+        drag.ghost.remove();
+        drag.node.classList.remove("is-dragging");
+    }
+    function endDrag() {
+        if (!drag) return;
+        var d = drag;
+        finishDrag();
+        drag = null;
+        if (!d.ind.parentNode) return;
+        if (d.kind === "item") {
+            var list = d.ind.closest(".trl-items");
+            var sid = list && list.getAttribute("data-sec-list");
+            var index = 0;
+            var n = d.ind.previousElementSibling;
+            while (n) { if (n.classList.contains("trl-item") && n !== d.node) index++; n = n.previousElementSibling; }
+            d.ind.remove();
+            if (sid) commit(C().moveItem(ed.t, d.id, sid, index), { focus: '.trl-item[data-item="' + cssEsc(d.id) + '"] .trl-grip' });
+        } else {
+            var idx = 0;
+            var p = d.ind.previousElementSibling;
+            while (p) { if (p.classList.contains("trl-sec") && p !== d.node) idx++; p = p.previousElementSibling; }
+            d.ind.remove();
+            commit(C().moveSection(ed.t, d.id, idx), { lib: true });
+        }
+    }
+    function cancelDrag() {
+        if (!drag) return;
+        var d = drag;
+        finishDrag();
+        drag = null;
+        if (d.ind.parentNode) d.ind.remove();
+    }
+
+    // ---------------- Eventos del editor ----------------
+    function readField(el) {
+        var v = el.type === "checkbox" ? el.checked : el.value;
+        if (el.hasAttribute("data-lines")) return lines(v);
+        if (el.hasAttribute("data-num") || el.type === "number") return v === "" ? null : Number(v);
+        return v;
+    }
+
+    function onFieldInput(el, isChange) {
+        var field = el.getAttribute("data-field");
+        var t = C().clone(ed.t);
+        var v = readField(el);
+        if (field === "duracion_objetivo") v = v ? Math.max(0, Math.round(v)) : null;
+        if (field === "estado" && !v) return;
+        setPath(t, field, v);
+        var structural = field === "duracion_objetivo" || field.indexOf("condiciones.") === 0;
+        commit(t, { plan: false, top: field !== "nombre", lib: isChange && field.indexOf("condiciones.") === 0, insp: isChange && field.indexOf("condiciones.") === 0 && !!ed.selected });
+        if (structural && isChange) {
+            var tlBox = ed.root.querySelector(".trl-timeline");
+            if (tlBox) tlBox.outerHTML = timelineHtml();
+        }
+        if (field === "estado") refreshDuration();
+    }
+
+    function bindEditor() {
+        var r = ed.root;
+        r.addEventListener("input", function (e) {
+            var el = e.target;
+            if (el.hasAttribute("data-field") && el.tagName !== "SELECT" && el.type !== "date" && el.type !== "time") onFieldInput(el, false);
+            else if (el.hasAttribute("data-ifield") && el.tagName === "TEXTAREA") onItemField(el, false);
+        });
+        r.addEventListener("change", function (e) {
+            var el = e.target;
+            if (el.hasAttribute("data-field")) { onFieldInput(el, true); if (el.tagName === "SELECT" || el.type === "date" || el.type === "time") renderTopbarSafe(); return; }
+            if (el.hasAttribute("data-mat")) {
+                var t = C().clone(ed.t);
+                t.condiciones = t.condiciones || {};
+                t.condiciones.materiales = Array.prototype.map.call(r.querySelectorAll("[data-mat]:checked"), function (x) { return x.value; });
+                commit(t, { plan: false, lib: true, insp: !!ed.selected });
+                return;
+            }
+            if (el.hasAttribute("data-min-input")) {
+                commit(C().updateItem(ed.t, el.getAttribute("data-min-input"), { duracion_minutos: el.value }), { insp: isSelected(el.getAttribute("data-min-input")) });
+                return;
+            }
+            if (el.hasAttribute("data-sec-name")) {
+                commit(C().updateSection(ed.t, el.getAttribute("data-sec-name"), { nombre: el.value }), { lib: true, insp: !!ed.selected });
+                return;
+            }
+            if (el.hasAttribute("data-lib-target")) { ed.targetSection = el.value; renderPlan({ keepSetup: true }); return; }
+            if (el.hasAttribute("data-ifield")) { onItemField(el, true); return; }
+            if (el.hasAttribute("data-variant")) { changeVariant(el.value); return; }
+            if (el.hasAttribute("data-play")) {
+                var ids = Array.prototype.map.call(r.querySelectorAll("[data-play]:checked"), function (x) { var n = Number(x.value); return isNaN(n) ? x.value : n; });
+                commit(C().updateItem(ed.t, ed.selected.id, { play_ids: ids }));
+            }
+        });
+        r.addEventListener("keydown", function (e) {
+            var grip = e.target.closest && e.target.closest("[data-drag]");
+            if (grip && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
+                e.preventDefault();
+                var delta = e.key === "ArrowUp" ? -1 : 1;
+                if (grip.getAttribute("data-drag") === "item") {
+                    var id = grip.closest(".trl-item").getAttribute("data-item");
+                    commit(C().moveItemBy(ed.t, id, delta), { focus: '.trl-item[data-item="' + cssEsc(id) + '"] .trl-grip' });
+                } else {
+                    var sid = grip.closest(".trl-sec").getAttribute("data-sec");
+                    commit(C().moveSectionBy(ed.t, sid, delta), { lib: true, focus: '.trl-sec[data-sec="' + cssEsc(sid) + '"] > .trl-sec-head .trl-grip' });
+                }
+                return;
+            }
+            if (e.key === "Enter" && e.target.matches && e.target.matches(".trl-sec-name,.trl-min-input,.trl-name")) { e.preventDefault(); e.target.blur(); }
+            if ((e.ctrlKey || e.metaKey) && e.key === "s") { e.preventDefault(); explicitSave(); }
+        });
+        r.addEventListener("pointerdown", function (e) {
+            var h = e.target.closest("[data-drag]");
+            if (h) startDrag(e, h);
+        });
+        r.addEventListener("click", function (e) {
+            var el;
+            if ((el = e.target.closest("[data-nav]"))) { host.navigate(el.getAttribute("data-nav")); return; }
+            if (e.target.closest("[data-save]")) { explicitSave(); return; }
+            if (e.target.closest("[data-preview]")) { flush(); host.print(ed.t, { preview: true }); return; }
+            if (e.target.closest("[data-pdf]")) { flush(); host.print(ed.t, {}); return; }
+            if (e.target.closest("[data-retry]")) { if (ed.status === "conflict") openConflict(); else { ed.pendingRemote = true; syncNow(); } return; }
+            if (e.target.closest("[data-toggle-insp]")) {
+                ed.inspectorOpen = !ed.inspectorOpen;
+                r.setAttribute("data-inspector", ed.inspectorOpen ? "open" : "closed");
+                e.target.closest("[data-toggle-insp]").setAttribute("aria-pressed", ed.inspectorOpen ? "true" : "false");
+                if (isNarrow()) setPanel(ed.inspectorOpen ? "insp" : "plan");
+                return;
+            }
+            if (e.target.closest("[data-close-insp]")) {
+                ed.inspectorOpen = false;
+                r.setAttribute("data-inspector", "closed");
+                if (isNarrow()) setPanel("plan");
+                return;
+            }
+            if ((el = e.target.closest("[data-panel-btn]"))) { setPanel(el.getAttribute("data-panel-btn")); return; }
+            if ((el = e.target.closest("[data-step-min], [data-min]"))) {
+                var id = el.getAttribute("data-id");
+                var b = C().findItem(ed.t, id);
+                if (b) commit(C().updateItem(ed.t, id, { duracion_minutos: (Number(b.duracion_minutos) || 0) + Number(el.getAttribute("data-min")) }), { focus: '[data-min="' + el.getAttribute("data-min") + '"][data-id="' + cssEsc(id) + '"]', insp: isSelected(id) });
+                return;
+            }
+            if ((el = e.target.closest("[data-select]"))) { select({ type: "item", id: el.getAttribute("data-select") }); return; }
+            if ((el = e.target.closest("[data-menu]"))) { openMenu(el, el.getAttribute("data-menu"), el.getAttribute("data-id")); return; }
+            if ((el = e.target.closest("[data-collapse]"))) {
+                var s = C().findSection(ed.t, el.getAttribute("data-collapse"));
+                commit(C().updateSection(ed.t, s.id, { colapsada: !s.colapsada }), { focus: '[data-collapse="' + cssEsc(s.id) + '"]' });
+                return;
+            }
+            if ((el = e.target.closest("[data-target]"))) {
+                ed.targetSection = el.getAttribute("data-target");
+                renderPlan({ keepSetup: true });
+                drawLibTarget();
+                if (isNarrow()) setPanel("lib");
+                var q = r.querySelector('.trl-lib input[name="q"]');
+                if (q && !isMobile()) q.focus();
+                return;
+            }
+            if ((el = e.target.closest("[data-custom]"))) {
+                var res = C().addItem(ed.t, C().customItem({ titulo: "Actividad propia", duracion_minutos: 10, tipo_bloque: (C().findSection(ed.t, el.getAttribute("data-custom")) || {}).tipo || "ejercicio" }), el.getAttribute("data-custom"));
+                commit(res.training);
+                select({ type: "item", id: res.item.id });
+                var inp = r.querySelector('.trl-insp [data-ifield="titulo"]');
+                if (inp) { inp.focus(); inp.select(); }
+                return;
+            }
+            if ((el = e.target.closest("[data-pause]"))) {
+                commit(C().addItem(ed.t, C().pauseItem(2, "Hidratación"), el.getAttribute("data-pause")).training);
+                toast("Pausa de hidratación añadida (2 min).");
+                return;
+            }
+            if (e.target.closest("[data-add-sec]")) {
+                var preset = r.querySelector(".trl-preset").value;
+                var added = C().addSection(ed.t, preset ? { preset: preset } : { nombre: "Bloque nuevo" });
+                ed.targetSection = added.section.id;
+                commit(added.training, { lib: true, focus: '[data-sec-name="' + cssEsc(added.section.id) + '"]' });
+                return;
+            }
+            if ((el = e.target.closest("[data-quick-add]"))) { addFromLibrary(el.getAttribute("data-quick-add"), {}); return; }
+            if ((el = e.target.closest("[data-preview-key]"))) { select({ type: "lib", key: el.getAttribute("data-preview-key") }); return; }
+            if (e.target.closest("[data-lib-more]")) { ed.lib.shown = (ed.lib.shown || 40) + 40; drawLibList(); return; }
+            if ((el = e.target.closest("[data-open-page]"))) { host.openExercisePage(el.getAttribute("data-open-page")); return; }
+            if ((el = e.target.closest("[data-use-variant]"))) {
+                if (ed.selected && ed.selected.type === "item") changeVariant(el.getAttribute("data-use-variant"));
+                else { var sv = r.querySelector('.trl-insp-add select[name="variant"]'); if (sv) { sv.value = el.getAttribute("data-use-variant"); sv.dispatchEvent(new root.Event("change", { bubbles: true })); } }
+                return;
+            }
+            if (e.target.closest("[data-use-cond]")) {
+                var t = C().clone(ed.t);
+                t.condiciones = C().clone(ed.suggestCond.condiciones);
+                ed.suggestCond = null;
+                commit(t, { plan: true, lib: true });
+                var setup = r.querySelector(".trl-setup");
+                if (setup) { setup.outerHTML = setupHtml(); }
+                toast("Condiciones copiadas a esta sesión.");
+                return;
+            }
+            if (e.target.closest("[data-dismiss-cond]")) { ed.suggestCond = null; var su = r.querySelector(".trl-suggest"); if (su) su.remove(); }
+        });
+        r.querySelector(".trl-plan").addEventListener("toggle", function (e) {
+            if (e.target.classList && e.target.classList.contains("trl-setup")) ed.setupOpen = e.target.open;
+        }, true);
+        ed.onKey = function (e) {
+            if (e.key !== "Escape") return;
+            if (drag) { cancelDrag(); return; }
+            if (isDrawer() && ed.inspectorOpen && !root.document.querySelector(".tb-modal, .trl-menu")) {
+                ed.inspectorOpen = false;
+                ed.root.setAttribute("data-inspector", "closed");
+            }
+        };
+        root.document.addEventListener("keydown", ed.onKey);
+        ed.onOnline = function () {
+            if (!ed) return;
+            if (root.navigator.onLine && ed.pendingRemote) syncNow();
+            else if (!root.navigator.onLine && ed.status !== "local") { ed.status = "offline"; updateSaveSlot(); }
+        };
+        root.addEventListener("online", ed.onOnline);
+        root.addEventListener("offline", ed.onOnline);
+    }
+
+    function renderTopbarSafe() { if (ed) refreshDuration(); }
+    function isSelected(id) { return !!(ed.selected && ed.selected.type === "item" && String(ed.selected.id) === String(id)); }
+
+    function onItemField(el, isChange) {
+        if (!ed.selected || ed.selected.type !== "item") return;
+        var f = el.getAttribute("data-ifield");
+        var v = readField(el);
+        var patch = {};
+        patch[f] = f === "consignas_propias" ? (v.length ? v : null) : v;
+        if (f === "seccion_id") {
+            var b = C().findItem(ed.t, ed.selected.id);
+            commit(C().moveItem(ed.t, ed.selected.id, v, C().itemsOf(ed.t, v).length), { insp: true });
+            return b;
+        }
+        var next = C().updateItem(ed.t, ed.selected.id, patch);
+        commit(next, { plan: isChange || f === "titulo", insp: false, top: f === "duracion_minutos" });
+        if (isChange && (f === "titulo" || f === "duracion_minutos")) {
+            var title = ed.root.querySelector(".trl-insp-title");
+            if (title && f === "titulo") title.textContent = v || "Sin título";
+        }
+    }
+
+    function changeVariant(key) {
+        var b = C().findItem(ed.t, ed.selected.id);
+        var it = itemForBlock(b);
+        if (!b || !it) return;
+        var fresh = Ex().buildBlock(it, { variantKey: key || null, minutes: b.duracion_minutos, notes: b.observaciones, blockType: b.tipo_bloque });
+        var r = Ex().hasConditions(ed.t) ? Ex().checkCompatibility(it.ex, trainingConditions(), fresh.academy_ref.adaptation_id) : null;
+        var hard = r ? r.issues.filter(function (i) { return !i.soft; }).map(function (i) { return i.text; }) : [];
+        commit(C().updateItem(ed.t, b.id, { academy_ref: fresh.academy_ref, titulo: fresh.titulo, descripcion: fresh.descripcion, incompatibilidades: hard.length ? hard : undefined }), { insp: true });
+        toast(key ? "Variante cambiada: la pizarra y el PDF usan la nueva." : "Volviste a la versión original.");
+    }
+
+    function explicitSave() {
+        if (!ed) return;
+        var focused = root.document.activeElement;
+        if (focused && ed.root.contains(focused) && focused.matches("input,textarea")) focused.blur();
+        ed.pendingRemote = true;
+        syncNow();
+    }
+
+    return {
+        render: render,
+        flush: flush,
+        activeTrainingId: activeTrainingId,
+        isEditing: function (id) { return !!ed && (id == null || String(ed.t.id) === String(id)); },
+        openNewModal: function (opts) {
+            if (!host && typeof window.getTrainingLabHost === "function") host = window.getTrainingLabHost();
+            return host ? openNewModal(opts) : null;
+        },
+        _state: function () { return ed; }
+    };
+});

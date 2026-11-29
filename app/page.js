@@ -205,7 +205,9 @@ export default async function HomePage() {
       <Script src="/assets/js/academy.js?v=20261128z" strategy="afterInteractive" />
       <Script src="/assets/js/drill-templates.js?v=20261129a" strategy="afterInteractive" />
       <Script src="/assets/js/modal-kit.js?v=20261128x" strategy="afterInteractive" />
-      <Script src="/assets/js/exercises.js?v=20261128z" strategy="afterInteractive" />
+      <Script src="/assets/js/exercises.js?v=20261129t" strategy="afterInteractive" />
+      <Script src="/assets/js/training-lab-core.js?v=20261129t" strategy="afterInteractive" />
+      <Script src="/assets/js/training-lab.js?v=20261129t" strategy="afterInteractive" />
       <Script src="/assets/js/exercise-ficha.js?v=20261128z" strategy="afterInteractive" />
       <Script src="/assets/js/assistant-bridge.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/challenges.js?v=20261126i" strategy="afterInteractive" />
@@ -243,7 +245,7 @@ export default async function HomePage() {
       <Script src="/assets/js/tactical-media.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-catalog.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-lab.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/main.js?v=20261128z" strategy="afterInteractive" />
+      <Script src="/assets/js/main.js?v=20261129t" strategy="afterInteractive" />
       <Script id="legacy-toggle-sidebar" strategy="afterInteractive">
         {toggleSidebarScript}
       </Script>

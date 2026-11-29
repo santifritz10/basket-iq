@@ -764,68 +764,6 @@ function getBloquePlayIds(bloque) {
     return Array.isArray(bloque && bloque.play_ids) ? bloque.play_ids : [];
 }
 
-function getPlaybookPlaysForBlock(bloque) {
-    return getBloquePlayIds(bloque)
-        .map(function (id) {
-            loadSavedPlaysFromStorage();
-            return savedPlays.find(function (p) { return String(p.id) === String(id); });
-        })
-        .filter(Boolean);
-}
-
-function buildBloquePlaybookPickerHtml(selectedIds) {
-    loadSavedPlaysFromStorage();
-    const selected = new Set((selectedIds || []).map(String));
-    if (!savedPlays.length) {
-        return (
-            '<div class="bloque-playbook-picker bloque-playbook-empty">' +
-            '<p class="bloque-playbook-hint">No tenés jugadas en el playbook. Creá una en la ' +
-            '<button type="button" class="link-btn" onclick="loadBoard(); cerrarModalBloque();">pizarra virtual</button> ' +
-            'y guardala con <strong>Guardar jugada</strong>.</p>' +
-            "</div>"
-        );
-    }
-    let html =
-        '<div class="form-row bloque-playbook-picker">' +
-        '<label>Pizarras del playbook</label>' +
-        '<p class="bloque-playbook-hint">Elegí jugadas guardadas de tu biblioteca para este bloque.</p>' +
-        '<div class="bloque-playbook-list">';
-    savedPlays.forEach(function (play) {
-        const pid = String(play.id);
-        const checked = selected.has(pid) ? " checked" : "";
-        const thumb = play.steps && play.steps[0] ? play.steps[0] : "";
-        const stepCount = (play.steps || []).length;
-        html +=
-            '<label class="bloque-playbook-option">' +
-            '<input type="checkbox" name="bloque_play_ids" value="' + pid + '"' + checked + ">" +
-            '<span class="bloque-playbook-option-body">' +
-            (thumb
-                ? '<img src="' + thumb + '" alt="" class="bloque-playbook-thumb">'
-                : '<span class="bloque-playbook-thumb bloque-playbook-thumb--empty">?</span>') +
-            '<span class="bloque-playbook-option-text">' +
-            "<strong>" + escapeHtml(play.name || "Sin nombre") + "</strong>" +
-            "<small>" + stepCount + " paso" + (stepCount !== 1 ? "s" : "") + "</small>" +
-            "</span></span></label>";
-    });
-    html += "</div></div>";
-    return html;
-}
-
-function buildBloquePlaybookPreviewHtml(bloque) {
-    const plays = getPlaybookPlaysForBlock(bloque);
-    if (!plays.length) return "";
-    let html = '<div class="bloque-playbook-preview">';
-    plays.forEach(function (play) {
-        const thumb = play.steps && play.steps[0] ? play.steps[0] : "";
-        html +=
-            '<span class="bloque-playbook-chip" title="' + escapeHtml(play.name || "") + '">' +
-            (thumb ? '<img src="' + thumb + '" alt="">' : "") +
-            "<span>" + escapeHtml(play.name || "Jugada") + "</span></span>";
-    });
-    html += "</div>";
-    return html;
-}
-
 function buildBloquePlaysPrintHtml(playIds) {
     if (!playIds || !playIds.length) return "";
     loadSavedPlaysFromStorage();
@@ -876,9 +814,22 @@ function buildBloquePlaysPrintHtml(playIds) {
         .join("");
 }
 
-function getEntrenamientos() {
+/** Lista completa guardada, incluidas las marcas de borrado { id, deleted, deleted_at, updated_at }. */
+function getEntrenamientosRaw() {
     const parsed = getLocalDataByType(APP_DATA_TYPES.trainings);
     return Array.isArray(parsed) ? parsed : [];
+}
+
+/** Entrenamientos visibles: sin las marcas de borrado (que solo sirven para sincronizar). */
+function getEntrenamientos() {
+    return getEntrenamientosRaw().filter(function (e) { return e && e.id != null && !e.deleted && !e.deleted_at; });
+}
+
+/** Marcas de borrado guardadas que no están en la lista que se va a guardar (para no perderlas). */
+function keepTrainingTombstones(list) {
+    var ids = {};
+    (list || []).forEach(function (e) { if (e && e.id != null) ids[String(e.id)] = true; });
+    return getEntrenamientosRaw().filter(function (e) { return e && (e.deleted || e.deleted_at) && !ids[String(e.id)]; });
 }
 
 /*
@@ -907,7 +858,7 @@ function stampChangedEntrenamientos(list) {
 
 function saveEntrenamientos() {
     stampChangedEntrenamientos(entrenamientos);
-    var stored = setLocalDataByType(APP_DATA_TYPES.trainings, entrenamientos);
+    var stored = setLocalDataByType(APP_DATA_TYPES.trainings, entrenamientos.concat(keepTrainingTombstones(entrenamientos)));
     markDataTypeDirty(APP_DATA_TYPES.trainings);
     return stored;
 }
@@ -946,38 +897,33 @@ function calcularDuracionTotal(bloques) {
     return bloques.reduce((sum, b) => sum + (Number(b.duracion_minutos) || 0), 0);
 }
 
+/*
+ * Training Lab (js/training-lab.js) es el planificador. Estas rutas internas no suman entradas
+ * al menú global: "planificacion" (inicio), "trlab_lista" (Mis entrenamientos) y
+ * "trlab_editor__<id>" (editor). renderPlanificacionView se mantiene como punto de entrada
+ * para el dashboard, la planificación anual y las fichas de ejercicio.
+ */
 function renderPlanificacionView(editingId) {
-    const contentDiv = document.getElementById("content");
-    if (!contentDiv) return;
-
-    entrenamientos = getEntrenamientos();
-
-    if (editingId !== undefined && editingId !== null) {
-        const ent = entrenamientos.find(e => e.id === editingId);
-        if (ent) {
-            contentDiv.innerHTML = buildEditorEntrenamiento(ent);
-            attachPlanificacionEvents(editingId);
-            injectNavBackButton();
-            focusPendingPlannerBlock(contentDiv);
-            return;
-        }
-    }
-
-    contentDiv.innerHTML = buildListaEntrenamientos();
-    attachPlanificacionListEvents();
-    injectNavBackButton();
+    if (editingId !== undefined && editingId !== null) loadContent("trlab_editor__" + editingId);
+    else loadContent("planificacion");
 }
 
-/** Al volver de una ficha o después de añadir, se muestra y resalta el bloque correspondiente. */
-function focusPendingPlannerBlock(contentDiv) {
-    if (typeof pendingPlannerFocusBlock === "undefined" || pendingPlannerFocusBlock == null) return;
-    var id = String(pendingPlannerFocusBlock);
-    pendingPlannerFocusBlock = null;
-    var card = Array.prototype.find.call(contentDiv.querySelectorAll(".bloque-card[data-bloque-id]"), function (c) { return c.getAttribute("data-bloque-id") === id; });
-    if (!card) return;
-    card.classList.add("is-flash");
-    setTimeout(function () { card.scrollIntoView({ block: "center" }); }, 30);
-    setTimeout(function () { card.classList.remove("is-flash"); }, 2400);
+function trainingLabRoute(sectionId) {
+    if (sectionId === "planificacion") return "inicio";
+    if (sectionId === "trlab_lista") return "lista";
+    if (sectionId.indexOf("trlab_editor__") === 0) return "editor:" + sectionId.slice("trlab_editor__".length);
+    return null;
+}
+
+function renderTrainingLabSection(route) {
+    var contentDiv = document.getElementById("content");
+    if (!contentDiv) return;
+    entrenamientos = getEntrenamientos();
+    if (!window.BasketTrainingLab || !window.BasketTrainingLabCore) {
+        contentDiv.innerHTML = '<section class="manual-section"><h2>Training Lab</h2><p>No se pudo cargar el planificador. Recargá la página: tus entrenamientos siguen guardados.</p></section>';
+        return;
+    }
+    window.BasketTrainingLab.render(contentDiv, route, getTrainingLabHost());
 }
 
 function getEntrenamientoFechaKey(entrenamiento) {
@@ -985,7 +931,8 @@ function getEntrenamientoFechaKey(entrenamiento) {
     if (!raw) return "";
     var d = new Date(raw + "T00:00:00");
     if (isNaN(d.getTime())) return "";
-    return d.toISOString().slice(0, 10);
+    // Fecha local (no UTC): con toISOString el día se corría en husos horarios al este de UTC.
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 }
 
 function formatEntrenamientoFecha(entrenamiento) {
@@ -994,258 +941,6 @@ function formatEntrenamientoFecha(entrenamiento) {
     return new Date(key + "T00:00:00").toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
-function buildListaEntrenamientos() {
-    var groups = {};
-    entrenamientos.forEach(function (e) {
-        var categoria = String((e && e.categoria) || "").trim() || "Sin categoría";
-        if (!groups[categoria]) groups[categoria] = [];
-        groups[categoria].push(e);
-    });
-
-    var orderedCategories = Object.keys(groups).sort(function (a, b) {
-        function latestKey(category) {
-            return groups[category].reduce(function (best, item) {
-                var datePart = getEntrenamientoFechaKey(item);
-                var idPart = String(Number(item.id) || 0);
-                var key = datePart + "|" + idPart;
-                return key > best ? key : best;
-            }, "");
-        }
-        var aKey = latestKey(a);
-        var bKey = latestKey(b);
-        return aKey < bKey ? 1 : -1;
-    });
-
-    const list = orderedCategories.map(function (categoria) {
-        var items = groups[categoria].slice().sort(function (a, b) {
-            var aDate = getEntrenamientoFechaKey(a);
-            var bDate = getEntrenamientoFechaKey(b);
-            if (aDate !== bDate) return aDate < bDate ? 1 : -1;
-            return (Number(b.id) || 0) - (Number(a.id) || 0);
-        });
-
-        var firstDate = items[0] ? formatEntrenamientoFecha(items[0]) : "Sin fecha";
-        var cards = items.map(function (e) {
-            const total = calcularDuracionTotal(e.bloques);
-            const fecha = formatEntrenamientoFecha(e);
-            return `
-                <article class="entrenamiento-card" data-id="${e.id}">
-                    <div class="entrenamiento-card-main">
-                        <h3>${escapeHtml(e.nombre || "Sin nombre")}</h3>
-                        <p class="entrenamiento-meta">${escapeHtml(categoria)} · ${fecha}</p>
-                        <p class="entrenamiento-duracion">Duración total: <strong>${total} min</strong></p>
-                    </div>
-                    <div class="entrenamiento-card-actions">
-                        <button type="button" class="btn-pdf-ent" onclick="event.stopPropagation(); printEntrenamiento(${e.id})">Descargar PDF</button>
-                        <button type="button" class="btn-editar" onclick="event.stopPropagation(); renderPlanificacionView(${e.id})">Editar</button>
-                        <button type="button" class="btn-borrar" onclick="event.stopPropagation(); deleteEntrenamiento(${e.id})">Borrar</button>
-                    </div>
-                </article>
-            `;
-        }).join("");
-
-        return `
-            <details class="entrenamientos-folder" open>
-                <summary class="entrenamientos-folder-head">
-                    <span class="entrenamientos-folder-title">📁 ${escapeHtml(categoria)}</span>
-                    <span class="entrenamientos-folder-meta">${items.length} entrenamientos · Último: ${firstDate}</span>
-                </summary>
-                <div class="entrenamientos-folder-body">
-                    ${cards}
-                </div>
-            </details>
-        `;
-    }).join("");
-
-    return `
-        <section class="manual-section planificacion-view">
-            <h2>Planificación de Entrenamientos</h2>
-            <p>Creá y organizá entrenamientos por bloques. La duración total se calcula automáticamente.</p>
-            <div class="planificacion-actions">
-                <button type="button" class="toolbar-button toolbar-button-accent" onclick="nuevoEntrenamiento()">Crear entrenamiento</button>
-            </div>
-            <div class="entrenamientos-list" id="entrenamientos-list">
-                ${entrenamientos.length ? list : "<p class=\"text-muted\">No hay entrenamientos. Creá uno para empezar.</p>"}
-            </div>
-        </section>
-    `;
-}
-
-function buildEditorEntrenamiento(ent) {
-    const total = calcularDuracionTotal(ent.bloques);
-    const bloques = (ent.bloques || []).slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
-    const bloquesHtml = bloques.map((b, idx) => {
-        const tipoLabel = TIPOS_BLOQUE.find(t => t.value === b.tipo_bloque)?.label || b.tipo_bloque;
-        return `
-            <div class="bloque-card" data-bloque-id="${b.id}" draggable="true">
-                <span class="bloque-drag-handle" title="Arrastrar para reordenar">⋮⋮</span>
-                <div class="bloque-card-body">
-                    <span class="bloque-tipo">${escapeHtml(tipoLabel)}</span>
-                    <h4>${escapeHtml(b.titulo || "Sin título")}</h4>
-                    ${b.academy_ref
-                        ? `<p class="bloque-academy-meta">${escapeHtml(b.academy_ref.variant_label || "Versión original")}${b.observaciones ? " · Observaciones: " + escapeHtml(b.observaciones) : ""}</p>
-                           <details class="bloque-ficha"><summary>Resumen guardado en el bloque</summary><p class="bloque-ficha-text">${escapeHtml(b.descripcion || "")}</p></details>`
-                        : (b.descripcion ? `<p>${escapeHtml(b.descripcion)}</p>` : "")}
-                    ${Array.isArray(b.incompatibilidades) && b.incompatibilidades.length
-                        ? `<p class="bloque-aviso">⚠ Añadido con incompatibilidades: ${escapeHtml(b.incompatibilidades.join(" "))}</p>`
-                        : ""}
-                    ${b.academy_ref
-                        ? `<button type="button" class="bloque-academy-link" onclick="openExerciseFromBlock(${ent.id}, ${b.id})">Ver ficha, pizarra y consignas</button>`
-                        : ""}
-                    ${buildBloquePlaybookPreviewHtml(b)}
-                    <span class="bloque-duracion">${Number(b.duracion_minutos) || 0} min</span>
-                </div>
-                <div class="bloque-card-actions">
-                    <button type="button" class="btn-editar-small" onclick="editarBloque(${ent.id}, ${b.id})">Editar</button>
-                    <button type="button" class="btn-borrar-small" onclick="eliminarBloque(${ent.id}, ${b.id})">Borrar</button>
-                </div>
-            </div>
-        `;
-    }).join("");
-
-    const optionsCategoria = ["U13", "U15", "U17", "Primera", "Otro"].map(c =>
-        `<option value="${c}" ${(ent.categoria || "") === c ? "selected" : ""}>${c}</option>`
-    ).join("");
-
-    const ciclosFlat = getAllCiclos();
-    const optgroupsByPlan = {};
-    ciclosFlat.forEach(function (item) {
-        const key = item.planificacionId;
-        if (!optgroupsByPlan[key]) optgroupsByPlan[key] = { nombre: item.planificacionNombre, ciclos: [] };
-        optgroupsByPlan[key].ciclos.push(item.ciclo);
-    });
-    let cicloOptions = '<option value="">Sin ciclo</option>';
-    Object.keys(optgroupsByPlan).forEach(function (pid) {
-        const g = optgroupsByPlan[pid];
-        cicloOptions += '<optgroup label="' + escapeHtml(g.nombre) + '">';
-        g.ciclos.forEach(function (c) {
-            const sel = (ent.ciclo_id != null && String(ent.ciclo_id) === String(c.id)) ? " selected" : "";
-            cicloOptions += '<option value="' + c.id + '"' + sel + '>' + escapeHtml(c.nombre) + '</option>';
-        });
-        cicloOptions += "</optgroup>";
-    });
-
-    return `
-        <section class="manual-section planificacion-view" data-editing-id="${ent.id}">
-            <div class="planificacion-header">
-                <button type="button" class="btn-back" onclick="renderPlanificacionView()">← Volver a la lista</button>
-                <h2>${ent.id ? "Editar entrenamiento" : "Nuevo entrenamiento"}</h2>
-            </div>
-            <div class="planificacion-total">
-                <strong>Duración total: ${total} min</strong>
-            </div>
-            <div class="planificacion-actions planificacion-actions-inline">
-                <button type="button" class="toolbar-button" onclick="printEntrenamiento(${ent.id})">Descargar PDF</button>
-            </div>
-            <div class="plan-editor-main">
-                <div class="plan-editor-form-col">
-                    <form id="form-entrenamiento" class="form-entrenamiento">
-                        <input type="hidden" name="id" value="${ent.id || ""}">
-                        <div class="form-row">
-                            <label>Nombre</label>
-                            <input type="text" name="nombre" value="${escapeHtml(ent.nombre || "")}" placeholder="Ej: Entrenamiento martes">
-                        </div>
-                        <div class="form-row form-row-inline">
-                            <div>
-                                <label>Fecha</label>
-                                <input type="date" name="fecha" value="${ent.fecha || ""}">
-                            </div>
-                            <div>
-                                <label>Categoría</label>
-                                <select name="categoria">${optionsCategoria}</select>
-                            </div>
-                        </div>
-                        ${buildCondicionesEntrenamientoHtml(ent)}
-                        <div class="form-row">
-                            <label>Ciclo (planificación anual)</label>
-                            <select name="ciclo_id">${cicloOptions}</select>
-                        </div>
-                        <div class="form-row">
-                            <label>Notas generales</label>
-                            <textarea name="notas_generales" rows="2" placeholder="Notas opcionales">${escapeHtml(ent.notas_generales || "")}</textarea>
-                        </div>
-                        <div class="form-actions">
-                            <button type="submit" class="toolbar-button toolbar-button-accent">Guardar entrenamiento</button>
-                        </div>
-                    </form>
-                </div>
-                <div class="plan-editor-blocks-col">
-                    <h3 class="section-title">Bloques de práctica</h3>
-                    <div class="bloques-list" id="bloques-list">
-                        ${bloquesHtml}
-                    </div>
-                    <div class="planificacion-actions">
-                        <button type="button" class="toolbar-button" onclick="mostrarModalBloque(${ent.id})">Agregar bloque</button>
-                    </div>
-                </div>
-            </div>
-        </section>
-        <div id="modal-bloque" class="modal" style="display:none;">
-            <div class="modal-content modal-content--bloque">
-                <h3>Agregar / Editar bloque</h3>
-                <form id="form-bloque">
-                    <input type="hidden" name="bloque_id" id="bloque-id-input">
-                    <div class="form-row">
-                        <label>Tipo de bloque</label>
-                        <select name="tipo_bloque" id="bloque-tipo">${TIPOS_BLOQUE.map(t => `<option value="${t.value}">${t.label}</option>`).join("")}</select>
-                    </div>
-                    <div class="form-row">
-                        <label>Título</label>
-                        <input type="text" name="titulo" id="bloque-titulo" placeholder="Ej: Manejo de balón">
-                    </div>
-                    <div class="form-row">
-                        <label>Descripción</label>
-                        <textarea name="descripcion" id="bloque-descripcion" rows="3" placeholder="Descripción del bloque (opcional)"></textarea>
-                    </div>
-                    <div id="bloque-academy-wrap"></div>
-                    <div id="bloque-playbook-picker-wrap"></div>
-                    <div class="form-row">
-                        <label>Duración (minutos)</label>
-                        <input type="number" name="duracion_minutos" id="bloque-duracion" min="1" value="10">
-                    </div>
-                    <div class="form-actions">
-                        <button type="submit" class="toolbar-button toolbar-button-accent">Guardar bloque</button>
-                        <button type="button" class="toolbar-button" onclick="cerrarModalBloque()">Cancelar</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    `;
-}
-
-const MATERIALES_ENTRENAMIENTO = ["Balones", "Conos"];
-
-/** Condiciones del entrenamiento: se usan para revisar si un ejercicio de la biblioteca es compatible. */
-function buildCondicionesEntrenamientoHtml(ent) {
-    var c = (ent && ent.condiciones) || {};
-    var mats = Array.isArray(c.materiales) ? c.materiales : [];
-    return `
-        <fieldset class="form-row cond-entrenamiento">
-            <legend>Condiciones (para revisar los ejercicios)</legend>
-            <div class="form-row-inline">
-                <div>
-                    <label>Jugadores</label>
-                    <input type="number" name="cond_jugadores" min="1" max="40" value="${c.jugadores != null ? c.jugadores : ""}" placeholder="Ej: 10">
-                </div>
-                <div>
-                    <label>Espacio</label>
-                    <select name="cond_espacio">
-                        <option value="">Sin indicar</option>
-                        <option value="half" ${c.espacio === "half" ? "selected" : ""}>Media cancha</option>
-                        <option value="full" ${c.espacio === "full" ? "selected" : ""}>Cancha completa</option>
-                    </select>
-                </div>
-                <div>
-                    <label>Aros</label>
-                    <input type="number" name="cond_aros" min="1" max="12" value="${c.aros != null ? c.aros : ""}" placeholder="Ej: 2">
-                </div>
-            </div>
-            <div class="cond-materiales">
-                ${MATERIALES_ENTRENAMIENTO.map(m => `<label><input type="checkbox" name="cond_materiales" value="${m}" ${mats.indexOf(m) >= 0 ? "checked" : ""}> ${m}</label>`).join("")}
-            </div>
-        </fieldset>
-    `;
-}
 
 function escapeHtml(str) {
     if (str == null) return "";
@@ -1257,7 +952,9 @@ function escapeHtml(str) {
 function formatFechaAR(iso) {
     if (!iso) return "—";
     try {
-        const d = new Date(iso);
+        // "AAAA-MM-DD" es una fecha local: new Date("2026-11-30") la toma como UTC y en Argentina mostraba el 29.
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso));
+        const d = m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
         return d.toLocaleDateString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric" });
     } catch (e) {
         return String(iso);
@@ -1269,28 +966,55 @@ function getTipoBloqueLabel(value) {
     return t ? t.label : (value || "—");
 }
 
-function buildEntrenamientoPrintHtml(ent) {
+function buildEntrenamientoPrintHtml(ent, opts) {
+    opts = opts || {};
     const user = getCurrentUser();
     const coachName = (user && (user.name || user.username)) ? (user.name || user.username) : "—";
     const total = calcularDuracionTotal(ent.bloques);
-    const bloques = (ent.bloques || []).slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
+    // Training Lab: las actividades se agrupan por los bloques del entrenador (secciones) y llevan su horario.
+    // Un entrenamiento anterior sin secciones se adapta igual que en el editor (sin modificarlo).
+    const Core = window.BasketTrainingLabCore;
+    const norm = Core ? Core.normalize(ent) : null;
+    const tl = norm ? Core.timeline(norm) : null;
+    const bloques = norm ? norm.bloques : (ent.bloques || []).slice().sort((a, b) => (a.orden || 0) - (b.orden || 0));
+    const clockOf = {};
+    const sectionOf = {};
+    if (tl) tl.sections.forEach(function (s) { s.items.forEach(function (x) { clockOf[String(x.item.id)] = Core.fmtClock(x.start) + "–" + Core.fmtClock(x.end); sectionOf[String(x.item.id)] = s; }); });
+    let num = 0;
+    let lastSection = null;
 
-    const bloquesCards = bloques.map((b, idx) => {
+    const bloquesCards = bloques.map((b) => {
+        const sec = sectionOf[String(b.id)];
+        let head = "";
+        if (sec && sec !== lastSection) {
+            lastSection = sec;
+            head = `<div class="secPdf"><span class="secPdfDot" style="background:${Core.colorHex(sec.section.color)}"></span><strong>${escapeHtml(sec.section.nombre)}</strong><span>${Core.fmtClock(sec.start)}–${Core.fmtClock(sec.end)} · ${sec.minutes} min</span></div>`;
+        }
         const titulo = escapeHtml(b.titulo || "Sin título");
-        const desc = b.descripcion ? escapeHtml(b.descripcion) : "";
-        const fundamento = escapeHtml(getTipoBloqueLabel(b.tipo_bloque));
         const dur = Number(b.duracion_minutos) || 0;
+        if (Core && Core.isPause(b)) {
+            return head + `<div class="pausaPdf"><span>${clockOf[String(b.id)] || ""}</span><strong>${titulo}</strong><span>${dur} min</span></div>`;
+        }
+        num++;
+        const desc = b.descripcion ? escapeHtml(b.descripcion) : "";
+        const fundamento = escapeHtml(sec ? sec.section.nombre : getTipoBloqueLabel(b.tipo_bloque));
         const playsHtml = buildBloquePlaysPrintHtml(getBloquePlayIds(b)) + buildBloqueAcademyBoardPrintHtml(b);
-        return `
+        // Observaciones editadas después de añadir el ejercicio (el resumen guardado solo tiene las del momento).
+        const obs = String(b.observaciones || "").trim();
+        const obsHtml = obs && String(b.descripcion || "").indexOf(obs) < 0 ? `<p class="bloquePdfObs"><strong>Observaciones de esta sesión:</strong> ${escapeHtml(obs)}</p>` : "";
+        const variant = b.academy_ref && b.academy_ref.variant_label ? `<p class="bloquePdfVar">${escapeHtml(b.academy_ref.variant_label)}</p>` : "";
+        return head + `
             <div class="bloquePdf">
               <div class="bloquePdfBar">
-                <span class="bloquePdfNum">Bloque ${idx + 1}</span>
+                <span class="bloquePdfNum">${num}${clockOf[String(b.id)] ? " · " + clockOf[String(b.id)] : ""}</span>
                 <span class="bloquePdfFundamento">${fundamento}</span>
                 <span class="bloquePdfDur">${dur} min</span>
               </div>
               <div class="bloquePdfBody">
                 <h3 class="bloquePdfTitulo">${titulo}</h3>
+                ${variant}
                 ${desc ? `<div class="bloquePdfDesc">${desc}</div>` : `<div class="bloquePdfDesc muted">Sin descripción.</div>`}
+                ${obsHtml}
                 ${playsHtml ? `<div class="bloquePdfPlays">${playsHtml}</div>` : ""}
               </div>
             </div>
@@ -1298,6 +1022,16 @@ function buildEntrenamientoPrintHtml(ent) {
     }).join("");
 
     const notas = ent.notas_generales ? escapeHtml(ent.notas_generales) : "";
+    const obj = ent.objetivos || {};
+    const objList = [obj.principal].concat(Array.isArray(obj.secundarios) ? obj.secundarios : []).filter(Boolean);
+    const condText = window.BasketExercises ? window.BasketExercises.describeConditions(ent) : "";
+    const target = Number(ent.duracion_objetivo) || 0;
+    const cronologia = tl && tl.sections.some(function (s) { return s.minutes > 0; })
+        ? `<div class="section cronoPdf"><div class="sectionHeader"><p class="sectionTitle">Cronología</p><p class="sub" style="margin:0;">${total} min${target ? " de " + target + " objetivo" : ""}</p></div><div class="cronoBody">` +
+          tl.sections.filter(function (s) { return s.minutes > 0; }).map(function (s) {
+              return `<div class="cronoRow"><span class="secPdfDot" style="background:${Core.colorHex(s.section.color)}"></span><span class="cronoClock">${Core.fmtClock(s.start)}–${Core.fmtClock(s.end)}</span><strong>${escapeHtml(s.section.nombre)}</strong><span class="cronoMin">${s.minutes} min · ${s.count} ${s.count === 1 ? "ejercicio" : "ejercicios"}</span></div>`;
+          }).join("") + "</div></div>"
+        : "";
 
     return `
 <!doctype html>
@@ -1462,6 +1196,21 @@ function buildEntrenamientoPrintHtml(ent) {
     .bloquePdfPlayStepNum{ display:block; padding:6px 10px; font-size:11px; font-weight:700; background:#1e3a5f; color:#fff; }
     .bloquePdfPlayStep img{ width:100%; height:auto; display:block; }
     .bloquePdfPlayEmpty{ margin:0; padding:10px; font-size:12px; color:var(--muted); font-style:italic; }
+    .secPdf{ display:flex; align-items:center; gap:10px; margin:18px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--border); font-size:15px; break-after:avoid; page-break-after:avoid; }
+    .secPdf:first-child{ margin-top:0; }
+    .secPdf span:last-child{ margin-left:auto; color:var(--muted); font-size:12px; font-weight:700; }
+    .secPdfDot{ width:12px; height:12px; border-radius:999px; flex:0 0 auto; }
+    .pausaPdf{ display:flex; gap:12px; align-items:center; margin:0 0 12px; padding:8px 14px; border:1px dashed #cbd5e1; border-radius:10px; font-size:13px; color:#374151; page-break-inside:avoid; }
+    .pausaPdf span:last-child{ margin-left:auto; font-weight:700; }
+    .bloquePdfVar{ margin:0 0 8px; font-size:12px; font-weight:700; color:#7c2d12; }
+    .bloquePdfObs{ margin:10px 0 0; padding:8px 10px; background:#fff8e1; border-radius:8px; font-size:12.5px; line-height:1.45; }
+    .cronoBody{ padding:10px 14px; display:grid; gap:6px; }
+    .cronoRow{ display:flex; align-items:center; gap:10px; font-size:13px; }
+    .cronoClock{ font-variant-numeric:tabular-nums; color:var(--muted); font-weight:700; min-width:92px; }
+    .cronoMin{ margin-left:auto; color:var(--muted); font-size:12px; }
+    .objList{ margin:0; padding-left:18px; font-size:13px; line-height:1.5; }
+    .previewBar{ position:sticky; top:0; display:flex; gap:10px; align-items:center; justify-content:space-between; margin:-28px -28px 18px; padding:10px 28px; background:#111827; color:#fff; font-size:13px; z-index:2; }
+    .previewBar button{ font:inherit; font-weight:700; padding:8px 14px; border-radius:8px; border:0; background:#ff9800; color:#1a1206; cursor:pointer; }
     .notas{
       padding:12px 14px;
       font-size:13px;
@@ -1488,18 +1237,19 @@ function buildEntrenamientoPrintHtml(ent) {
     @media print{
       body{ padding:0; }
       .page{ max-width:none; margin:0; padding:0; }
-      .printHint{ display:none; }
+      .printHint, .previewBar{ display:none; }
       @page { size: A4; margin: 14mm; }
     }
   </style>
 </head>
 <body>
   <div class="page">
+    ${opts.preview ? '<div class="previewBar"><span>Vista previa del PDF · formato completo</span><button type="button" onclick="window.print()">Imprimir o guardar como PDF</button></div>' : ""}
     <div class="header">
       <img class="logo" src="${window.location.origin}/assets/images/logo-basketlab.svg" alt="Basket Lab" />
       <div class="hgroup">
         <h1>${escapeHtml(ent.nombre || "Entrenamiento")}</h1>
-        <p class="sub"><span class="badge">${escapeHtml(ent.categoria || "General")}</span> &nbsp;•&nbsp; Fecha: <strong>${formatFechaAR(ent.fecha)}</strong> &nbsp;•&nbsp; Duración total: <strong>${total} min</strong></p>
+        <p class="sub"><span class="badge">${escapeHtml(ent.categoria || "General")}</span> &nbsp;•&nbsp; Fecha: <strong>${formatFechaAR(ent.fecha)}</strong>${ent.hora ? " · " + escapeHtml(ent.hora) : ""} &nbsp;•&nbsp; Duración total: <strong>${total} min</strong>${target ? " (objetivo " + target + " min)" : ""}</p>
         <p class="sub">Coach: <strong>${escapeHtml(coachName)}</strong></p>
       </div>
     </div>
@@ -1511,14 +1261,18 @@ function buildEntrenamientoPrintHtml(ent) {
       </div>
       <div class="metaCard">
         <p class="metaLabel">Duración total</p>
-        <p class="metaValue">${total} min</p>
+        <p class="metaValue">${total} min${target ? " / " + target + " objetivo" : ""}</p>
       </div>
+      ${objList.length ? `<div class="metaCard" style="grid-column:1/-1"><p class="metaLabel">Objetivos</p><ul class="objList">${objList.map(function (x) { return "<li>" + escapeHtml(x) + "</li>"; }).join("")}</ul></div>` : ""}
+      ${condText ? `<div class="metaCard" style="grid-column:1/-1"><p class="metaLabel">Condiciones</p><p class="metaValue" style="font-weight:600">${escapeHtml(condText)}${ent.condiciones && ent.condiciones.restricciones ? " · " + escapeHtml(ent.condiciones.restricciones) : ""}</p></div>` : ""}
     </div>
+
+    ${cronologia}
 
     <div class="section">
       <div class="sectionHeader">
-        <p class="sectionTitle">Bloques de práctica</p>
-        <p class="sub" style="margin:0;">${bloques.length} bloque(s)</p>
+        <p class="sectionTitle">Plan de la sesión</p>
+        <p class="sub" style="margin:0;">${num} ${num === 1 ? "ejercicio" : "ejercicios"}</p>
       </div>
       <div class="sectionBody">
         ${bloquesCards || `<p style="margin:0; color:var(--muted); padding:8px;">No hay bloques cargados.</p>`}
@@ -1539,9 +1293,7 @@ function buildEntrenamientoPrintHtml(ent) {
 
     <div class="printHint">Tip: en el diálogo de impresión elegí <strong>“Guardar como PDF”</strong>.</div>
   </div>
-  <script>
-    window.addEventListener('load', function () { window.focus(); window.print(); });\n
-  </script>
+  ${opts.preview ? "" : "<script>window.addEventListener('load', function () { window.focus(); window.print(); });<\/script>"}
 </body>
 </html>
     `;
@@ -1591,29 +1343,17 @@ function buildBloqueAcademyBoardPrintHtml(b) {
 }
 
 function getEntrenamientoForPdf(entrenamientoId) {
-    const list = getEntrenamientos();
-    const ent = list.find(e => e.id === entrenamientoId);
-    if (!ent) return null;
-    const form = document.getElementById("form-entrenamiento");
-    if (form) {
-        const fid = form.querySelector('input[name="id"]');
-        if (fid && parseInt(fid.value, 10) === entrenamientoId) {
-            const fd = new FormData(form);
-            return Object.assign({}, ent, {
-                nombre: String(fd.get("nombre") || ""),
-                fecha: String(fd.get("fecha") || ""),
-                categoria: String(fd.get("categoria") || ""),
-                notas_generales: String(fd.get("notas_generales") || "")
-            });
-        }
-    }
-    return ent;
+    return getEntrenamientos().find(function (e) { return String(e.id) === String(entrenamientoId); }) || null;
 }
 
-function printEntrenamiento(entrenamientoId) {
+function printEntrenamiento(entrenamientoId, opts) {
     const ent = getEntrenamientoForPdf(entrenamientoId);
     if (!ent) return;
-    const html = buildEntrenamientoPrintHtml(ent);
+    printEntrenamientoRecord(ent, opts);
+}
+
+function printEntrenamientoRecord(ent, opts) {
+    const html = buildEntrenamientoPrintHtml(ent, opts);
     const w = window.open("", "_blank");
     if (!w) {
         alert("Permití ventanas emergentes para generar el PDF.");
@@ -1737,279 +1477,18 @@ function printPlayRecord(play) {
     w.document.close();
 }
 
-function nuevoEntrenamiento() {
-    const id = Date.now();
-    const ent = {
-        id,
-        nombre: "",
-        fecha: "",
-        categoria: "U15",
-        ciclo_id: null,
-        notas_generales: "",
-        bloques: []
-    };
-    entrenamientos = getEntrenamientos();
-    entrenamientos.push(ent);
-    saveEntrenamientos();
-    renderPlanificacionView(id);
-}
-
-function deleteEntrenamiento(id) {
-    if (!confirm("¿Borrar este entrenamiento?")) return;
-    entrenamientos = getEntrenamientos().filter(e => e.id !== id);
-    saveEntrenamientos();
-    renderPlanificacionView();
-}
-
-function attachPlanificacionListEvents() {
-    document.querySelectorAll(".entrenamiento-card[data-id]").forEach(el => {
-        el.addEventListener("click", function (ev) {
-            if (ev.target.closest("button")) return;
-            const id = parseInt(this.getAttribute("data-id"), 10);
-            renderPlanificacionView(id);
-        });
+/**
+ * Elimina un entrenamiento dejando una marca de borrado sincronizable: así otro dispositivo con
+ * una copia vieja no lo vuelve a traer al sincronizar (antes reaparecía).
+ */
+async function deleteEntrenamiento(id) {
+    var now = new Date().toISOString();
+    var raw = getEntrenamientosRaw().map(function (e) {
+        return e && String(e.id) === String(id) ? { id: e.id, deleted: true, deleted_at: now, updated_at: now } : e;
     });
-}
-
-function attachPlanificacionEvents(entrenamientoId) {
-    const form = document.getElementById("form-entrenamiento");
-    if (form) {
-        form.onsubmit = function (ev) {
-            ev.preventDefault();
-            const fd = new FormData(form);
-            const ent = entrenamientos.find(e => e.id === entrenamientoId);
-            if (!ent) return;
-            ent.nombre = fd.get("nombre") || "";
-            ent.fecha = fd.get("fecha") || "";
-            ent.categoria = fd.get("categoria") || "";
-            ent.ciclo_id = fd.get("ciclo_id") ? parseInt(fd.get("ciclo_id"), 10) : null;
-            ent.notas_generales = fd.get("notas_generales") || "";
-            ent.condiciones = {
-                jugadores: fd.get("cond_jugadores") ? parseInt(fd.get("cond_jugadores"), 10) : null,
-                espacio: fd.get("cond_espacio") || null,
-                aros: fd.get("cond_aros") ? parseInt(fd.get("cond_aros"), 10) : null,
-                materiales: fd.getAll("cond_materiales")
-            };
-            saveEntrenamientos();
-            renderPlanificacionView(entrenamientoId);
-        };
-    }
-
-    const list = document.getElementById("bloques-list");
-    if (list) {
-        list.querySelectorAll(".bloque-card").forEach(card => {
-            card.addEventListener("dragstart", handleBloqueDragStart);
-            card.addEventListener("dragover", handleBloqueDragOver);
-            card.addEventListener("drop", handleBloqueDrop);
-            card.addEventListener("dragend", handleBloqueDragEnd);
-        });
-    }
-
-    const formBloque = document.getElementById("form-bloque");
-    if (formBloque) {
-        formBloque.onsubmit = function (ev) {
-            ev.preventDefault();
-            guardarBloqueDesdeModal(entrenamientoId);
-        };
-    }
-}
-
-function handleBloqueDragStart(ev) {
-    ev.dataTransfer.setData("text/plain", ev.currentTarget.getAttribute("data-bloque-id"));
-    ev.currentTarget.classList.add("dragging");
-}
-
-function handleBloqueDragOver(ev) {
-    ev.preventDefault();
-    ev.dataTransfer.dropEffect = "move";
-    const card = ev.currentTarget.closest(".bloque-card");
-    if (card && !card.classList.contains("dragging")) {
-        card.classList.add("drag-over");
-    }
-}
-
-function handleBloqueDrop(ev) {
-    ev.preventDefault();
-    document.querySelectorAll(".bloque-card").forEach(c => c.classList.remove("drag-over", "dragging"));
-    const bloqueId = ev.dataTransfer.getData("text/plain");
-    const targetCard = ev.currentTarget.closest(".bloque-card");
-    if (!targetCard || !bloqueId) return;
-    const targetId = targetCard.getAttribute("data-bloque-id");
-    if (targetId === bloqueId) return;
-
-    const section = document.querySelector(".planificacion-view[data-editing-id]");
-    const editingId = section ? parseInt(section.getAttribute("data-editing-id"), 10) : 0;
-    const ent = entrenamientos.find(e => e.id === editingId);
-    if (!ent || !ent.bloques) return;
-    const bloques = ent.bloques.slice();
-    const fromIdx = bloques.findIndex(b => String(b.id) === String(bloqueId));
-    const toIdx = bloques.findIndex(b => String(b.id) === String(targetId));
-    if (fromIdx === -1 || toIdx === -1) return;
-    const [item] = bloques.splice(fromIdx, 1);
-    bloques.splice(toIdx, 0, item);
-    bloques.forEach((b, i) => { b.orden = i; });
-    ent.bloques = bloques;
-    saveEntrenamientos();
-    renderPlanificacionView(editingId);
-}
-
-function handleBloqueDragEnd(ev) {
-    ev.currentTarget.classList.remove("dragging");
-    document.querySelectorAll(".bloque-card").forEach(c => c.classList.remove("drag-over"));
-}
-
-function mostrarModalBloque(entrenamientoId, bloqueId) {
-    const modal = document.getElementById("modal-bloque");
-    if (!modal) return;
-    document.getElementById("form-bloque").setAttribute("data-entrenamiento-id", String(entrenamientoId));
-    document.getElementById("bloque-id-input").value = bloqueId || "";
-    var selectedPlayIds = [];
-    if (bloqueId) {
-        const ent = getEntrenamientos().find(e => e.id === entrenamientoId);
-        const b = ent?.bloques?.find(bl => String(bl.id) === String(bloqueId));
-        if (b) {
-            document.getElementById("bloque-tipo").value = b.tipo_bloque || "fundamentos";
-            document.getElementById("bloque-titulo").value = b.titulo || "";
-            document.getElementById("bloque-descripcion").value = b.descripcion || "";
-            document.getElementById("bloque-duracion").value = b.duracion_minutos ?? 10;
-            selectedPlayIds = getBloquePlayIds(b);
-        }
-    } else {
-        document.getElementById("bloque-tipo").value = "fundamentos";
-        document.getElementById("bloque-titulo").value = "";
-        document.getElementById("bloque-descripcion").value = "";
-        document.getElementById("bloque-duracion").value = "10";
-    }
-    var pickerWrap = document.getElementById("bloque-playbook-picker-wrap");
-    if (pickerWrap) {
-        pickerWrap.innerHTML = buildBloquePlaybookPickerHtml(selectedPlayIds);
-    }
-    var academyWrap = document.getElementById("bloque-academy-wrap");
-    if (academyWrap) {
-        var entA = bloqueId ? getEntrenamientos().find(e => e.id === entrenamientoId) : null;
-        var bA = entA && (entA.bloques || []).find(bl => String(bl.id) === String(bloqueId));
-        academyWrap.innerHTML = bA && bA.academy_ref ? buildBloqueAcademyFieldsHtml(bA) : "";
-    }
-    modal.style.display = "flex";
-}
-
-/** Campos propios de un bloque que viene de un ejercicio: variante, observaciones y consignas de la sesión. */
-function getExerciseItemForBlock(b) {
-    var Ex = window.BasketExercises;
-    if (!Ex || !window.BasketAcademy || !b || !b.academy_ref) return null;
-    var key = b.academy_ref.exercise_key || (b.academy_ref.article_id + ":" + b.academy_ref.exercise_id);
-    return Ex.find(window.BasketAcademy.list(), key);
-}
-
-function buildBloqueAcademyFieldsHtml(b) {
-    var Ex = window.BasketExercises;
-    var item = getExerciseItemForBlock(b);
-    var current = b.academy_ref.variant_key || "";
-    var opts = '<option value="">Original</option>';
-    if (item) {
-        opts += Ex.variantList(item.ex).map(function (v) {
-            return '<option value="' + escapeHtml(v.key) + '"' + (v.key === current ? " selected" : "") + ">" + escapeHtml(v.group + ": " + v.label) + "</option>";
-        }).join("");
-    }
-    var cues = Array.isArray(b.consignas_propias) ? b.consignas_propias.join("\n") : (b.consignas_propias || "");
-    var original = item ? (item.ex.cues || []).map(function (c) { return Ex.plain(c); }).join("\n") : "";
-    return '<fieldset class="form-row bloque-academy-fields"><legend>Ajustes de este ejercicio para esta sesión</legend>' +
-        '<p class="bloque-playbook-hint">Estos cambios quedan en el entrenamiento. El ejercicio original de la biblioteca no cambia.</p>' +
-        (item ? '<div class="form-row"><label for="bloque-variante">Variante</label><select id="bloque-variante" name="bloque_variante">' + opts + "</select></div>" :
-            '<p class="bloque-playbook-hint">El ejercicio original ya no está en la biblioteca: se conserva lo guardado en el bloque.</p>') +
-        '<div class="form-row"><label for="bloque-observaciones">Observaciones</label><textarea id="bloque-observaciones" name="bloque_observaciones" rows="2">' + escapeHtml(b.observaciones || "") + "</textarea></div>" +
-        '<div class="form-row"><label for="bloque-consignas">Consignas para esta sesión (una por línea)</label><textarea id="bloque-consignas" name="bloque_consignas" rows="3" placeholder="' + escapeHtml(original ? "Si lo dejás vacío se usan las del ejercicio:\n" + original : "") + '">' + escapeHtml(cues) + "</textarea></div>" +
-        "</fieldset>";
-}
-
-function cerrarModalBloque() {
-    const modal = document.getElementById("modal-bloque");
-    if (modal) modal.style.display = "none";
-}
-
-function collectBloquePlayIdsFromForm(form) {
-    return Array.from(form.querySelectorAll('input[name="bloque_play_ids"]:checked')).map(function (el) {
-        var n = parseInt(el.value, 10);
-        return isNaN(n) ? el.value : n;
-    });
-}
-
-function guardarBloqueDesdeModal(entrenamientoId) {
-    const form = document.getElementById("form-bloque");
-    const bloqueId = form.querySelector("#bloque-id-input").value;
-    const tipo = form.querySelector("#bloque-tipo").value;
-    const titulo = form.querySelector("#bloque-titulo").value.trim();
-    const descripcion = form.querySelector("#bloque-descripcion").value.trim();
-    const duracion = parseInt(form.querySelector("#bloque-duracion").value, 10) || 10;
-    const playIds = collectBloquePlayIdsFromForm(form);
-
+    setLocalDataByType(APP_DATA_TYPES.trainings, raw);
     entrenamientos = getEntrenamientos();
-    const ent = entrenamientos.find(e => e.id === entrenamientoId);
-    if (!ent) { cerrarModalBloque(); return; }
-    if (!ent.bloques) ent.bloques = [];
-
-    if (bloqueId) {
-        const b = ent.bloques.find(bl => String(bl.id) === String(bloqueId));
-        if (b) {
-            b.tipo_bloque = tipo;
-            b.titulo = titulo;
-            b.descripcion = descripcion;
-            b.duracion_minutos = duracion;
-            b.play_ids = playIds;
-            if (b.academy_ref) applyBloqueAcademyFields(b, form);
-        }
-    } else {
-        const orden = ent.bloques.length;
-        ent.bloques.push({
-            id: Date.now() + Math.random(),
-            entrenamiento_id: entrenamientoId,
-            tipo_bloque: tipo,
-            titulo: titulo || "Sin título",
-            descripcion,
-            duracion_minutos: duracion,
-            play_ids: playIds,
-            orden
-        });
-    }
-    saveEntrenamientos();
-    cerrarModalBloque();
-    renderPlanificacionView(entrenamientoId);
-}
-
-/** Aplica variante, observaciones y consignas de la sesión a un bloque de ejercicio (solo al bloque). */
-function applyBloqueAcademyFields(b, form) {
-    var Ex = window.BasketExercises;
-    var notesEl = form.querySelector("#bloque-observaciones");
-    var cuesEl = form.querySelector("#bloque-consignas");
-    var varEl = form.querySelector("#bloque-variante");
-    if (notesEl) b.observaciones = notesEl.value.trim();
-    if (cuesEl) {
-        var lines = cuesEl.value.split(/\n+/).map(function (x) { return x.trim(); }).filter(Boolean);
-        b.consignas_propias = lines.length ? lines : null;
-    }
-    var item = getExerciseItemForBlock(b);
-    if (varEl && item && Ex && (varEl.value || "") !== (b.academy_ref.variant_key || "")) {
-        // Cambió la variante: se rehace la referencia y el resumen del bloque con la variante nueva.
-        var fresh = Ex.buildBlock(item, { variantKey: varEl.value || null, minutes: b.duracion_minutos, notes: b.observaciones, blockType: b.tipo_bloque });
-        b.academy_ref = fresh.academy_ref;
-        b.titulo = fresh.titulo;
-        b.descripcion = fresh.descripcion;
-    }
-}
-
-function editarBloque(entrenamientoId, bloqueId) {
-    mostrarModalBloque(entrenamientoId, bloqueId);
-}
-
-function eliminarBloque(entrenamientoId, bloqueId) {
-    if (!confirm("¿Eliminar este bloque?")) return;
-    entrenamientos = getEntrenamientos();
-    const ent = entrenamientos.find(e => e.id === entrenamientoId);
-    if (ent && ent.bloques) {
-        ent.bloques = ent.bloques.filter(b => b.id !== bloqueId);
-        saveEntrenamientos();
-        renderPlanificacionView(entrenamientoId);
-    }
+    return persistDataTypeNow(APP_DATA_TYPES.trainings);
 }
 
 // ===============================
@@ -3757,7 +3236,7 @@ var FUNDAMENTOS_CATEGORY_VIEWS = {
         title: "Planificación",
         subtitle: "Entrenamientos de equipo y planificación anual.",
         items: [
-            { id: "planificacion", label: "Planificar entrenamientos" },
+            { id: "planificacion", label: "Training Lab" },
             { id: "biblioteca_ejercicios", label: "Biblioteca de ejercicios" },
             { id: "planificacion_anual", label: "Planificación anual" }
         ]
@@ -3962,8 +3441,17 @@ function loadContent(sectionId) {
     sectionId = String(sectionId || "");
     if (!sectionId) return;
 
+    // Antes de cambiar de pantalla se guarda lo pendiente del editor de Training Lab.
+    if (window.BasketTrainingLab) window.BasketTrainingLab.flush();
+
     trackNavSection(sectionId);
     setTimeout(injectNavBackButton, 0);
+
+    var trainingRoute = trainingLabRoute(sectionId);
+    if (trainingRoute) {
+        renderTrainingLabSection(trainingRoute);
+        return;
+    }
 
     if (sectionId === "pizarra_virtual") {
         loadBoard();
@@ -4329,10 +3817,6 @@ function loadContent(sectionId) {
             `;
             break;
 
-        case "planificacion":
-            renderPlanificacionView();
-            break;
-
         case "player_tracking":
             // Con el modo relacional activo, el seguimiento vive en la pantalla nueva de jugadores.
             if (playerDomainWriteEnabled()) {
@@ -4665,7 +4149,6 @@ function buildDashboardWeekSectionHtml(summary) {
 }
 
 function openEntrenamientoFromDashboard(entrenamientoId) {
-    loadContent("planificacion");
     renderPlanificacionView(entrenamientoId);
 }
 
@@ -4676,16 +4159,17 @@ function crearEntrenamientoDesdePlanItem(planItemId) {
     var item = items.find(function (p) { return String(p.id) === String(planItemId); });
     if (!item) return;
 
-    loadContent("planificacion");
     var id = Date.now();
     var ent = {
         id: id,
         nombre: item.nombre || "",
         fecha: item.fecha || "",
         categoria: item.categoria || "U15",
+        estado: "borrador",
         ciclo_id: null,
         notas_generales: "",
-        bloques: []
+        bloques: [],
+        secciones: []
     };
     entrenamientos = getEntrenamientos();
     entrenamientos.push(ent);
@@ -5913,10 +5397,119 @@ function getExercisesHost() {
         retrySync: function () { return persistDataTypeNow(APP_DATA_TYPES.trainings); },
         openTraining: function (id, blockId) {
             pendingPlannerFocusBlock = blockId != null ? blockId : null;
-            trackNavSection("planificacion");
             renderPlanificacionView(id);
         },
+        // La sesión abierta recientemente en Training Lab es el destino por defecto del modal.
+        activeTrainingId: function () {
+            return window.BasketTrainingLab ? window.BasketTrainingLab.activeTrainingId() : null;
+        },
         openExercise: openExerciseFicha
+    };
+}
+
+// ===============================
+// TRAINING LAB (js/training-lab.js + js/training-lab-core.js)
+// ===============================
+
+/** Guarda un entrenamiento en este dispositivo (sin subirlo todavía). */
+function saveTrainingLocal(t, opts) {
+    opts = opts || {};
+    var raw = getEntrenamientosRaw();
+    var copy = JSON.parse(JSON.stringify(t));
+    if (!opts.keepStamp) copy.updated_at = new Date().toISOString();
+    if (!copy.created_at) copy.created_at = copy.updated_at;
+    var i = raw.findIndex(function (e) { return e && String(e.id) === String(copy.id); });
+    if (i >= 0) raw[i] = copy; else raw.push(copy);
+    var stored = setLocalDataByType(APP_DATA_TYPES.trainings, raw);
+    entrenamientos = getEntrenamientos();
+    var user = getCurrentUser();
+    if (stored === false && !(user && user.id)) {
+        return { ok: false, training: copy, error: "El almacenamiento del navegador está lleno o bloqueado: los cambios quedan solo mientras esta pestaña siga abierta." };
+    }
+    return { ok: true, training: copy };
+}
+
+/*
+ * Sube a la cuenta un entrenamiento editado en Training Lab sin pisar cambios de otro dispositivo:
+ * trae la copia de la cuenta, fusiona por fecha de edición y, si este entrenamiento cambió allá
+ * después de abrirlo acá, no sobrescribe (devuelve "conflict" para que el entrenador decida).
+ * Devuelve { sync: "remote" | "local" | "offline" | "error" | "conflict", error, remote, training }.
+ */
+async function syncTrainingRemote(t, baseUpdatedAt) {
+    var client = getSupabaseClient();
+    var user = getCurrentUser();
+    var Core = window.BasketTrainingLabCore;
+    if (!client || !user || !user.id) return { sync: "local" };
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        dataSyncDirtyTypes[APP_DATA_TYPES.trainings] = true;
+        return { sync: "offline" };
+    }
+    try {
+        var res = await client.from("user_app_data").select("payload").eq("user_id", user.id).eq("data_type", APP_DATA_TYPES.trainings).maybeSingle();
+        if (res.error) throw res.error;
+        var remote = res.data && Array.isArray(res.data.payload) ? res.data.payload : [];
+        var local = getEntrenamientosRaw();
+        var current = local.find(function (e) { return e && String(e.id) === String(t.id); }) || t;
+        var merged = Core.mergeForSave(local, remote, current, baseUpdatedAt);
+        if (merged.conflict) return { sync: "conflict", remote: merged.remote };
+        setLocalDataByType(APP_DATA_TYPES.trainings, merged.list);
+        entrenamientos = getEntrenamientos();
+        var up = await client.from("user_app_data").upsert({ user_id: user.id, data_type: APP_DATA_TYPES.trainings, payload: merged.list }, { onConflict: "user_id,data_type" });
+        if (up.error) throw up.error;
+        dataSyncDirtyTypes[APP_DATA_TYPES.trainings] = false;
+        return { sync: "remote", training: current };
+    } catch (error) {
+        console.error("[TrainingLab] No se pudo guardar en la cuenta", error);
+        dataSyncDirtyTypes[APP_DATA_TYPES.trainings] = true;
+        var msg = (error && (error.message || error.code)) || "error de conexión";
+        if (error && (String(error.code) === "42501" || /row-level security|permission/i.test(String(error.message || "")))) {
+            msg = "la cuenta no tiene permiso para guardar (" + msg + ")";
+        }
+        return { sync: "error", error: msg };
+    }
+}
+
+function getTrainingLabHost() {
+    var exHost = getExercisesHost();
+    return {
+        list: getEntrenamientos,
+        get: function (id) {
+            return getEntrenamientos().find(function (e) { return String(e.id) === String(id); }) || null;
+        },
+        saveLocal: saveTrainingLocal,
+        syncRemote: syncTrainingRemote,
+        deleteTraining: deleteEntrenamiento,
+        flushNow: function () {
+            markDataTypeDirty(APP_DATA_TYPES.trainings);
+            return flushPendingDataSync();
+        },
+        articles: exHost.articles,
+        isFavorite: exHost.isFavorite,
+        setFavorite: exHost.setFavorite,
+        renderBoardThumb: exHost.renderBoardThumb,
+        categories: exHost.teams,
+        ciclos: getAllCiclos,
+        plays: function () {
+            loadSavedPlaysFromStorage();
+            return savedPlays.slice();
+        },
+        print: function (t, opts) { printEntrenamientoRecord(t, opts || {}); },
+        openExercisePage: function (key) { openExerciseFicha(key); },
+        openLibraryPage: function (opts) {
+            if (window.BasketExercises && window.BasketExercises.setLibraryFilters) window.BasketExercises.setLibraryFilters(opts && opts.favoritos ? { favoritos: true } : {});
+            loadContent("biblioteca_ejercicios");
+        },
+        openConcept: function (id) {
+            var cat = window.BasketFundCatalog;
+            if (cat) loadContent(cat.conceptSection(id));
+        },
+        openAssistant: function () { window.location.href = "/assistant"; },
+        takeFocusBlock: function () {
+            var id = pendingPlannerFocusBlock;
+            pendingPlannerFocusBlock = null;
+            return id;
+        },
+        navigate: function (route) { loadContent(route); }
     };
 }
 
@@ -5985,7 +5578,6 @@ function renderExerciseFichaSection(sectionId) {
         openLibrary: function () { loadContent("biblioteca_ejercicios"); },
         openTraining: function (id, blockId) {
             pendingPlannerFocusBlock = blockId != null ? blockId : null;
-            trackNavSection("planificacion");
             renderPlanificacionView(id);
         },
         conceptName: function (id) { var c = cat && cat.getConcept(id); return c ? c.name : null; },

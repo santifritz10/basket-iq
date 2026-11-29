@@ -4,6 +4,7 @@ import "../css/tactical-board.css";
 import "../css/academy.css";
 import "../css/fundamentos.css";
 import "../css/tactical-lab.css";
+import "../css/training-lab.css";
 
 export const metadata = {
   title: "Basket Lab",
