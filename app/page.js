@@ -228,6 +228,7 @@ export default async function HomePage() {
       <Script src="/assets/js/academy-content/tl-balance-defensivo.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/biblioteca-dominio.js?v=20261129a" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/biblioteca-pase.js?v=20261129a" strategy="afterInteractive" />
+      <Script src="/assets/js/academy-content/biblioteca-lanzamiento.js?v=20261129b" strategy="afterInteractive" />
       <Script src="/assets/js/fundamentos-academy.js?v=20261128z" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-media.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-catalog.js?v=20261128c" strategy="afterInteractive" />

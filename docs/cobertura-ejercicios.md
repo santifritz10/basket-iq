@@ -11,24 +11,24 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 34 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 20 |
+| Subáreas con al menos un ejercicio | 40 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 25 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 44 |
-| Conceptos sin ejercicios | 31 |
-| Conceptos con el mínimo cumplido (3 completos) | 35 |
+| Conceptos con al menos un ejercicio | 52 |
+| Conceptos sin ejercicios | 23 |
+| Conceptos con el mínimo cumplido (3 completos) | 44 |
 | Conceptos con el objetivo cumplido (5) | 10 |
-| Ejercicios en la Academia | 99 |
-| Ejercicios completos | 99 |
-| Con pizarra válida | 99 |
-| Con secuencia animada | 99 |
+| Ejercicios en la Academia | 122 |
+| Ejercicios completos | 122 |
+| Con pizarra válida | 122 |
+| Con secuencia animada | 122 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 99 |
-| Con representación para el PDF | 99 |
+| Se pueden añadir al entrenamiento | 122 |
+| Con representación para el PDF | 122 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 109 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **46.7 %** |
+| Ejercicios completos que faltan para el mínimo | 83 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **58.7 %** |
 
 ## Por fundamento
 
@@ -36,7 +36,7 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Dominio del balón | 6 | 15 | 15 | 15 | 0 | 36 | 36 | 36 | 0 | 36 | 36 | 100 % |
 | Pase y recepción | 6 | 15 | 15 | 15 | 0 | 43 | 43 | 43 | 0 | 43 | 43 | 100 % |
-| Lanzamiento | 8 | 10 | 2 | 1 | 9 | 10 | 10 | 10 | 0 | 10 | 10 | 10 % |
+| Lanzamiento | 8 | 10 | 10 | 10 | 0 | 33 | 33 | 33 | 0 | 33 | 33 | 100 % |
 | Finalizaciones | 7 | 8 | 2 | 1 | 7 | 4 | 4 | 4 | 0 | 4 | 4 | 12.5 % |
 | Juego de pies | 7 | 10 | 3 | 0 | 10 | 4 | 4 | 4 | 0 | 4 | 4 | 0 % |
 | Juego en el poste | 6 | 7 | 1 | 0 | 7 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
@@ -99,16 +99,16 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Mecánica | Tiro en apoyo | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Mecánica | Tiro en suspensión | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Tiro libre | Tiro libre | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Tiro desde recepción | Catch and shoot | Inicial | sí | 9 | 9 | 9 | 9 | Objetivo cumplido |
-| Tiro después de dribbling | Tiro tras dribbling | Intermedio | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Tiro en movimiento | Paso adentro y tiro | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de espacio | Step back | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de espacio | Paso lateral y tiro | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de espacio | Fadeaway | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Creación de espacio | Tiro con giro | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Mecánica | Tiro en apoyo | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Mecánica | Tiro en suspensión | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Tiro libre | Tiro libre | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Tiro desde recepción | Catch and shoot | Inicial | sí | 11 | 11 | 11 | 11 | Objetivo cumplido |
+| Tiro después de dribbling | Tiro tras dribbling | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Tiro en movimiento | Paso adentro y tiro | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de espacio | Step back | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de espacio | Paso lateral y tiro | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de espacio | Fadeaway | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Creación de espacio | Tiro con giro | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
 ### Finalizaciones
 
@@ -201,6 +201,29 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Drible lateral para abrir la línea de pase | `biblioteca-dominio:ej-lateral-pase` | drible-lateral | sí | 5 | sí | sí | — |
 | Drible lateral y tiro | `biblioteca-dominio:ej-lateral-tiro` | drible-lateral, pull-up | sí | 4 | sí | sí | — |
 | Dos botes atrás para respirar | `biblioteca-dominio:ej-retroceso-pareja` | retreat, escape | sí | 5 | sí | sí | — |
+| Tiro a una mano cerca del aro | `biblioteca-lanzamiento:ej-tiro-una-mano` | set-shot | sí | 6 | sí | sí | — |
+| Cinco puntos en la zona: tiro en apoyo | `biblioteca-lanzamiento:ej-cinco-puntos-zona` | set-shot | sí | 6 | sí | sí | — |
+| Tres seguidos: competencia por parejas | `biblioteca-lanzamiento:ej-tres-seguidos` | set-shot, tiro-suspension | sí | 5 | sí | sí | — |
+| Del apoyo a la suspensión: salto vertical | `biblioteca-lanzamiento:ej-suspension-salto` | tiro-suspension | sí | 5 | sí | sí | — |
+| Suspensión desde recepción en el codo | `biblioteca-lanzamiento:ej-suspension-codo` | tiro-suspension, catch-shoot | sí | 5 | sí | sí | — |
+| Rutina de tiro libre | `biblioteca-lanzamiento:ej-libre-rutina` | tiro-libre | sí | 5 | sí | sí | — |
+| Tiros libres con fatiga | `biblioteca-lanzamiento:ej-libre-fatiga` | tiro-libre | sí | 5 | sí | sí | — |
+| Tiro libre bajo presión: el equipo depende de vos | `biblioteca-lanzamiento:ej-libre-presion` | tiro-libre | sí | 4 | sí | sí | — |
+| Pull-up de un bote desde el ala | `biblioteca-lanzamiento:ej-pullup-un-bote` | pull-up | sí | 5 | sí | sí | — |
+| Ataque al closeout y pull-up | `biblioteca-lanzamiento:ej-pullup-closeout` | pull-up, tiro-suspension | sí | 4 | sí | sí | — |
+| Finta de tiro y paso adentro | `biblioteca-lanzamiento:ej-step-in-cono` | step-in | sí | 4 | sí | sí | — |
+| Paso adentro contra el defensor que salta | `biblioteca-lanzamiento:ej-step-in-salta` | step-in | sí | 4 | sí | sí | — |
+| Ante el closeout: tiro, paso adentro o penetración | `biblioteca-lanzamiento:ej-closeout-tres-opciones` | step-in, catch-shoot, pull-up | sí | 4 | sí | sí | — |
+| Step back entre conos | `biblioteca-lanzamiento:ej-stepback-conos` | step-back | sí | 4 | sí | sí | — |
+| Step back contra el defensor que retrocede | `biblioteca-lanzamiento:ej-stepback-defensor` | step-back | sí | 4 | sí | sí | — |
+| 1 contra 1 en el ala: step back, paso lateral o aro | `biblioteca-lanzamiento:ej-1c1-ala-espacio` | step-back, side-step | sí | 5 | sí | sí | — |
+| Paso lateral entre conos | `biblioteca-lanzamiento:ej-sidestep-conos` | side-step | sí | 4 | sí | sí | — |
+| Paso lateral para esquivar la ayuda | `biblioteca-lanzamiento:ej-sidestep-ayuda` | side-step | sí | 5 | sí | sí | — |
+| Fadeaway desde el poste bajo | `biblioteca-lanzamiento:ej-fadeaway-poste` | fadeaway | sí | 4 | sí | sí | — |
+| Fadeaway desde el codo contra la mano del defensor | `biblioteca-lanzamiento:ej-fadeaway-codo` | fadeaway | sí | 3 | sí | sí | — |
+| Tiro con giro: pie de pivote y frente al aro | `biblioteca-lanzamiento:ej-giro-pies` | turnaround | sí | 5 | sí | sí | — |
+| Recepción en el poste: leer al defensor y girar | `biblioteca-lanzamiento:ej-giro-lectura` | turnaround | sí | 4 | sí | sí | — |
+| 1 contra 1 en el poste: fadeaway o giro | `biblioteca-lanzamiento:ej-1c1-poste-giro` | fadeaway, turnaround | sí | 4 | sí | sí | — |
 | Parejas: pecho, picado y por encima de la cabeza | `biblioteca-pase:ej-parejas-tecnica` | pase-pecho, pase-picado, pase-cabeza | sí | 6 | sí | sí | — |
 | Al blanco: el receptor marca dónde quiere el balón | `biblioteca-pase:ej-blanco-manos` | pase-pecho, pase-picado | sí | 6 | sí | sí | — |
 | Triángulo: pasá y seguí tu pase | `biblioteca-pase:ej-triangulo-sigue` | pase-pecho, pase-picado, pase-cabeza | sí | 5 | sí | sí | — |
