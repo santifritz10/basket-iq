@@ -344,7 +344,7 @@ function ReportEditor({ id, me, canEdit, pid, onBack }) {
     <section className={lab.card}>
       <div className={lab.btnRow} style={{ marginBottom: 10 }}>
         <button type="button" className={cx(lab.btn, lab.btnGhost, lab.btnSmall)} onClick={onBack}>← Informes</button>
-        <a className={cx(lab.btn, lab.btnGhost, lab.btnSmall)} href={`/players?view=report&id=${report.id}`} target="_blank" rel="noopener noreferrer">Imprimir / PDF</a>
+        <a className={cx(lab.btn, lab.btnGhost, lab.btnSmall)} href={`/players?view=report&id=${report.id}`} target="_blank" rel="noopener noreferrer">Descargar</a>
       </div>
       <div className={lab.cardHead}>
         <div style={{ minWidth: 0, flex: 1 }}>

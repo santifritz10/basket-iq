@@ -1187,7 +1187,7 @@ function printPlayRecord(play) {
     const html = buildPlayPrintHtml(play);
     const w = window.open("", "_blank");
     if (!w) {
-        alert("Permití ventanas emergentes para descargar el PDF.");
+        alert("Permití ventanas emergentes para descargar la jugada.");
         return;
     }
     w.document.open();
@@ -4509,7 +4509,7 @@ function buildPlayCardHtml(play) {
         '    <button type="button" class="tb-btn" onclick="openEditPlayModal(\'' + id + '\')">Editar datos</button>' +
         '    <button type="button" class="tb-btn" onclick="duplicatePlay(\'' + id + '\')">Duplicar</button>' +
         '    <button type="button" class="tb-btn" onclick="exportPlayPng(\'' + id + '\')">PNG</button>' +
-        '    <button type="button" class="tb-btn" onclick="printPlayPdf(\'' + id + '\')">PDF</button>' +
+        '    <button type="button" class="tb-btn" onclick="printPlayPdf(\'' + id + '\')">Descargar</button>' +
         '    <button type="button" class="tb-btn tb-btn--danger" onclick="deletePlay(\'' + id + '\')">Borrar</button>' +
         "  </div>" +
         "</article>"

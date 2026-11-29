@@ -146,7 +146,7 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Continuidad:** en el editor, la sesión anterior y la siguiente de la misma categoría (sin canceladas ni archivadas), con su objetivo, para abrirlas con un clic.
 
 ### Fase 5 · Descargar (PDF)
-- **Nombre:** en Training Lab los botones y menús dicen **"Descargar"** (antes "PDF" / "Exportar PDF"). Fuera de Training Lab quedan textos con "PDF": la pizarra táctica ("Exportar PDF"), "Mi libro de juego" (botón "PDF") e informes de jugadores ("Imprimir / PDF"). No se cambiaron porque no son parte de Training Lab.
+- **Nombre:** los botones y menús dicen **"Descargar"** en vez de "PDF": Training Lab, la pizarra táctica (antes "Exportar PDF"), "Mi libro de juego" (antes "PDF") e informes de jugadores (antes "Imprimir / PDF" e "Imprimir o guardar como PDF"). Solo quedan las indicaciones que nombran la opción del navegador «Guardar como PDF».
 - **Cómo funciona:** sigue siendo el exportador de siempre (documento HTML + diálogo de impresión del navegador → "Guardar como PDF"). No se agregó ninguna librería ni servicio. El armado se movió a `js/training-pdf.js` (función pura, con tests) y `main.js` le pasa pizarras, jugadas, logo y fechas.
 - **Diálogo "Descargar entrenamiento":** elegir formato, qué incluir, y "Vista previa" o "Descargar". Recuerda la última elección en ese navegador. "Vista previa" (topbar y menús) abre directo el último formato, con su propio botón Descargar.
 - **Formatos:**

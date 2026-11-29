@@ -1654,7 +1654,7 @@
                 '        <button type="button" role="menuitem" data-action="save-copy">' + ICONS.copy + " Guardar como copia</button>" +
                 '        <button type="button" role="menuitem" data-action="export-png">' + ICONS.image + " Exportar fase actual (PNG)</button>" +
                 '        <button type="button" role="menuitem" data-action="export-sheet">' + ICONS.image + " Exportar todas las fases (PNG)</button>" +
-                '        <button type="button" role="menuitem" data-action="export-pdf">' + ICONS.pdf + " Exportar PDF</button>" +
+                '        <button type="button" role="menuitem" data-action="export-pdf">' + ICONS.pdf + " Descargar</button>" +
                 '        <button type="button" role="menuitem" data-action="clear-phase">' + ICONS.trash + " Vaciar fase actual</button>" +
                 '        <button type="button" role="menuitem" data-action="library">' + ICONS.legend + " Ir a Jugadas guardadas</button>" +
                 '        <button type="button" role="menuitem" data-action="tutorial">' + ICONS.help + " Ver tutorial</button>" +
