@@ -118,7 +118,13 @@ Las salidas usan las definiciones que ya tenía la app (`fundamentos-data.js`). 
 
 Las pizarras usan el poste bajo derecho; las variantes indican trabajar también el izquierdo.
 
-**Siguiente:** Defensa individual.
+#### Defensa individual (terminado el 29/11/2026)
+
+10 ejercicios nuevos en `biblioteca-defensa.js`, cada uno con su pizarra (revisadas fase por fase). Los 6 conceptos del área tienen el mínimo de 3 completos: posición defensiva, desplazamiento defensivo, contención del dribbling, negación del pase, defensa de ayuda y closeout (posición, negación y ayuda eran los que faltaban; negación, ayuda, desplazamiento, contención y closeout llegan además al objetivo de 5). Hay trabajo sin oposición (señales, zigzag), con oposición progresiva (triple amenaza, negación, ayuda) y de transferencia (3 contra 3 con reglas). Las subáreas «Recuperaciones» y «Lecturas defensivas» no tienen concepto propio: muestran el closeout y la ayuda, que también figuran ahí.
+
+La única referencia reglamentaria es el semicírculo de no carga del reglamento FIBA, en el ejercicio de ayuda.
+
+**Siguiente:** Rebote.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 

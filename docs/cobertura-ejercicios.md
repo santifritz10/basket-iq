@@ -11,24 +11,24 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 47 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 42 |
+| Subáreas con al menos un ejercicio | 48 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 46 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 71 |
-| Conceptos sin ejercicios | 4 |
-| Conceptos con el mínimo cumplido (3 completos) | 68 |
-| Conceptos con el objetivo cumplido (5) | 15 |
-| Ejercicios en la Academia | 173 |
-| Ejercicios completos | 173 |
-| Con pizarra válida | 173 |
-| Con secuencia animada | 173 |
+| Conceptos con al menos un ejercicio | 72 |
+| Conceptos sin ejercicios | 3 |
+| Conceptos con el mínimo cumplido (3 completos) | 71 |
+| Conceptos con el objetivo cumplido (5) | 20 |
+| Ejercicios en la Academia | 183 |
+| Ejercicios completos | 183 |
+| Con pizarra válida | 183 |
+| Con secuencia animada | 183 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 173 |
-| Con representación para el PDF | 173 |
+| Se pueden añadir al entrenamiento | 183 |
+| Con representación para el PDF | 183 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 17 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **90.7 %** |
+| Ejercicios completos que faltan para el mínimo | 11 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **94.7 %** |
 
 ## Por fundamento
 
@@ -40,7 +40,7 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Finalizaciones | 7 | 8 | 8 | 8 | 0 | 24 | 24 | 24 | 0 | 24 | 24 | 100 % |
 | Juego de pies | 7 | 10 | 10 | 10 | 0 | 20 | 20 | 20 | 0 | 20 | 20 | 100 % |
 | Juego en el poste | 6 | 7 | 7 | 7 | 0 | 16 | 16 | 16 | 0 | 16 | 16 | 100 % |
-| Defensa individual | 8 | 6 | 5 | 3 | 3 | 7 | 7 | 7 | 0 | 7 | 7 | 50 % |
+| Defensa individual | 8 | 6 | 6 | 6 | 0 | 17 | 17 | 17 | 0 | 17 | 17 | 100 % |
 | Rebote | 6 | 4 | 1 | 0 | 4 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
 
 Un ejercicio que trabaja conceptos de dos fundamentos cuenta en los dos; por eso la suma de la columna Ejercicios puede superar el total.
@@ -154,12 +154,12 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Posición defensiva | Posición defensiva | Inicial | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Desplazamientos | Desplazamiento defensivo | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Defensa al balón | Contención del dribbling | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Defensa sin balón | Negación del pase | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Ayudas | Defensa de ayuda | Intermedio | no | 2 | 2 | 2 | 2 | Menos del mínimo |
-| Closeouts | Closeout | Inicial | sí | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Posición defensiva | Posición defensiva | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Desplazamientos | Desplazamiento defensivo | Inicial | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Defensa al balón | Contención del dribbling | Inicial | no | 8 | 8 | 8 | 8 | Objetivo cumplido |
+| Defensa sin balón | Negación del pase | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Ayudas | Defensa de ayuda | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
+| Closeouts | Closeout | Inicial | sí | 7 | 7 | 7 | 7 | Objetivo cumplido |
 
 ### Rebote
 
@@ -174,6 +174,16 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Ejercicio | Clave | Conceptos | Pizarra | Fases | Planificador | PDF | Falta |
 | --- | --- | --- | --- | ---: | --- | --- | --- |
+| Posición defensiva y reacción a las señales del balón | `biblioteca-defensa:ej-posicion-senales` | posicion-defensiva, desplazamiento | sí | 4 | sí | sí | — |
+| Defender la triple amenaza sin morder las fintas | `biblioteca-defensa:ej-posicion-triple-amenaza` | posicion-defensiva, contencion | sí | 4 | sí | sí | — |
+| Zigzag defensivo con cambio de dirección | `biblioteca-defensa:ej-zigzag-defensivo` | desplazamiento, posicion-defensiva | sí | 5 | sí | sí | — |
+| Recuperar el camino cuando el atacante arranca con ventaja | `biblioteca-defensa:ej-cortar-penetracion` | contencion, desplazamiento | sí | 4 | sí | sí | — |
+| Negar la recepción en el ala y saltar a la ayuda | `biblioteca-defensa:ej-negacion-ala` | negacion, ayuda | sí | 4 | sí | sí | — |
+| Negar sin perder al cortador por la puerta atrás | `biblioteca-defensa:ej-negacion-puerta-atras` | negacion | sí | 4 | sí | sí | — |
+| Negar la entrada al poste por delante tres cuartos | `biblioteca-defensa:ej-negacion-poste` | negacion | sí | 4 | sí | sí | — |
+| Negar, ayudar y cerrar según dónde está el balón | `biblioteca-defensa:ej-ayuda-circulacion` | ayuda, negacion, closeout | sí | 4 | sí | sí | — |
+| Uno contra uno con ayuda desde el lado débil | `biblioteca-defensa:ej-ayuda-semicirculo` | ayuda, contencion, closeout | sí | 4 | sí | sí | — |
+| 3 contra 3 con reglas de defensa | `biblioteca-defensa:ej-3c3-reglas-defensa` | ayuda, negacion, contencion, closeout | sí | 4 | sí | sí | — |
 | Estaciones de control | `biblioteca-dominio:ej-estaciones-control` | drible-control | sí | 5 | sí | sí | — |
 | Mirada arriba: contá los dedos | `biblioteca-dominio:ej-mirada-arriba` | drible-control, drible-avance | sí | 4 | sí | sí | — |
 | Robá balones en la zona | `biblioteca-dominio:ej-roba-balones` | drible-control, drible-proteccion | sí | 5 | sí | sí | — |
