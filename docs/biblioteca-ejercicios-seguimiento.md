@@ -72,7 +72,7 @@ Hallazgos estructurales:
 
 **Pendiente de la etapa 3:** cargar etapa y tipo en los 39 ejercicios anteriores (hoy solo los tiene la biblioteca nueva).
 
-### Etapa 4: desarrollo por fundamento (en curso)
+### Etapa 4: desarrollo por fundamento (terminada el 29/11/2026)
 
 Orden pedido: dominio del balón, pase, lanzamiento, finalizaciones, juego de pies, poste, defensa y rebote.
 Cada fundamento se da por terminado solo cuando todos sus conceptos alcanzan el mínimo en la matriz.
@@ -124,7 +124,13 @@ Las pizarras usan el poste bajo derecho; las variantes indican trabajar también
 
 La única referencia reglamentaria es el semicírculo de no carga del reglamento FIBA, en el ejercicio de ayuda.
 
-**Siguiente:** Rebote.
+#### Rebote (terminado el 29/11/2026)
+
+12 ejercicios nuevos en `biblioteca-rebote.js`, cada uno con su pizarra (revisadas fase por fase). Los 4 conceptos del área tienen el objetivo de 5 o más: bloqueo de rebote, captura, palmeo y segundo salto. Hay trabajo analítico (captura al tablero, palmeos continuos, saltos encadenados), oposición progresiva (bloqueo en parejas, closeout y bloqueo, ganar el lado) y transferencia (3 contra 3 con salida, guerra de rebote 2 contra 2).
+
+La subárea «Lectura de trayectoria» sigue sin concepto propio en el catálogo, así que no tiene tarjeta donde colgar ejercicios (la lectura del rebote largo se trabaja dentro de «Palmeo tras el tiro del entrenador»).
+
+**Etapa 4 completa:** los 75 conceptos de Fundamentos tienen al menos 3 ejercicios completos. Quedan las etapas 5 y 6.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 
