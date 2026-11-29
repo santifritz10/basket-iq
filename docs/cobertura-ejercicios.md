@@ -11,24 +11,24 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 40 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 25 |
+| Subáreas con al menos un ejercicio | 42 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 30 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 52 |
-| Conceptos sin ejercicios | 23 |
-| Conceptos con el mínimo cumplido (3 completos) | 44 |
+| Conceptos con al menos un ejercicio | 58 |
+| Conceptos sin ejercicios | 17 |
+| Conceptos con el mínimo cumplido (3 completos) | 51 |
 | Conceptos con el objetivo cumplido (5) | 10 |
-| Ejercicios en la Academia | 122 |
-| Ejercicios completos | 122 |
-| Con pizarra válida | 122 |
-| Con secuencia animada | 122 |
+| Ejercicios en la Academia | 142 |
+| Ejercicios completos | 142 |
+| Con pizarra válida | 142 |
+| Con secuencia animada | 142 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 122 |
-| Con representación para el PDF | 122 |
+| Se pueden añadir al entrenamiento | 142 |
+| Con representación para el PDF | 142 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 83 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **58.7 %** |
+| Ejercicios completos que faltan para el mínimo | 63 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **68 %** |
 
 ## Por fundamento
 
@@ -37,7 +37,7 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Dominio del balón | 6 | 15 | 15 | 15 | 0 | 36 | 36 | 36 | 0 | 36 | 36 | 100 % |
 | Pase y recepción | 6 | 15 | 15 | 15 | 0 | 43 | 43 | 43 | 0 | 43 | 43 | 100 % |
 | Lanzamiento | 8 | 10 | 10 | 10 | 0 | 33 | 33 | 33 | 0 | 33 | 33 | 100 % |
-| Finalizaciones | 7 | 8 | 2 | 1 | 7 | 4 | 4 | 4 | 0 | 4 | 4 | 12.5 % |
+| Finalizaciones | 7 | 8 | 8 | 8 | 0 | 24 | 24 | 24 | 0 | 24 | 24 | 100 % |
 | Juego de pies | 7 | 10 | 3 | 0 | 10 | 4 | 4 | 4 | 0 | 4 | 4 | 0 % |
 | Juego en el poste | 6 | 7 | 1 | 0 | 7 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
 | Defensa individual | 8 | 6 | 5 | 3 | 3 | 7 | 7 | 7 | 0 | 7 | 7 | 50 % |
@@ -115,13 +115,13 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
 | Bandejas | Bandeja | Inicial | sí | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Finalizaciones con contacto | Bandeja de potencia | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Cambios de dirección cerca del aro | Bandeja reversa | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Cambios de mano | Elección de mano al finalizar | Intermedio | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Finalizaciones con contacto | Pro hop | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Cambios de dirección cerca del aro | Eurostep | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Finalizaciones por encima de defensores | Finalización alta al tablero | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Finalizaciones por encima de defensores | Floater | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Finalizaciones con contacto | Bandeja de potencia | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Cambios de dirección cerca del aro | Bandeja reversa | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Cambios de mano | Elección de mano al finalizar | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Finalizaciones con contacto | Pro hop | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Cambios de dirección cerca del aro | Eurostep | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Finalizaciones por encima de defensores | Finalización alta al tablero | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Finalizaciones por encima de defensores | Floater | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
 ### Juego de pies
 
@@ -201,6 +201,26 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Drible lateral para abrir la línea de pase | `biblioteca-dominio:ej-lateral-pase` | drible-lateral | sí | 5 | sí | sí | — |
 | Drible lateral y tiro | `biblioteca-dominio:ej-lateral-tiro` | drible-lateral, pull-up | sí | 4 | sí | sí | — |
 | Dos botes atrás para respirar | `biblioteca-dominio:ej-retroceso-pareja` | retreat, escape | sí | 5 | sí | sí | — |
+| Bandeja de potencia desde la parada a dos pies | `biblioteca-finalizaciones:ej-potencia-dos-pies` | power-layup | sí | 5 | sí | sí | — |
+| Bandeja de potencia contra el escudo | `biblioteca-finalizaciones:ej-potencia-escudo` | power-layup | sí | 4 | sí | sí | — |
+| Penetración por la línea de fondo y potencia ante la ayuda | `biblioteca-finalizaciones:ej-potencia-ayuda` | power-layup | sí | 5 | sí | sí | — |
+| Pro hop alrededor del cono | `biblioteca-finalizaciones:ej-prohop-conos` | pro-hop | sí | 4 | sí | sí | — |
+| Pro hop hacia el lado que deja libre el entrenador | `biblioteca-finalizaciones:ej-prohop-senal` | pro-hop | sí | 5 | sí | sí | — |
+| Pro hop para esquivar la ayuda | `biblioteca-finalizaciones:ej-prohop-ayuda` | pro-hop, power-layup | sí | 5 | sí | sí | — |
+| Bandeja reversa por la línea de fondo | `biblioteca-finalizaciones:ej-reversa-fondo` | reverse | sí | 4 | sí | sí | — |
+| Reversas continuas debajo del aro | `biblioteca-finalizaciones:ej-reversa-continua` | reverse | sí | 5 | sí | sí | — |
+| Reversa para escapar del taponador | `biblioteca-finalizaciones:ej-reversa-taponador` | reverse | sí | 5 | sí | sí | — |
+| Eurostep entre conos | `biblioteca-finalizaciones:ej-eurostep-conos` | eurostep | sí | 5 | sí | sí | — |
+| Eurostep según el paso del entrenador | `biblioteca-finalizaciones:ej-eurostep-senal` | eurostep | sí | 5 | sí | sí | — |
+| 2 contra 1: eurostep o pase | `biblioteca-finalizaciones:ej-eurostep-2c1` | eurostep, mano-finalizacion | sí | 6 | sí | sí | — |
+| Bandeja con la mano lejos del escudo | `biblioteca-finalizaciones:ej-mano-escudo` | mano-finalizacion | sí | 4 | sí | sí | — |
+| 1 contra 1 desde el ala: el lado del defensor decide la mano | `biblioteca-finalizaciones:ej-mano-1c1-ala` | mano-finalizacion | sí | 4 | sí | sí | — |
+| Tablero alto desde los dos ángulos | `biblioteca-finalizaciones:ej-tablero-alto-angulos` | high-glass | sí | 5 | sí | sí | — |
+| Tablero alto contra el taponador | `biblioteca-finalizaciones:ej-tablero-alto-taponador` | high-glass | sí | 4 | sí | sí | — |
+| Penetración ante dos pívots: tablero alto o pase | `biblioteca-finalizaciones:ej-tablero-alto-lectura` | high-glass | sí | 4 | sí | sí | — |
+| Floater por encima del escudo | `biblioteca-finalizaciones:ej-floater-escudo` | floater | sí | 4 | sí | sí | — |
+| Floater ante el pívot que espera | `biblioteca-finalizaciones:ej-floater-pivot` | floater | sí | 4 | sí | sí | — |
+| Floater o pase según el pívot | `biblioteca-finalizaciones:ej-floater-lectura` | floater | sí | 4 | sí | sí | — |
 | Tiro a una mano cerca del aro | `biblioteca-lanzamiento:ej-tiro-una-mano` | set-shot | sí | 6 | sí | sí | — |
 | Cinco puntos en la zona: tiro en apoyo | `biblioteca-lanzamiento:ej-cinco-puntos-zona` | set-shot | sí | 6 | sí | sí | — |
 | Tres seguidos: competencia por parejas | `biblioteca-lanzamiento:ej-tres-seguidos` | set-shot, tiro-suspension | sí | 5 | sí | sí | — |

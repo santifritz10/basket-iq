@@ -100,7 +100,13 @@ Validado en la app con una cuenta simulada: tarjeta de Pocket pass con su secci�
 
 Las consignas de mano y pie están escritas para un tirador diestro; lo aclara el encabezado del archivo.
 
-**Siguiente:** Finalizaciones.
+#### Finalizaciones (terminado el 29/11/2026)
+
+20 ejercicios nuevos en `biblioteca-finalizaciones.js`, cada uno con su pizarra (revisadas fase por fase). Los 8 conceptos del área tienen el mínimo de 3 completos: bandeja (ya cumplido), bandeja de potencia, pro hop, bandeja reversa, eurostep, elección de mano al finalizar, finalización alta al tablero y floater. Cada concepto pasa por una etapa sin oposición y otra con oposición o transferencia. La mano de finalización se nombra según el defensor («la mano lejos del defensor»), no como derecha o izquierda.
+
+La subárea «Extensiones» sigue sin ningún concepto en el catálogo, así que no tiene tarjeta donde colgar ejercicios. «Lecturas según la posición defensiva» se cubre con la reversa y la elección de mano, que también figuran ahí.
+
+**Siguiente:** Juego de pies.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 
