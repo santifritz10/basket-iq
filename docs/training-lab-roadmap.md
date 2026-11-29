@@ -1,0 +1,171 @@
+# Training Lab · Planificación de entrenamientos
+
+Hoja de ruta e informe de la primera intervención (fases 0 a 3). Training Lab **reemplaza la interfaz** del planificador anterior pero **conserva sus datos**: no hay un segundo planificador, ni otra biblioteca, ni otro motor de pizarra.
+
+Rama: `claude/project-thread-thctc2` · Estado: PR abierto, sin merge ni deploy.
+
+---
+
+## 1. Visión
+
+Que el entrenador arme una sesión real en pocos minutos y que sirva en la cancha. El flujo es:
+
+1. Elegir o crear un entrenamiento.
+2. Ordenarlo en bloques.
+3. Llenarlo con ejercicios reales de la Academia, filtrados por las condiciones de ese día (jugadores, espacio, aros, materiales).
+4. Ver la cronología.
+5. Exportarlo.
+
+Todo lo determinista (duraciones, horarios, compatibilidad, búsqueda) se calcula sin IA.
+
+## 2. Estado inicial (auditoría, fase 0)
+
+| Tema | Encontrado | Qué se hizo |
+| --- | --- | --- |
+| Almacenamiento | Un blob JSON por usuario en `user_app_data` (`data_type = "trainings"`, RLS por usuario) + copia local `basketLab_entrenamientos__<userId>` | Se mantiene. Campos nuevos aditivos dentro del blob |
+| Borrado | Al borrar en un dispositivo, otro dispositivo podía "resucitar" el entrenamiento al sincronizar | Marca de borrado `{ id, deleted, deleted_at, updated_at }` que se conserva en la fusión |
+| Fechas | `new Date("YYYY-MM-DD")` se leía en UTC: en Argentina la lista y el PDF mostraban el día anterior | Fechas locales (`parseLocalDate`, `localKey`), arreglado también en el PDF |
+| Guardado | Se subía el blob entero: podía pisar cambios hechos en otro dispositivo | Antes de subir se lee la copia de la cuenta y se fusiona (`mergeForSave`) y, si el mismo entrenamiento cambió después de abrirlo, se avisa del conflicto |
+| Editor | Lista plana de bloques por tipo, modal por bloque, sin duración objetivo, sin horarios, sin estado | Reemplazado por el editor de Training Lab |
+| PDF | Funcionaba (`buildEntrenamientoPrintHtml`) | Se conserva la misma función y el mismo formato, agrupado por bloques y con cronología. Los entrenamientos anteriores siguen exportando igual (verificado) |
+| Biblioteca | Canónica: `BasketExercises.collect(BasketAcademy.list())`, 210 ejercicios | Training Lab la usa directamente (no copia datos) |
+
+## 3. Arquitectura
+
+```
+js/training-lab-core.js   Lógica pura (sin DOM): modelo, secciones, cronología, fechas, filtros,
+                          fusión/conflictos, índice y búsqueda de la biblioteca. Se testea en Node.
+js/training-lab.js        Interfaz: inicio, Mis entrenamientos, modal de nuevo, editor (biblioteca,
+                          sesión, detalle). Recibe un "host" de main.js (guardar, sincronizar, imprimir).
+css/training-lab.css      Estilos con prefijo .trl (no toca estilos globales).
+js/main.js                Rutas (planificacion, trlab_lista, trlab_editor__<id>), host, guardado local
+                          + remoto con fusión, PDF.
+js/exercises.js           applyAddBlock respeta los bloques (secciones) del entrenamiento; el modal
+                          «Añadir al entrenamiento» de la Academia deja elegir el bloque.
+```
+
+Reutilizado sin duplicar:
+- `BasketExercises`: catálogo, `buildBlock`, `checkCompatibility`, `describeConditions`.
+- `BasketExerciseFicha.render`: la ficha del ejercicio en el panel de detalle.
+- `BasketAcademy.mountViewer`: pizarra y simulación.
+- `BasketFundCatalog` y `BasketTacticalCatalog`: áreas, conceptos, alias en inglés.
+- `BasketModal`.
+- La miniatura de la pizarra (`renderBoardThumb`).
+
+### Modelo de datos (aditivo, dentro del blob `trainings`)
+
+Los campos que ya existían (`id, nombre, fecha, categoria, ciclo_id, notas_generales, condiciones, bloques[]`) siguen igual.
+
+Campos nuevos (todos opcionales):
+
+| Campo | Uso |
+| --- | --- |
+| `estado` | borrador · preparado · en_curso · realizado · cancelado (sin valor = "Sin estado") |
+| `hora`, `lugar`, `duracion_objetivo` | Datos de la sesión |
+| `objetivos { principal, secundarios[], contenidos[], reforzar[] }` | Objetivos |
+| `contexto { nivel, momento, trabajado, necesidades }` | Contexto |
+| `secciones[] { id, nombre, tipo, color, colapsada }` | Bloques del entrenador, en orden |
+| `bloques[].seccion_id` | Bloque al que pertenece la actividad |
+| `bloques[].observaciones`, `consignas_propias`, `procedencia` | Ajustes de la actividad. `procedencia` vale `academia`, `propia` o `pausa` |
+| `archivado_at`, `updated_at`, `created_at` | Archivo y sincronización |
+| Marca de borrado `{ id, deleted, deleted_at, updated_at }` | Borrado que no se revierte entre dispositivos |
+
+Compatibilidad hacia atrás: un entrenamiento sin `secciones` se muestra agrupando las actividades consecutivas del mismo `tipo_bloque`. No se escribe nada hasta que el entrenador lo edita. `bloques[].orden` sigue siendo el orden global de ejecución, así que el código anterior y el PDF lo leen bien.
+
+### Migraciones SQL
+
+**Ninguna.** Todo vive en el blob JSON existente. No hubo cambios de esquema, ni de RLS, ni destructivos.
+
+## 4. Qué quedó hecho
+
+### Fase 1 · Identidad y navegación
+- Portada "Training Lab · Planificación de entrenamientos". El logo no cambió.
+- Indicadores reales calculados de los datos guardados: entrenamientos y minutos de esta semana (lunes a domingo, hora local), equipos activos en 30 días, borradores y próximo entrenamiento.
+- Próximos entrenamientos y accesos rápidos: biblioteca, favoritos, Mis entrenamientos, asistente y editados recientemente.
+- Navegación interna: Inicio, Mis entrenamientos y Biblioteca. En el menú lateral, el ítem se llama "Training Lab".
+- Mis entrenamientos:
+  - Búsqueda y filtros por período, categoría, estado, tema y orden.
+  - Vista de tarjetas o filas, de a 24.
+  - Acciones: PDF, duplicar, archivar/desarchivar y borrar con confirmación.
+- Nuevo entrenamiento: desde cero, desde la Academia o copiando uno anterior. Tiene fecha, horario, categoría, duración objetivo (90 por defecto) y estructura inicial.
+
+### Fase 2 · Editor por bloques
+- Bloques con nombre, color, colapsar, duplicar, mover y borrar (con deshacer). Hay 8 tipos predefinidos y bloque en blanco.
+- Tarjetas compactas con miniatura de pizarra, área, nivel, jugadores, horario, minutos editables (−/+) y menú.
+- Cronología: barra por bloque con horarios `00:00–00:20`, total contra objetivo, minutos disponibles y aviso si se pasa.
+- Arrastrar y soltar actividades y bloques. Alternativas sin arrastre: flechas del teclado en el asa, "Subir/Bajar" en el menú y "Mover a…".
+- Actividad propia (con jugadas guardadas de "Mi libro de juego") y pausa.
+- Panel de detalle con los ajustes de esta sesión (minutos, bloque, variante, observaciones, consignas). La ficha de la Academia, la pizarra y la simulación no se modifican.
+- Guardado:
+  - Local inmediato y en la cuenta con espera de 1,2 s.
+  - Estados reales: sin cambios, cambios sin guardar, guardando, guardado, guardado en este dispositivo, sin conexión, error con "Reintentar" y conflicto con "Resolver".
+  - Conflicto: usar la otra versión, guardar la mía como copia, o mantener la mía.
+  - `Ctrl/Cmd + S` guarda. Al salir del editor se guarda lo pendiente.
+- Distribución según el ancho real del editor (no del navegador):
+  - Desde 1300 px: tres columnas.
+  - Desde 880 px: biblioteca y sesión, con el detalle como panel superpuesto.
+  - Menos de 880 px: pestañas Biblioteca, Sesión y Detalle.
+
+### Fase 3 · Biblioteca integrada
+- Los 210 ejercicios del catálogo canónico, agrupados por las áreas de Fundamentos y de Tactical Lab.
+- Búsqueda con alias y sinónimos español/inglés (bloqueo directo ↔ pick and roll, dominio del balón ↔ ball handling, juego reducido ↔ 2c2/3c3, etc.).
+- Relevancia determinista: primero el fundamento o concepto exacto, después el nombre, con palabra completa.
+- Filtros:
+  - Favoritos (los mismos ★ de la biblioteca) y recientes (de tus entrenamientos).
+  - Con pizarra y compatibles con las condiciones de la sesión.
+  - Nivel, duración, jugadores, oposición, tipo y etapa.
+- Compatibilidad determinista con `checkCompatibility`: compatible, hay adaptación compatible, requiere adaptación, o insuficiente. En el detalle se puede aplicar la adaptación.
+- Añadido rápido al bloque elegido, con bloqueo de doble clic y "Deshacer". Añadido personalizado con variante, minutos y observaciones.
+- Sugerencia: reutilizar las condiciones del último entrenamiento de la misma categoría.
+
+### PDF
+- Misma exportación (`printEntrenamiento`), ahora agrupada por bloque con horarios, objetivos, condiciones, cronología y la variante elegida.
+- "Vista previa" abre el mismo documento sin imprimir.
+
+## 5. Pruebas
+
+- `node --test tests/*.test.mjs`: **252 de 252 OK**. Incluye 12 nuevas en `tests/training-lab.test.mjs`:
+  - Entrenamientos anteriores, cronología y operaciones con deshacer.
+  - Fechas locales y marcas de borrado.
+  - Fusión y conflictos.
+  - Sinónimos y relevancia, compatibilidad, y añadir desde la Academia a un bloque.
+- Navegador (Playwright con Chromium, como invitado, datos en `localStorage`):
+  - **Aceptación U15 de 90 min:**
+    - Se creó desde el modal con estructura técnico-táctica, 12 jugadores, media cancha y 1 aro.
+    - Se agregaron 7 ejercicios reales del catálogo buscando dominio del balón, pase, finalización, lanzamiento, defensa individual, rebote y juego reducido.
+    - Se ajustó a 90/90 min, se guardó, se recargó la página (7 actividades, 5 bloques, 90 min y condiciones intactas) y se exportó.
+    - El PDF contiene los 7 ejercicios.
+  - Entrenamiento creado con el planificador anterior: se abre, se reordena arrastrando y con teclado, y exporta con la fecha correcta (24/11/2026).
+  - Sin desborde horizontal a 360, 390, 768, 1024, 1440 y 1920 px.
+- Capturas y PDF de la prueba: `/mnt/project-files/training-lab/capturas/`.
+- **No verificado:**
+  - `next build`: no hay `node_modules` en el entorno.
+  - Sincronización real con Supabase: el entorno no tiene credenciales. La lógica de fusión y conflictos está cubierta por los tests unitarios.
+
+## 6. Limitaciones y riesgos
+
+- **Carrera mínima al guardar:** entre leer la copia de la cuenta y escribirla, otro dispositivo podría escribir. La ventana es de milisegundos y la solución completa necesita guardar por entrenamiento (fase futura con tabla propia).
+- **Página Next `/trainings` (DataTypeModule):** escribe el blob completo y muestra las marcas de borrado como filas. Si se usa, puede eliminar marcas de borrado (no entrenamientos). Conviene retirarla o filtrarla.
+- **Sin migración:** el blob crece con cada entrenamiento. Con cientos de sesiones conviene pasar a una tabla `trainings` por fila (ver fase 7).
+- **Biblioteca sin "trabajo por jugador":** las condiciones son de la sesión, no del equipo.
+- **Miniaturas:** se generan en el navegador la primera vez (después quedan en memoria). En equipos lentos la primera carga de la biblioteca puede tardar un poco.
+
+## 7. Próximas fases (pendientes, no implementadas)
+
+| Fase | Contenido |
+| --- | --- |
+| 4 · Plantillas | Guardar un entrenamiento como plantilla, plantillas por objetivo y categoría |
+| 5 · Modo cancha | Vista en vivo con cronómetro por actividad, marcar como realizado, notas rápidas |
+| 6 · Ciclos y semana | Vista semanal y mensual, vínculo con la planificación anual y los objetivos |
+| 7 · Datos por fila | Tabla `trainings` (migración aditiva, RLS por usuario), guardado por entrenamiento sin fusión del blob |
+| 8 · Asistente | Sugerencias del asistente sobre una sesión ya armada (solo lectura, nunca para cálculos deterministas) |
+| 9 · Compartir | Compartir con el cuerpo técnico, comentarios |
+| 10 · Evaluación | Registro post-entrenamiento (cumplimiento, asistencia), vínculo con Seguimiento de jugadores |
+
+## 8. Decisiones
+
+- Se evolucionó el planificador existente (mismas claves de almacenamiento, mismo PDF) en vez de crear otro.
+- Los bloques del entrenador (`secciones`) son independientes del `tipo_bloque` histórico, que se conserva para el PDF anterior y para el asistente.
+- No hay migración SQL en esta etapa: todos los campos son aditivos dentro del JSON existente.
+- La distribución del editor depende del ancho del propio editor (ResizeObserver), porque el menú lateral cambia el espacio disponible.
+- Nada de lo determinista usa Gemini.

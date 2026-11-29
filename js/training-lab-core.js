@@ -1,0 +1,1024 @@
+/*
+ * Basket Lab · Training Lab — modelo y reglas del planificador (window.BasketTrainingLabCore)
+ *
+ * Funciones puras (sin DOM) que se prueban desde Node: tests/training-lab.test.mjs.
+ *
+ * El entrenamiento sigue siendo el mismo registro de siempre, guardado en el blob
+ * user_app_data "trainings" (un array por usuario). Training Lab solo AGREGA campos:
+ *
+ *   entrenamiento = {
+ *     id, nombre, fecha, categoria, ciclo_id, notas_generales, condiciones, bloques[],   ← existentes
+ *     created_at, updated_at,                                                             ← existentes
+ *     estado?        "borrador" | "preparado" | "en_curso" | "realizado" | "cancelado"   (sin estado = registro anterior)
+ *     hora?, lugar?, duracion_objetivo?,
+ *     objetivos?     { principal, secundarios[], contenidos[], reforzar[] },
+ *     contexto?      { nivel, momento, trabajado, necesidades },
+ *     condiciones    + balones?, conos?, otros?, restricciones?   (jugadores/espacio/aros/materiales ya existían)
+ *     secciones?     [{ id, nombre, color, tipo, colapsada }]     ← los "bloques" metodológicos del entrenador
+ *     archivado_at?, deleted?/deleted_at?                          ← archivo y borrado sincronizable
+ *   }
+ *
+ * Los elementos de `bloques[]` siguen siendo las actividades (ejercicio de la Academia, actividad
+ * propia o pausa). Cada uno suma `seccion_id`. `orden` se mantiene como orden GLOBAL de ejecución
+ * (sección por sección), así el PDF, el dashboard y Jugadores Lab, que ordenan por `orden`,
+ * ven exactamente lo mismo que el editor.
+ *
+ * Un entrenamiento anterior sin `secciones` se adapta al vuelo (normalize): cada tramo seguido de
+ * actividades del mismo tipo se muestra como una sección. No se escribe nada hasta que el
+ * entrenador guarda un cambio.
+ */
+(function (root, factory) {
+    var api = factory();
+    if (typeof module === "object" && module.exports) module.exports = api;
+    if (root) root.BasketTrainingLabCore = api;
+})(typeof window !== "undefined" ? window : null, function () {
+    "use strict";
+
+    var STATUSES = [
+        ["borrador", "Borrador"],
+        ["preparado", "Preparado"],
+        ["en_curso", "En curso"],
+        ["realizado", "Realizado"],
+        ["cancelado", "Cancelado"]
+    ];
+
+    /** Paleta de secciones: cada color tiene nombre (el color nunca es la única señal). */
+    var COLORS = [
+        ["naranja", "#ff8b2b"],
+        ["azul", "#4f8cff"],
+        ["verde", "#34c38f"],
+        ["violeta", "#a678ff"],
+        ["amarillo", "#f5c542"],
+        ["rojo", "#ff5d6c"],
+        ["celeste", "#38c6e8"],
+        ["gris", "#8a97b1"]
+    ];
+
+    /** Bloques orientativos. `tipo` enlaza con los tipos anteriores (tipo_bloque) para el PDF y los filtros. */
+    var SECTION_PRESETS = [
+        { nombre: "Activación", tipo: "calentamiento", color: "amarillo" },
+        { nombre: "Desarrollo técnico", tipo: "fundamentos", color: "naranja" },
+        { nombre: "Aplicación técnica", tipo: "ejercicio", color: "celeste" },
+        { nombre: "Desarrollo táctico", tipo: "tactica", color: "azul" },
+        { nombre: "Juego reducido", tipo: "juego", color: "verde" },
+        { nombre: "Juego global", tipo: "juego", color: "violeta" },
+        { nombre: "Preparación física", tipo: "fisico", color: "rojo" },
+        { nombre: "Vuelta a la calma", tipo: "vuelta_calma", color: "gris" }
+    ];
+
+    /** Estructuras iniciales: ninguna se impone, el entrenador elige o empieza vacío. */
+    var STRUCTURES = [
+        { id: "clasica", label: "Activación · Parte principal · Vuelta a la calma", sections: [["Activación", "calentamiento", "amarillo"], ["Parte principal", "ejercicio", "naranja"], ["Vuelta a la calma", "vuelta_calma", "gris"]] },
+        { id: "tecnico-tactica", label: "Activación · Técnica · Táctica · Juego · Cierre", sections: [["Activación", "calentamiento", "amarillo"], ["Desarrollo técnico", "fundamentos", "naranja"], ["Desarrollo táctico", "tactica", "azul"], ["Juego", "juego", "verde"], ["Vuelta a la calma", "vuelta_calma", "gris"]] },
+        { id: "juego", label: "Activación · Juego reducido · Juego global · Cierre", sections: [["Activación", "calentamiento", "amarillo"], ["Juego reducido", "juego", "verde"], ["Juego global", "juego", "violeta"], ["Cierre", "vuelta_calma", "gris"]] },
+        { id: "vacia", label: "Empezar sin bloques", sections: [] }
+    ];
+
+    var LEGACY_TYPE_LABEL = {
+        calentamiento: "Calentamiento",
+        fundamentos: "Fundamentos",
+        tiro: "Tiro",
+        ejercicio: "Ejercicio",
+        tactica: "Táctica",
+        juego: "Juego",
+        vuelta_calma: "Vuelta a la calma",
+        notas: "Notas",
+        tecnica: "Técnica",
+        pausa: "Pausa",
+        fisico: "Preparación física"
+    };
+    var LEGACY_TYPE_COLOR = { calentamiento: "amarillo", fundamentos: "naranja", tiro: "naranja", tecnica: "naranja", ejercicio: "celeste", tactica: "azul", juego: "verde", vuelta_calma: "gris", notas: "gris", pausa: "gris", fisico: "rojo" };
+
+    function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+    function asList(v) { return Array.isArray(v) ? v : v == null || v === "" ? [] : [v]; }
+    function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
+
+    var uidSeq = 0;
+    function uid(prefix) {
+        uidSeq = (uidSeq + 1) % 1e6;
+        return (prefix || "id") + "_" + Date.now().toString(36) + uidSeq.toString(36) + Math.random().toString(36).slice(2, 6);
+    }
+
+    /** Ids de las actividades: los anteriores son números (Date.now() + Math.random()); se siguen usando números. */
+    function newItemId(existing) {
+        var id = Date.now() + Math.random();
+        var used = {};
+        (existing || []).forEach(function (b) { used[String(b.id)] = true; });
+        while (used[String(id)]) id += Math.random();
+        return id;
+    }
+
+    function colorHex(name) {
+        var c = COLORS.filter(function (x) { return x[0] === name; })[0];
+        return c ? c[1] : (/^#[0-9a-f]{6}$/i.test(String(name || "")) ? name : COLORS[0][1]);
+    }
+    function colorName(name) {
+        var c = COLORS.filter(function (x) { return x[0] === name; })[0];
+        return c ? c[0] : "naranja";
+    }
+
+    function statusLabel(id) {
+        var s = STATUSES.filter(function (x) { return x[0] === id; })[0];
+        return s ? s[1] : "Sin estado";
+    }
+
+    function isPause(item) { return !!item && (item.tipo_bloque === "pausa" || item.procedencia === "pausa"); }
+    function isDeleted(t) { return !!(t && (t.deleted || t.deleted_at)); }
+    function isArchived(t) { return !!(t && t.archivado_at); }
+
+    // ------------------------------------------------------------------
+    // Adaptador: registro anterior o nuevo → vista con secciones
+    // ------------------------------------------------------------------
+    function sortedItems(list) {
+        return (Array.isArray(list) ? list : []).filter(Boolean).map(function (b, i) { return { b: b, i: i }; })
+            .sort(function (a, c) { return (num(a.b.orden) - num(c.b.orden)) || (a.i - c.i); })
+            .map(function (x) { return x.b; });
+    }
+
+    /** Secciones derivadas de un registro anterior: un tramo seguido del mismo tipo = una sección. */
+    function deriveSections(items) {
+        var out = [];
+        var last = null;
+        items.forEach(function (b) {
+            var tipo = b.tipo_bloque || "ejercicio";
+            if (!last || last.tipo !== tipo) {
+                last = { id: "sec_legacy_" + out.length, nombre: LEGACY_TYPE_LABEL[tipo] || tipo, tipo: tipo, color: LEGACY_TYPE_COLOR[tipo] || "naranja", colapsada: false, origen: "anterior" };
+                out.push(last);
+            }
+            b.seccion_id = last.id;
+        });
+        return out;
+    }
+
+    /*
+     * normalize(training) → copia con `secciones` y cada actividad con `seccion_id`.
+     * - No muta el original.
+     * - Actividades con una sección que ya no existe (o sin sección, por ejemplo añadidas desde la
+     *   Academia por un dispositivo con la versión anterior) van a la sección del mismo tipo o a la última.
+     */
+    function normalize(training) {
+        var t = clone(training) || {};
+        var items = sortedItems(t.bloques);
+        var sections = Array.isArray(t.secciones) ? t.secciones.filter(function (s) { return s && s.id != null; }) : null;
+        if (!sections || !sections.length) {
+            if (sections && !sections.length && !items.length) {
+                t.secciones = [];
+            } else {
+                t.secciones = deriveSections(items);
+            }
+        } else {
+            var ids = {};
+            sections.forEach(function (s) {
+                s.id = String(s.id);
+                s.nombre = String(s.nombre || "Bloque");
+                s.color = colorName(s.color);
+                ids[s.id] = s;
+            });
+            items.forEach(function (b) {
+                if (b.seccion_id != null && ids[String(b.seccion_id)]) { b.seccion_id = String(b.seccion_id); return; }
+                var byType = sections.filter(function (s) { return s.tipo && s.tipo === b.tipo_bloque; })[0];
+                b.seccion_id = (byType || sections[sections.length - 1]).id;
+            });
+            t.secciones = sections;
+        }
+        t.bloques = items;
+        return flatten(t);
+    }
+
+    /** Reordena `bloques` sección por sección y reescribe `orden` (orden global de ejecución). */
+    function flatten(t) {
+        var bySec = {};
+        (t.secciones || []).forEach(function (s) { bySec[s.id] = []; });
+        var orphans = [];
+        sortedItems(t.bloques).forEach(function (b) {
+            if (bySec[b.seccion_id]) bySec[b.seccion_id].push(b);
+            else orphans.push(b);
+        });
+        var out = [];
+        (t.secciones || []).forEach(function (s) { out = out.concat(bySec[s.id]); });
+        out = out.concat(orphans);
+        out.forEach(function (b, i) { b.orden = i; });
+        t.bloques = out;
+        return t;
+    }
+
+    function itemsOf(t, sectionId) {
+        return (t.bloques || []).filter(function (b) { return b.seccion_id === sectionId; });
+    }
+
+    function findItem(t, id) {
+        return (t.bloques || []).filter(function (b) { return String(b.id) === String(id); })[0] || null;
+    }
+    function findSection(t, id) {
+        return (t.secciones || []).filter(function (s) { return s.id === String(id); })[0] || null;
+    }
+
+    // ------------------------------------------------------------------
+    // Operaciones del editor (puras: reciben y devuelven un entrenamiento normalizado)
+    // ------------------------------------------------------------------
+    function addSection(training, opts) {
+        opts = opts || {};
+        var t = clone(training);
+        var preset = SECTION_PRESETS.filter(function (p) { return p.nombre === opts.preset; })[0];
+        var s = {
+            id: opts.id || uid("sec"),
+            nombre: String(opts.nombre || (preset && preset.nombre) || "Bloque nuevo").slice(0, 80),
+            tipo: opts.tipo || (preset && preset.tipo) || null,
+            color: colorName(opts.color || (preset && preset.color) || COLORS[(t.secciones || []).length % COLORS.length][0]),
+            colapsada: false
+        };
+        t.secciones = (t.secciones || []).slice();
+        var at = opts.afterId != null ? t.secciones.findIndex(function (x) { return x.id === String(opts.afterId); }) : -1;
+        if (at >= 0) t.secciones.splice(at + 1, 0, s); else t.secciones.push(s);
+        return { training: flatten(t), section: s };
+    }
+
+    function updateSection(training, id, patch) {
+        var t = clone(training);
+        var s = findSection(t, id);
+        if (!s) return t;
+        if (patch.nombre != null) s.nombre = String(patch.nombre).trim().slice(0, 80) || s.nombre;
+        if (patch.color != null) s.color = colorName(patch.color);
+        if (patch.colapsada != null) s.colapsada = !!patch.colapsada;
+        return t;
+    }
+
+    function moveSection(training, id, toIndex) {
+        var t = clone(training);
+        var list = t.secciones || [];
+        var from = list.findIndex(function (s) { return s.id === String(id); });
+        if (from < 0) return t;
+        var to = Math.max(0, Math.min(list.length - 1, toIndex));
+        var s = list.splice(from, 1)[0];
+        list.splice(to, 0, s);
+        return flatten(t);
+    }
+
+    function moveSectionBy(training, id, delta) {
+        var i = (training.secciones || []).findIndex(function (s) { return s.id === String(id); });
+        return i < 0 ? clone(training) : moveSection(training, id, i + delta);
+    }
+
+    function copyItem(b, existing) {
+        var c = clone(b);
+        c.id = newItemId(existing);
+        c.op_id = null;
+        c.added_at = null;
+        return c;
+    }
+
+    function duplicateSection(training, id) {
+        var t = clone(training);
+        var i = (t.secciones || []).findIndex(function (s) { return s.id === String(id); });
+        if (i < 0) return { training: t, section: null };
+        var src = t.secciones[i];
+        var s = { id: uid("sec"), nombre: (src.nombre + " (copia)").slice(0, 80), tipo: src.tipo || null, color: src.color, colapsada: false };
+        t.secciones.splice(i + 1, 0, s);
+        var all = t.bloques || [];
+        itemsOf(t, src.id).forEach(function (b) {
+            var c = copyItem(b, all);
+            c.seccion_id = s.id;
+            c.orden = num(b.orden) + 0.5;
+            all.push(c);
+        });
+        t.bloques = all;
+        return { training: flatten(t), section: s };
+    }
+
+    /** Borra una sección y sus actividades. Devuelve lo borrado para poder deshacer. */
+    function removeSection(training, id) {
+        var t = clone(training);
+        var idx = (t.secciones || []).findIndex(function (s) { return s.id === String(id); });
+        if (idx < 0) return { training: t, removed: null };
+        var section = t.secciones.splice(idx, 1)[0];
+        var items = itemsOf(t, section.id);
+        t.bloques = (t.bloques || []).filter(function (b) { return b.seccion_id !== section.id; });
+        return { training: flatten(t), removed: { section: section, index: idx, items: items } };
+    }
+
+    function restoreSection(training, removed) {
+        var t = clone(training);
+        if (!removed || !removed.section) return t;
+        t.secciones = (t.secciones || []).slice();
+        t.secciones.splice(Math.min(removed.index, t.secciones.length), 0, removed.section);
+        t.bloques = (t.bloques || []).concat(clone(removed.items));
+        return flatten(t);
+    }
+
+    /** Inserta una actividad en una sección, en `index` (por defecto al final). */
+    function addItem(training, item, sectionId, index) {
+        var t = clone(training);
+        if (!(t.secciones || []).length) {
+            var r = addSection(t, { nombre: "Parte principal", tipo: item.tipo_bloque || "ejercicio" });
+            t = r.training;
+            sectionId = r.section.id;
+        }
+        var sec = findSection(t, sectionId) || t.secciones[t.secciones.length - 1];
+        var b = clone(item);
+        if (b.id == null || findItem(t, b.id)) b.id = newItemId(t.bloques);
+        b.seccion_id = sec.id;
+        b.entrenamiento_id = t.id;
+        var inSec = itemsOf(t, sec.id);
+        var pos = index == null ? inSec.length : Math.max(0, Math.min(inSec.length, index));
+        // Se inserta entre los órdenes vecinos y flatten reescribe la numeración.
+        var before = inSec[pos - 1];
+        var after = inSec[pos];
+        if (before && after) b.orden = (num(before.orden) + num(after.orden)) / 2;
+        else if (before) b.orden = num(before.orden) + 0.5;
+        else if (after) b.orden = num(after.orden) - 0.5;
+        else {
+            // Sección vacía: después de la última actividad de las secciones anteriores.
+            var secIdx = t.secciones.indexOf(sec);
+            var prev = (t.bloques || []).filter(function (x) {
+                var si = t.secciones.findIndex(function (s) { return s.id === x.seccion_id; });
+                return si >= 0 && si < secIdx;
+            });
+            b.orden = prev.length ? Math.max.apply(null, prev.map(function (x) { return num(x.orden); })) + 0.5 : -0.5;
+        }
+        t.bloques = (t.bloques || []).concat([b]);
+        return { training: flatten(t), item: b };
+    }
+
+    /** Mueve una actividad a otra sección (o la misma) en la posición `index`. */
+    function moveItem(training, itemId, sectionId, index) {
+        var t = clone(training);
+        var b = findItem(t, itemId);
+        if (!b || !findSection(t, sectionId)) return t;
+        t.bloques = t.bloques.filter(function (x) { return x !== b; });
+        flatten(t);
+        return addItem(t, b, sectionId, index).training;
+    }
+
+    /** Sube o baja una posición; en el borde de una sección pasa a la sección vecina. */
+    function moveItemBy(training, itemId, delta) {
+        var t = clone(training);
+        var b = findItem(t, itemId);
+        if (!b) return t;
+        var secs = t.secciones || [];
+        var si = secs.findIndex(function (s) { return s.id === b.seccion_id; });
+        var inSec = itemsOf(t, b.seccion_id);
+        var pos = inSec.indexOf(b);
+        var target = pos + delta;
+        if (target >= 0 && target < inSec.length) return moveItem(t, itemId, b.seccion_id, target);
+        var nsi = si + (delta < 0 ? -1 : 1);
+        if (nsi < 0 || nsi >= secs.length) return t;
+        var dest = secs[nsi];
+        return moveItem(t, itemId, dest.id, delta < 0 ? itemsOf(t, dest.id).length : 0);
+    }
+
+    function duplicateItem(training, itemId) {
+        var t = clone(training);
+        var b = findItem(t, itemId);
+        if (!b) return { training: t, item: null };
+        var c = copyItem(b, t.bloques);
+        var pos = itemsOf(t, b.seccion_id).indexOf(b) + 1;
+        delete c.orden;
+        return addItem(t, c, b.seccion_id, pos);
+    }
+
+    function removeItem(training, itemId) {
+        var t = clone(training);
+        var b = findItem(t, itemId);
+        if (!b) return { training: t, removed: null };
+        var pos = itemsOf(t, b.seccion_id).indexOf(b);
+        t.bloques = t.bloques.filter(function (x) { return x !== b; });
+        return { training: flatten(t), removed: { item: b, sectionId: b.seccion_id, index: pos } };
+    }
+
+    function restoreItem(training, removed) {
+        if (!removed || !removed.item) return clone(training);
+        var t = clone(training);
+        var sec = findSection(t, removed.sectionId) ? removed.sectionId : (t.secciones[0] && t.secciones[0].id);
+        return addItem(t, removed.item, sec, removed.index).training;
+    }
+
+    function updateItem(training, itemId, patch) {
+        var t = clone(training);
+        var b = findItem(t, itemId);
+        if (!b) return t;
+        Object.keys(patch || {}).forEach(function (k) { b[k] = patch[k]; });
+        if (patch && patch.duracion_minutos != null) b.duracion_minutos = clampMinutes(patch.duracion_minutos);
+        return t;
+    }
+
+    function clampMinutes(v) {
+        var n = Math.round(Number(v));
+        if (!isFinite(n) || n < 1) return 1;
+        return Math.min(240, n);
+    }
+
+    /** Pausa / hidratación / transición: una actividad más, con su propio tipo. */
+    function pauseItem(minutes, label) {
+        return {
+            tipo_bloque: "pausa",
+            procedencia: "pausa",
+            titulo: label || "Hidratación",
+            descripcion: "",
+            duracion_minutos: clampMinutes(minutes || 2),
+            play_ids: []
+        };
+    }
+
+    function customItem(data) {
+        data = data || {};
+        return {
+            tipo_bloque: data.tipo_bloque || "ejercicio",
+            procedencia: "propia",
+            titulo: String(data.titulo || "Actividad propia").slice(0, 140),
+            descripcion: String(data.descripcion || ""),
+            duracion_minutos: clampMinutes(data.duracion_minutos || 10),
+            play_ids: Array.isArray(data.play_ids) ? data.play_ids.slice() : [],
+            observaciones: String(data.observaciones || "")
+        };
+    }
+
+    // ------------------------------------------------------------------
+    // Cronología y duración
+    // ------------------------------------------------------------------
+    function totalMinutes(t) {
+        return (t && t.bloques || []).reduce(function (s, b) { return s + num(b && b.duracion_minutos); }, 0);
+    }
+
+    function exerciseCount(t) {
+        return (t && t.bloques || []).filter(function (b) { return b && !isPause(b); }).length;
+    }
+
+    function fmtClock(min) {
+        var m = Math.max(0, Math.round(num(min)));
+        var h = Math.floor(m / 60);
+        var r = m % 60;
+        return (h < 10 ? "0" : "") + h + ":" + (r < 10 ? "0" : "") + r;
+    }
+
+    /*
+     * timeline(t) → { total, target, remaining, over, sections: [{ section, start, end, minutes, count, items: [{ item, start, end }] }] }
+     * El tiempo corre en el orden de ejecución (secciones y actividades), incluidas pausas.
+     */
+    function timeline(training) {
+        var t = training && training.secciones ? training : normalize(training);
+        var clock = 0;
+        var sections = (t.secciones || []).map(function (s) {
+            var start = clock;
+            var items = itemsOf(t, s.id).map(function (b) {
+                var st = clock;
+                clock += num(b.duracion_minutos);
+                return { item: b, start: st, end: clock };
+            });
+            return { section: s, start: start, end: clock, minutes: clock - start, count: items.filter(function (x) { return !isPause(x.item); }).length, items: items };
+        });
+        var target = num(t.duracion_objetivo) > 0 ? Math.round(num(t.duracion_objetivo)) : null;
+        return {
+            total: clock,
+            target: target,
+            remaining: target != null ? Math.max(0, target - clock) : null,
+            over: target != null ? Math.max(0, clock - target) : 0,
+            sections: sections
+        };
+    }
+
+    // ------------------------------------------------------------------
+    // Fechas locales (sin conversiones UTC que corran el día)
+    // ------------------------------------------------------------------
+    function parseLocalDate(s) {
+        var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
+        if (!m) return null;
+        var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return isNaN(d.getTime()) ? null : d;
+    }
+    function localKey(d) {
+        return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    }
+    function startOfDay(d) { var x = new Date(d.getTime()); x.setHours(0, 0, 0, 0); return x; }
+    /** Semana local de lunes a domingo. */
+    function weekRange(today) {
+        var d = startOfDay(today || new Date());
+        var dow = (d.getDay() + 6) % 7;
+        var start = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
+        var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+        return { start: localKey(start), end: localKey(end) };
+    }
+    function addDays(key, n) {
+        var d = parseLocalDate(key);
+        if (!d) return null;
+        return localKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n));
+    }
+
+    function sortKey(t) {
+        return (parseLocalDate(t.fecha) ? t.fecha : "9999-99-99") + " " + (/^\d{2}:\d{2}$/.test(String(t.hora || "")) ? t.hora : "99:99");
+    }
+
+    function visible(list) {
+        return (Array.isArray(list) ? list : []).filter(function (t) { return t && t.id != null && !isDeleted(t); });
+    }
+
+    /*
+     * Indicadores de la portada, calculados solo con datos reales.
+     *   week:     entrenamientos con fecha en la semana local (lunes a domingo), sin cancelados
+     *   minutes:  minutos planificados de esos entrenamientos
+     *   teams:    categorías con algún entrenamiento en los últimos 30 días o con fecha futura
+     *   drafts:   en estado Borrador (no se deduce de la fecha)
+     *   next:     el próximo con fecha de hoy en adelante, sin cancelados ni realizados
+     */
+    function homeStats(list, today) {
+        var todayKey = localKey(startOfDay(today || new Date()));
+        var w = weekRange(today);
+        var from30 = addDays(todayKey, -30);
+        var items = visible(list).filter(function (t) { return !isArchived(t); });
+        var week = items.filter(function (t) { return parseLocalDate(t.fecha) && t.fecha >= w.start && t.fecha <= w.end && t.estado !== "cancelado"; });
+        var teams = {};
+        items.forEach(function (t) {
+            var c = String(t.categoria || "").trim();
+            if (!c || !parseLocalDate(t.fecha)) return;
+            if (t.fecha >= from30) teams[c] = true;
+        });
+        var upcoming = upcomingList(items, today, 1);
+        return {
+            week: week.length,
+            weekMinutes: week.reduce(function (s, t) { return s + totalMinutes(t); }, 0),
+            teams: Object.keys(teams).sort(),
+            drafts: items.filter(function (t) { return t.estado === "borrador"; }).length,
+            next: upcoming[0] || null,
+            total: items.length
+        };
+    }
+
+    function upcomingList(list, today, n) {
+        var todayKey = localKey(startOfDay(today || new Date()));
+        return visible(list)
+            .filter(function (t) { return !isArchived(t) && parseLocalDate(t.fecha) && t.fecha >= todayKey && t.estado !== "cancelado" && t.estado !== "realizado"; })
+            .sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : sortKey(a) > sortKey(b) ? 1 : 0; })
+            .slice(0, n || 6);
+    }
+
+    function recentList(list, n) {
+        return visible(list).filter(function (t) { return !isArchived(t); })
+            .sort(function (a, b) { return String(b.updated_at || b.created_at || "").localeCompare(String(a.updated_at || a.created_at || "")) || num(b.id) - num(a.id); })
+            .slice(0, n || 4);
+    }
+
+    function normText(s) {
+        return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+    }
+
+    /** Fundamentos o áreas trabajadas en un entrenamiento (de los ejercicios de la Academia). */
+    function trainingTopics(t, topicOf) {
+        var out = {};
+        (t.bloques || []).forEach(function (b) {
+            var topic = topicOf ? topicOf(b) : null;
+            if (topic) out[topic] = true;
+        });
+        return Object.keys(out);
+    }
+
+    /*
+     * Mis entrenamientos: búsqueda, filtros y orden.
+     * f = { q, categoria, estado ("" | "sin" | id), periodo ("" | "proximos" | "pasados" | "sin_fecha" | "archivados"), tema, sort }
+     */
+    function filterTrainings(list, f, ctx) {
+        f = f || {};
+        ctx = ctx || {};
+        var todayKey = localKey(startOfDay(ctx.today || new Date()));
+        var q = normText(f.q);
+        var out = visible(list).filter(function (t) {
+            if (f.periodo === "archivados") { if (!isArchived(t)) return false; }
+            else if (isArchived(t)) return false;
+            if (f.categoria && String(t.categoria || "") !== f.categoria) return false;
+            if (f.estado === "sin" && t.estado) return false;
+            if (f.estado && f.estado !== "sin" && t.estado !== f.estado) return false;
+            var hasDate = !!parseLocalDate(t.fecha);
+            if (f.periodo === "proximos" && !(hasDate && t.fecha >= todayKey)) return false;
+            if (f.periodo === "pasados" && !(hasDate && t.fecha < todayKey)) return false;
+            if (f.periodo === "sin_fecha" && hasDate) return false;
+            if (f.tema && trainingTopics(t, ctx.topicOf).indexOf(f.tema) < 0) return false;
+            if (q) {
+                var o = t.objetivos || {};
+                var hay = normText([t.nombre, t.categoria, t.notas_generales, o.principal, asList(o.secundarios).join(" "), (t.bloques || []).map(function (b) { return b.titulo; }).join(" ")].join(" "));
+                if (q.split(/\s+/).some(function (tok) { return hay.indexOf(tok) < 0; })) return false;
+            }
+            return true;
+        });
+        var sort = f.sort || "fecha_desc";
+        out.sort(function (a, b) {
+            if (sort === "nombre") return String(a.nombre || "").localeCompare(String(b.nombre || ""), "es");
+            if (sort === "actualizado") return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+            var ka = sortKey(a), kb = sortKey(b);
+            if (sort === "fecha_asc") return ka < kb ? -1 : ka > kb ? 1 : 0;
+            // Más recientes primero; los sin fecha al final.
+            var na = parseLocalDate(a.fecha) ? 0 : 1, nb = parseLocalDate(b.fecha) ? 0 : 1;
+            if (na !== nb) return na - nb;
+            return ka < kb ? 1 : ka > kb ? -1 : num(b.id) - num(a.id);
+        });
+        return out;
+    }
+
+    // ------------------------------------------------------------------
+    // Creación, duplicado, archivo y borrado
+    // ------------------------------------------------------------------
+    function newTraining(data, ctx) {
+        data = data || {};
+        ctx = ctx || {};
+        var now = ctx.now || new Date().toISOString();
+        var structure = STRUCTURES.filter(function (s) { return s.id === data.estructura; })[0] || null;
+        var t = {
+            id: ctx.newId || Date.now(),
+            nombre: String(data.nombre || "").slice(0, 140),
+            fecha: parseLocalDate(data.fecha) ? data.fecha : "",
+            hora: /^\d{2}:\d{2}$/.test(String(data.hora || "")) ? data.hora : "",
+            categoria: String(data.categoria || "").slice(0, 60),
+            duracion_objetivo: num(data.duracion_objetivo) > 0 ? Math.round(num(data.duracion_objetivo)) : null,
+            estado: "borrador",
+            ciclo_id: null,
+            notas_generales: "",
+            objetivos: { principal: String(data.objetivo || "").slice(0, 300), secundarios: [], contenidos: [], reforzar: [] },
+            bloques: [],
+            secciones: [],
+            created_at: now,
+            updated_at: now
+        };
+        if (data.condiciones) t.condiciones = clone(data.condiciones);
+        if (structure) {
+            structure.sections.forEach(function (s) {
+                t = addSection(t, { nombre: s[0], tipo: s[1], color: s[2] }).training;
+            });
+        }
+        return t;
+    }
+
+    /** Copia de un entrenamiento como borrador nuevo (sin fecha, sin estado de ejecución). */
+    function duplicateTraining(src, ctx) {
+        ctx = ctx || {};
+        var now = ctx.now || new Date().toISOString();
+        var t = normalize(src);
+        var idMap = {};
+        var copy = clone(t);
+        copy.id = ctx.newId || Date.now();
+        copy.nombre = ((src.nombre || "Entrenamiento") + " (copia)").slice(0, 140);
+        copy.fecha = ctx.fecha || "";
+        copy.estado = "borrador";
+        copy.created_at = now;
+        copy.updated_at = now;
+        delete copy.archivado_at;
+        delete copy.ejecucion;
+        delete copy.evaluacion;
+        copy.secciones = copy.secciones.map(function (s) { var n = uid("sec"); idMap[s.id] = n; return Object.assign({}, s, { id: n }); });
+        var used = [];
+        copy.bloques = copy.bloques.map(function (b) {
+            var c = Object.assign({}, b, { id: newItemId(used), entrenamiento_id: copy.id, seccion_id: idMap[b.seccion_id] || b.seccion_id, op_id: null });
+            used.push(c);
+            return c;
+        });
+        return flatten(copy);
+    }
+
+    function tombstone(id, now) {
+        var ts = now || new Date().toISOString();
+        return { id: id, deleted: true, deleted_at: ts, updated_at: ts };
+    }
+
+    // ------------------------------------------------------------------
+    // Guardado: fusión con la copia de la cuenta y detección de conflictos
+    // ------------------------------------------------------------------
+    function ts(x) { var v = Date.parse(x && (x.updated_at || x.created_at) || 0); return isNaN(v) ? 0 : v; }
+
+    /*
+     * Antes de subir un entrenamiento editado se fusiona con la copia de la cuenta:
+     * - Los demás entrenamientos: gana la versión más nueva (no se pisan cambios de otro dispositivo).
+     * - El entrenamiento editado: si en la cuenta hay una versión posterior a la que se abrió
+     *   (baseUpdatedAt) y distinta, es un conflicto: no se sobrescribe y se le pregunta al entrenador.
+     * Devuelve { conflict, remote, list }.
+     */
+    function mergeForSave(localList, remoteList, training, baseUpdatedAt) {
+        var map = {};
+        var order = [];
+        function put(x) {
+            if (!x || x.id == null) return;
+            var k = String(x.id);
+            if (!map[k]) { order.push(k); map[k] = x; return; }
+            if (ts(x) >= ts(map[k])) map[k] = x;
+        }
+        (Array.isArray(remoteList) ? remoteList : []).forEach(put);
+        (Array.isArray(localList) ? localList : []).forEach(put);
+        var key = String(training.id);
+        var remote = (Array.isArray(remoteList) ? remoteList : []).filter(function (x) { return x && String(x.id) === key; })[0] || null;
+        var base = Date.parse(baseUpdatedAt || "") || 0;
+        var conflict = !!(remote && remote.updated_at && remote.updated_at !== baseUpdatedAt && ts(remote) > base);
+        if (!map[key]) order.push(key);
+        map[key] = conflict ? map[key] : training;
+        return { conflict: conflict, remote: conflict ? remote : null, list: order.map(function (k) { return map[k]; }) };
+    }
+
+    // ------------------------------------------------------------------
+    // Biblioteca integrada: búsqueda con alias y sinónimos (determinista, sin IA)
+    // ------------------------------------------------------------------
+    /** Grupos de términos equivalentes (español / inglés) que usa el catálogo. */
+    var SYNONYMS = [
+        ["bloqueo directo", "pick and roll", "pick & roll", "pnr", "ball screen", "bloqueo y continuacion"],
+        ["bloqueo indirecto", "off ball screen", "off-ball screen"],
+        ["bandeja", "lay up", "layup", "entrada"],
+        ["lanzamiento", "tiro", "shooting", "shot"],
+        ["finalizacion", "finalizaciones", "finishing", "finalizar"],
+        ["rebote", "rebound", "rebounding"],
+        ["pase", "passing", "pass"],
+        ["drible", "dribbling", "dribble", "bote"],
+        ["dominio del balon", "ball handling", "manejo de balon"],
+        ["mano debil", "mano menos habil", "mano no habil", "weak hand", "mano no dominante"],
+        ["closeout", "close out", "cierre", "salida al tirador"],
+        ["juego de pies", "footwork"],
+        ["poste", "post", "juego interior"],
+        ["espaciado", "spacing"],
+        ["contraataque", "transicion", "fast break", "transition"],
+        ["defensa individual", "defensa personal", "on ball defense", "man to man"],
+        ["ayuda", "help", "ayuda defensiva"],
+        ["zona", "zone"],
+        ["1c1", "1 contra 1", "1v1", "uno contra uno"],
+        ["2c1", "2 contra 1", "2v1"],
+        ["2c2", "2 contra 2", "2v2"],
+        ["3c3", "3 contra 3", "3v3"],
+        ["4c4", "4 contra 4", "4v4"],
+        ["5c5", "5 contra 5", "5v5"],
+        ["tiro libre", "free throw"],
+        ["calentamiento", "activacion", "warm up"],
+        ["juego reducido", "juegos reducidos", "small sided", "2 contra 2", "3 contra 3", "4 contra 4"]
+    ].map(function (g) { return g.map(normText); });
+
+    function expandQuery(q) {
+        var n = normText(q);
+        if (!n) return [];
+        var out = [n];
+        SYNONYMS.forEach(function (g) {
+            g.forEach(function (term) {
+                if (n.indexOf(term) < 0) return;
+                g.forEach(function (alt) { if (alt !== term) out.push(n.replace(term, alt)); });
+            });
+        });
+        return out.filter(function (v, i, a) { return a.indexOf(v) === i; });
+    }
+
+    function textMatches(hay, q) {
+        var variants = expandQuery(q);
+        if (!variants.length) return true;
+        return variants.some(function (v) {
+            if (hay.indexOf(v) >= 0) return true;
+            var toks = v.split(/\s+/).filter(function (x) { return x.length > 1; });
+            return toks.length > 1 && toks.every(function (tok) { return hay.indexOf(tok) >= 0; });
+        });
+    }
+
+    /**
+     * Relevancia determinista de una fila para una búsqueda: pesa más el nombre del ejercicio,
+     * después el fundamento o concepto, y mejor si la palabra coincide completa ("pase" no es "pasadores").
+     */
+    function relevance(row, q) {
+        var best = 0;
+        expandQuery(q).forEach(function (v) {
+            // El fundamento o concepto del ejercicio es exactamente lo buscado ("rebote" → Rebote).
+            (row.labels || []).forEach(function (l) {
+                if (l === v) best = Math.max(best, 14);
+                else if (l.indexOf(v + " ") === 0) best = Math.max(best, 13);
+            });
+            var whole = new RegExp("(^|[^a-z0-9])" + v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "($|[^a-z0-9])");
+            [[row.name || "", 6], [row.head || "", 4], [row.hay || "", 1]].forEach(function (pair) {
+                var text = pair[0];
+                if (text.indexOf(v) < 0) return;
+                var sc = pair[1] + (whole.test(text) ? pair[1] : 0);
+                if (sc > best) best = sc;
+            });
+        });
+        return best;
+    }
+
+    /*
+     * Índice de búsqueda de la biblioteca a partir del catálogo canónico (BasketExercises.collect).
+     * deps = { fund: BasketFundCatalog, tactical: BasketTacticalCatalog }
+     * Cada fila: { key, area, areaLabel, source: "fundamentos"|"tactical"|"otros", hay, topic }
+     */
+    function buildIndex(items, deps) {
+        deps = deps || {};
+        var F = deps.fund;
+        var T = deps.tactical;
+        var fundAreas = {};
+        var tacAreas = {};
+        (F && F.AREAS || []).forEach(function (a) { fundAreas[a.id] = a.name; });
+        (T && T.AREAS || []).forEach(function (a) { tacAreas[a.id] = a.name; });
+        return (items || []).map(function (it) {
+            var a = it.article;
+            var ex = it.ex;
+            var m = ex.meta || {};
+            var area = null;
+            var source = "otros";
+            var words = [ex.name, ex.objective, a.title, m.fundamento, m.objetivo, asList(ex.works).join(" "), asList(ex.secondary).join(" ")];
+            var concepts = asList(m.fundamentos).map(function (id) { return F && F.getConcept ? F.getConcept(id) : null; }).filter(Boolean);
+            if (a.conceptId && F && F.getConcept && F.getConcept(a.conceptId)) concepts.unshift(F.getConcept(a.conceptId));
+            concepts.forEach(function (c) { words.push(c.name, c.en || "", asList(c.aliases).join(" ")); });
+            if (a.libraryArea && fundAreas[a.libraryArea]) { area = a.libraryArea; source = "fundamentos"; }
+            else if (a.conceptId && concepts[0]) { area = concepts[0].area; source = "fundamentos"; }
+            var entry = T && T.entryForArticle ? T.entryForArticle(a.id) : null;
+            if (entry) {
+                words.push(entry.name, entry.en || "", asList(entry.aliases).join(" "));
+                if (!area) { area = entry.area; source = "tactical"; }
+            }
+            if (!area && concepts[0]) { area = concepts[0].area; source = "fundamentos"; }
+            var areaLabel = source === "tactical" ? tacAreas[area] : fundAreas[area];
+            return {
+                key: it.key,
+                area: area ? source + ":" + area : "otros",
+                areaLabel: areaLabel || m.fundamento || "Otros",
+                source: source,
+                topic: areaLabel || m.fundamento || null,
+                name: normText(ex.name),
+                labels: [areaLabel, m.fundamento].concat(concepts.map(function (c) { return c.name; })).filter(Boolean).map(normText),
+                head: normText([areaLabel, m.fundamento, a.title].concat(concepts.map(function (c) { return c.name + " " + (c.en || ""); })).join(" ")),
+                hay: normText(words.join(" "))
+            };
+        });
+    }
+
+    /** Áreas de la biblioteca con su cantidad de ejercicios, en el orden de los catálogos. */
+    function libraryAreas(index, deps) {
+        deps = deps || {};
+        var counts = {};
+        index.forEach(function (r) { counts[r.area] = (counts[r.area] || 0) + 1; });
+        var out = [];
+        (deps.fund && deps.fund.AREAS || []).forEach(function (a) { out.push({ id: "fundamentos:" + a.id, label: a.name, group: "Fundamentos", count: counts["fundamentos:" + a.id] || 0 }); });
+        (deps.tactical && deps.tactical.AREAS || []).forEach(function (a) { out.push({ id: "tactical:" + a.id, label: a.name, group: "Tactical Lab", count: counts["tactical:" + a.id] || 0 }); });
+        if (counts.otros) out.push({ id: "otros", label: "Otros", group: "Otros", count: counts.otros });
+        return out;
+    }
+
+    /*
+     * Estado orientativo de compatibilidad a partir de BasketExercises.checkCompatibility:
+     *   compatible     sin problemas y con todos los datos
+     *   adaptar        algún requisito no se cumple (o hay que ajustar grupos); se indica si una adaptación lo resuelve
+     *   insuficiente   no hay problemas detectados, pero faltan datos del entrenamiento para comprobar
+     * Nunca bloquea: el entrenador decide.
+     */
+    function compatState(r) {
+        if (!r) return { id: "insuficiente", label: "Información insuficiente" };
+        if (r.issues && r.issues.length) {
+            var hard = r.issues.filter(function (i) { return !i.soft; });
+            return { id: "adaptar", label: "Requiere adaptación", hard: hard.length > 0, alternatives: r.alternatives || [], issues: r.issues, unknown: r.unknown || [] };
+        }
+        if (r.unknown && r.unknown.length) return { id: "insuficiente", label: "Información insuficiente", unknown: r.unknown, issues: [] };
+        return { id: "compatible", label: "Compatible", issues: [], unknown: [] };
+    }
+
+    /*
+     * Filtro de la biblioteca integrada. Recibe items (collect) e índice (buildIndex) en el mismo orden.
+     * f = { q, area, nivel, duracion, jugadores, oposicion ("con"|"sin"), tipo, etapa, pizarra (bool), favoritos (bool), recientes (bool), compatibles (bool) }
+     * ctx = { Ex, favSet, recentSet, conditions }
+     */
+    function searchLibrary(items, index, f, ctx) {
+        f = f || {};
+        ctx = ctx || {};
+        var Ex = ctx.Ex;
+        var out = [];
+        for (var i = 0; i < items.length; i++) {
+            var it = items[i];
+            var row = index[i];
+            var m = it.ex.meta || {};
+            if (f.area && row.area !== f.area) continue;
+            if (f.nivel && m.level !== f.nivel) continue;
+            if (f.duracion && (m.minutes || [0])[0] > Number(f.duracion)) continue;
+            if (f.jugadores && Number(f.jugadores) < (m.minPlayers || 1)) {
+                var adOk = (it.ex.adaptations || []).some(function (ad) { return Ex && Number(f.jugadores) >= Ex.requirements(it.ex, ad.id).minPlayers; });
+                if (!adOk) continue;
+            }
+            if (f.oposicion && Ex) {
+                var op = Ex.hasOpposition(it);
+                if (f.oposicion === "con" && !op) continue;
+                if (f.oposicion === "sin" && op) continue;
+            }
+            if (f.tipo && m.tipo !== f.tipo) continue;
+            if (f.etapa && m.etapa !== f.etapa) continue;
+            if (f.pizarra && !it.ex.board) continue;
+            if (f.favoritos && !(ctx.favSet && ctx.favSet[it.key])) continue;
+            if (f.recientes && !(ctx.recentSet && ctx.recentSet[it.key])) continue;
+            if (f.q && !textMatches(row.hay, f.q)) continue;
+            if (f.compatibles && Ex && ctx.conditions) {
+                var st = compatState(Ex.checkCompatibility(it.ex, ctx.conditions, null));
+                if (st.id === "adaptar" && st.hard && !(st.alternatives || []).length) continue;
+            }
+            out.push(i);
+        }
+        if (f.recientes && ctx.recentOrder) {
+            out.sort(function (a, b) { return (ctx.recentOrder[items[a].key] || 0) - (ctx.recentOrder[items[b].key] || 0); });
+        } else if (f.q) {
+            var score = {};
+            out.forEach(function (i) { score[i] = relevance(index[i], f.q); });
+            out.sort(function (a, b) { return score[b] - score[a] || a - b; });
+        }
+        return out;
+    }
+
+    /** Ejercicios usados recientemente por el entrenador (de sus entrenamientos, sin otra base de datos). */
+    function recentExercises(list, n) {
+        var seen = {};
+        var rows = [];
+        visible(list).forEach(function (t) {
+            (t.bloques || []).forEach(function (b) {
+                var r = b && b.academy_ref;
+                if (!r) return;
+                var key = r.exercise_key || (r.article_id + ":" + r.exercise_id);
+                rows.push({ key: key, at: String(b.added_at || t.updated_at || "") });
+            });
+        });
+        rows.sort(function (a, b) { return b.at.localeCompare(a.at); });
+        var order = {};
+        var pos = 0;
+        rows.forEach(function (r) {
+            if (seen[r.key] || pos >= (n || 30)) return;
+            seen[r.key] = true;
+            order[r.key] = ++pos;
+        });
+        return { set: seen, order: order };
+    }
+
+    /** Categorías usadas por el entrenador (de sus entrenamientos) más las básicas. */
+    function categoriesOf(list, base) {
+        var out = (base || []).slice();
+        visible(list).forEach(function (t) {
+            var c = String(t.categoria || "").trim();
+            if (c && out.indexOf(c) < 0) out.push(c);
+        });
+        return out;
+    }
+
+    /** Condiciones del último entrenamiento de esa categoría (para proponerlas, nunca se aplican solas). */
+    function lastConditionsFor(list, categoria, exceptId) {
+        var c = String(categoria || "").trim();
+        if (!c) return null;
+        var withCond = visible(list).filter(function (t) {
+            if (String(t.id) === String(exceptId) || String(t.categoria || "").trim() !== c) return false;
+            var k = t.condiciones || {};
+            return k.jugadores != null || k.espacio || k.aros != null || (Array.isArray(k.materiales) && k.materiales.length);
+        }).sort(function (a, b) { return sortKey(b).localeCompare(sortKey(a)); });
+        return withCond[0] ? { from: withCond[0], condiciones: clone(withCond[0].condiciones) } : null;
+    }
+
+    return {
+        STATUSES: STATUSES,
+        COLORS: COLORS,
+        SECTION_PRESETS: SECTION_PRESETS,
+        STRUCTURES: STRUCTURES,
+        LEGACY_TYPE_LABEL: LEGACY_TYPE_LABEL,
+        SYNONYMS: SYNONYMS,
+        uid: uid,
+        clone: clone,
+        colorHex: colorHex,
+        statusLabel: statusLabel,
+        isPause: isPause,
+        isDeleted: isDeleted,
+        isArchived: isArchived,
+        normalize: normalize,
+        flatten: flatten,
+        itemsOf: itemsOf,
+        findItem: findItem,
+        findSection: findSection,
+        addSection: addSection,
+        updateSection: updateSection,
+        moveSection: moveSection,
+        moveSectionBy: moveSectionBy,
+        duplicateSection: duplicateSection,
+        removeSection: removeSection,
+        restoreSection: restoreSection,
+        addItem: addItem,
+        moveItem: moveItem,
+        moveItemBy: moveItemBy,
+        duplicateItem: duplicateItem,
+        removeItem: removeItem,
+        restoreItem: restoreItem,
+        updateItem: updateItem,
+        clampMinutes: clampMinutes,
+        pauseItem: pauseItem,
+        customItem: customItem,
+        totalMinutes: totalMinutes,
+        exerciseCount: exerciseCount,
+        fmtClock: fmtClock,
+        timeline: timeline,
+        parseLocalDate: parseLocalDate,
+        localKey: localKey,
+        weekRange: weekRange,
+        addDays: addDays,
+        visible: visible,
+        homeStats: homeStats,
+        upcomingList: upcomingList,
+        recentList: recentList,
+        normText: normText,
+        trainingTopics: trainingTopics,
+        filterTrainings: filterTrainings,
+        newTraining: newTraining,
+        duplicateTraining: duplicateTraining,
+        tombstone: tombstone,
+        mergeForSave: mergeForSave,
+        expandQuery: expandQuery,
+        textMatches: textMatches,
+        relevance: relevance,
+        buildIndex: buildIndex,
+        libraryAreas: libraryAreas,
+        compatState: compatState,
+        searchLibrary: searchLibrary,
+        recentExercises: recentExercises,
+        categoriesOf: categoriesOf,
+        lastConditionsFor: lastConditionsFor
+    };
+});
