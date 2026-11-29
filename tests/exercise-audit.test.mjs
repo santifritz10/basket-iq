@@ -90,13 +90,13 @@ test("la cobertura no retrocede", () => {
   const t = report.totals;
   assert.equal(t.areas, 8);
   assert.equal(t.concepts, Cat.CONCEPTS.length);
-  // Piso al 29/11/2026 (etapa 4: Dominio del balón, Pase y recepción, Lanzamiento y Finalizaciones). Subirlo a medida que se completan conceptos; nunca bajarlo.
-  assert.ok(t.exercises >= 142, "ejercicios " + t.exercises);
-  assert.ok(t.conceptsAtMinimum >= 51, "conceptos con el mínimo " + t.conceptsAtMinimum);
-  assert.ok(t.conceptsWithExercises >= 58, "conceptos con ejercicios " + t.conceptsWithExercises);
+  // Piso al 29/11/2026 (etapa 4: Dominio del balón, Pase y recepción, Lanzamiento, Finalizaciones y Juego de pies). Subirlo a medida que se completan conceptos; nunca bajarlo.
+  assert.ok(t.exercises >= 158, "ejercicios " + t.exercises);
+  assert.ok(t.conceptsAtMinimum >= 61, "conceptos con el mínimo " + t.conceptsAtMinimum);
+  assert.ok(t.conceptsWithExercises >= 65, "conceptos con ejercicios " + t.conceptsWithExercises);
 });
 
-for (const [areaId, label, n] of [["dominio-balon", "Dominio del balón", 15], ["pase", "Pase y recepción", 15], ["lanzamiento", "Lanzamiento", 10], ["finalizaciones", "Finalizaciones", 8]]) {
+for (const [areaId, label, n] of [["dominio-balon", "Dominio del balón", 15], ["pase", "Pase y recepción", 15], ["lanzamiento", "Lanzamiento", 10], ["finalizaciones", "Finalizaciones", 8], ["juego-pies", "Juego de pies", 10]]) {
   test(label + ": todos sus conceptos tienen al menos tres ejercicios completos", () => {
     const ids = Cat.CONCEPTS.filter((c) => c.area === areaId).map((c) => c.id);
     assert.ok(ids.length >= n);
@@ -109,7 +109,7 @@ for (const [areaId, label, n] of [["dominio-balon", "Dominio del balón", 15], [
 
 test("los ejercicios de biblioteca declaran etapa, tipo y oposición válidos, con pizarra propia", () => {
   const libs = articles.filter((a) => a.libraryArea);
-  assert.ok(libs.length >= 4);
+  assert.ok(libs.length >= 5);
   const boards = new Set();
   libs.forEach((a) => a.exercises.forEach((ex) => {
     assert.ok(Ex.STAGES.some((s) => s[0] === ex.meta.etapa), ex.id + " etapa");

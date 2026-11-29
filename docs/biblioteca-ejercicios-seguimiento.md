@@ -106,7 +106,13 @@ Las consignas de mano y pie están escritas para un tirador diestro; lo aclara e
 
 La subárea «Extensiones» sigue sin ningún concepto en el catálogo, así que no tiene tarjeta donde colgar ejercicios. «Lecturas según la posición defensiva» se cubre con la reversa y la elección de mano, que también figuran ahí.
 
-**Siguiente:** Juego de pies.
+#### Juego de pies (terminado el 29/11/2026)
+
+16 ejercicios nuevos en `biblioteca-pies.js`, cada uno con su pizarra (revisadas fase por fase). Los 10 conceptos del área tienen el mínimo de 3 completos: parada en un tiempo, parada en dos tiempos, pivote frontal, pivote reverso, salida abierta, salida cruzada, salida directa, paso de amenaza, finta de tiro y triple amenaza. Cada concepto pasa por una etapa sin oposición y otra con oposición, juego reducido o transferencia.
+
+Las salidas usan las definiciones que ya tenía la app (`fundamentos-data.js`). El catálogo mantiene pendiente validar con una fuente la diferencia entre salida abierta y salida directa; los ejercicios no amplían esa definición. Las subáreas «Equilibrio» y «Coordinación» no tienen concepto propio (la parada en un tiempo y la triple amenaza también figuran en «Equilibrio»).
+
+**Siguiente:** Juego en el poste.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 

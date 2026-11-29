@@ -11,24 +11,24 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 42 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 30 |
+| Subáreas con al menos un ejercicio | 45 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 35 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 58 |
-| Conceptos sin ejercicios | 17 |
-| Conceptos con el mínimo cumplido (3 completos) | 51 |
-| Conceptos con el objetivo cumplido (5) | 10 |
-| Ejercicios en la Academia | 142 |
-| Ejercicios completos | 142 |
-| Con pizarra válida | 142 |
-| Con secuencia animada | 142 |
+| Conceptos con al menos un ejercicio | 65 |
+| Conceptos sin ejercicios | 10 |
+| Conceptos con el mínimo cumplido (3 completos) | 61 |
+| Conceptos con el objetivo cumplido (5) | 14 |
+| Ejercicios en la Academia | 158 |
+| Ejercicios completos | 158 |
+| Con pizarra válida | 158 |
+| Con secuencia animada | 158 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 142 |
-| Con representación para el PDF | 142 |
+| Se pueden añadir al entrenamiento | 158 |
+| Con representación para el PDF | 158 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 63 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **68 %** |
+| Ejercicios completos que faltan para el mínimo | 37 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **81.3 %** |
 
 ## Por fundamento
 
@@ -38,7 +38,7 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Pase y recepción | 6 | 15 | 15 | 15 | 0 | 43 | 43 | 43 | 0 | 43 | 43 | 100 % |
 | Lanzamiento | 8 | 10 | 10 | 10 | 0 | 33 | 33 | 33 | 0 | 33 | 33 | 100 % |
 | Finalizaciones | 7 | 8 | 8 | 8 | 0 | 24 | 24 | 24 | 0 | 24 | 24 | 100 % |
-| Juego de pies | 7 | 10 | 3 | 0 | 10 | 4 | 4 | 4 | 0 | 4 | 4 | 0 % |
+| Juego de pies | 7 | 10 | 10 | 10 | 0 | 20 | 20 | 20 | 0 | 20 | 20 | 100 % |
 | Juego en el poste | 6 | 7 | 1 | 0 | 7 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
 | Defensa individual | 8 | 6 | 5 | 3 | 3 | 7 | 7 | 7 | 0 | 7 | 7 | 50 % |
 | Rebote | 6 | 4 | 1 | 0 | 4 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
@@ -127,16 +127,16 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Paradas | Parada en un tiempo | Inicial | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Paradas | Parada en dos tiempos | Inicial | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Pivotes | Pivote frontal | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Pivotes | Pivote reverso | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Arranques | Salida abierta | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Arranques | Salida cruzada | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Arranques | Salida directa | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Fintas | Paso de amenaza | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Fintas | Finta de tiro | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Aplicación ofensiva y defensiva | Triple amenaza | Inicial | no | 2 | 2 | 2 | 2 | Menos del mínimo |
+| Paradas | Parada en un tiempo | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Paradas | Parada en dos tiempos | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Pivotes | Pivote frontal | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Pivotes | Pivote reverso | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Arranques | Salida abierta | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Arranques | Salida cruzada | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Arranques | Salida directa | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Fintas | Paso de amenaza | Inicial | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Fintas | Finta de tiro | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Aplicación ofensiva y defensiva | Triple amenaza | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
 
 ### Juego en el poste
 
@@ -277,6 +277,22 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | 3 contra 2: descarga o pase dejado | `biblioteca-pase:ej-dejado-3c2` | drop-pass, kick-out | sí | 5 | sí | sí | — |
 | Pase bombeado al poste con el defensor por delante | `biblioteca-pase:ej-bombeado-poste` | lob, pase-cabeza | sí | 4 | sí | sí | — |
 | Puerta atrás con pase bombeado | `biblioteca-pase:ej-bombeado-puerta-atras` | lob | sí | 5 | sí | sí | — |
+| Paradas a la señal: uno o dos tiempos | `biblioteca-pies:ej-paradas-senal` | jump-stop, stride-stop | sí | 5 | sí | sí | — |
+| Juego de pases sin bote: paradas legales | `biblioteca-pies:ej-pases-sin-bote` | jump-stop, stride-stop, pivote-frontal, pivote-reverso | sí | 5 | sí | sí | — |
+| Paradas y pivote libre frente al compañero | `biblioteca-pies:ej-parada-pivote-libre` | jump-stop, pivote-frontal, pivote-reverso | sí | 5 | sí | sí | — |
+| Reloj de pivotes | `biblioteca-pies:ej-pivote-reloj` | pivote-frontal, pivote-reverso | sí | 4 | sí | sí | — |
+| Pivotar para proteger el balón ante la presión | `biblioteca-pies:ej-pivote-presion` | pivote-frontal, pivote-reverso, jump-stop | sí | 5 | sí | sí | — |
+| Rebote, pivote reverso y pase de salida | `biblioteca-pies:ej-rebote-pivote-salida` | pivote-reverso | sí | 5 | sí | sí | — |
+| Recepción en el codo y pivote frontal para encarar | `biblioteca-pies:ej-pivote-frontal-encarar` | pivote-frontal, triple-amenaza | sí | 4 | sí | sí | — |
+| Salida abierta y salida cruzada ante el cono | `biblioteca-pies:ej-salidas-cono` | salida-abierta, salida-cruzada | sí | 4 | sí | sí | — |
+| Recepción y salida directa al aro | `biblioteca-pies:ej-salida-directa` | salida-directa | sí | 4 | sí | sí | — |
+| Salidas según el lado que cierra el entrenador | `biblioteca-pies:ej-salidas-entrenador` | salida-abierta, salida-cruzada, salida-directa | sí | 4 | sí | sí | — |
+| 1 contra 1 desde la recepción: ganar con la salida | `biblioteca-pies:ej-1c1-salidas` | salida-abierta, salida-cruzada, salida-directa, jab-step | sí | 5 | sí | sí | — |
+| Paso de amenaza en espejo | `biblioteca-pies:ej-jab-espejo` | jab-step | sí | 4 | sí | sí | — |
+| Paso de amenaza y lectura del defensor | `biblioteca-pies:ej-jab-lectura` | jab-step, triple-amenaza | sí | 4 | sí | sí | — |
+| Finta de tiro: hacer saltar al compañero | `biblioteca-pies:ej-finta-tiro-salto` | shot-fake | sí | 4 | sí | sí | — |
+| Finta cerca del aro ante el taponador | `biblioteca-pies:ej-finta-cerca-aro` | shot-fake | sí | 4 | sí | sí | — |
+| 1 contra 1 con un solo bote: ganar con las fintas | `biblioteca-pies:ej-fintas-1c1` | shot-fake, jab-step, triple-amenaza | sí | 5 | sí | sí | — |
 | Bandeja paso a paso | `fund-bandeja:ej-paso-a-paso` | bandeja, stride-stop | sí | 10 | sí | sí | — |
 | Bandejas en dos filas | `fund-bandeja:ej-dos-filas` | bandeja, pase-carrera, captura | sí | 7 | sí | sí | — |
 | Persecución desde media cancha | `fund-bandeja:ej-persecucion` | bandeja, drible-avance, mano-finalizacion | sí | 3 | sí | sí | — |
