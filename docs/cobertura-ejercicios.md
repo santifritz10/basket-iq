@@ -11,24 +11,24 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 48 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 46 |
+| Subáreas con al menos un ejercicio | 51 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 51 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 72 |
-| Conceptos sin ejercicios | 3 |
-| Conceptos con el mínimo cumplido (3 completos) | 71 |
-| Conceptos con el objetivo cumplido (5) | 20 |
-| Ejercicios en la Academia | 183 |
-| Ejercicios completos | 183 |
-| Con pizarra válida | 183 |
-| Con secuencia animada | 183 |
+| Conceptos con al menos un ejercicio | 75 |
+| Conceptos sin ejercicios | 0 |
+| Conceptos con el mínimo cumplido (3 completos) | 75 |
+| Conceptos con el objetivo cumplido (5) | 24 |
+| Ejercicios en la Academia | 195 |
+| Ejercicios completos | 195 |
+| Con pizarra válida | 195 |
+| Con secuencia animada | 195 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 183 |
-| Con representación para el PDF | 183 |
+| Se pueden añadir al entrenamiento | 195 |
+| Con representación para el PDF | 195 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 11 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **94.7 %** |
+| Ejercicios completos que faltan para el mínimo | 0 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **100 %** |
 
 ## Por fundamento
 
@@ -40,8 +40,8 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Finalizaciones | 7 | 8 | 8 | 8 | 0 | 24 | 24 | 24 | 0 | 24 | 24 | 100 % |
 | Juego de pies | 7 | 10 | 10 | 10 | 0 | 20 | 20 | 20 | 0 | 20 | 20 | 100 % |
 | Juego en el poste | 6 | 7 | 7 | 7 | 0 | 16 | 16 | 16 | 0 | 16 | 16 | 100 % |
-| Defensa individual | 8 | 6 | 6 | 6 | 0 | 17 | 17 | 17 | 0 | 17 | 17 | 100 % |
-| Rebote | 6 | 4 | 1 | 0 | 4 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
+| Defensa individual | 8 | 6 | 6 | 6 | 0 | 18 | 18 | 18 | 0 | 18 | 18 | 100 % |
+| Rebote | 6 | 4 | 4 | 4 | 0 | 13 | 13 | 13 | 0 | 13 | 13 | 100 % |
 
 Un ejercicio que trabaja conceptos de dos fundamentos cuenta en los dos; por eso la suma de la columna Ejercicios puede superar el total.
 
@@ -159,16 +159,16 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Defensa al balón | Contención del dribbling | Inicial | no | 8 | 8 | 8 | 8 | Objetivo cumplido |
 | Defensa sin balón | Negación del pase | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
 | Ayudas | Defensa de ayuda | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
-| Closeouts | Closeout | Inicial | sí | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Closeouts | Closeout | Inicial | sí | 8 | 8 | 8 | 8 | Objetivo cumplido |
 
 ### Rebote
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Bloqueo defensivo | Bloqueo de rebote | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Captura | Captura del rebote | Inicial | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Rebote ofensivo | Palmeo | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Rebote ofensivo | Segundo salto | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Bloqueo defensivo | Bloqueo de rebote | Inicial | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
+| Captura | Captura del rebote | Inicial | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Rebote ofensivo | Palmeo | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Rebote ofensivo | Segundo salto | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
 
 ## Ejercicios
 
@@ -318,6 +318,18 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Cadena de movimientos: drop step, giro y up and under | `biblioteca-poste:ej-dream-shake-cadena` | dream-shake, up-under, spin-poste | sí | 6 | sí | sí | — |
 | Primer movimiento y contramovimiento | `biblioteca-poste:ej-dream-shake-contra` | dream-shake, drop-step | sí | 5 | sí | sí | — |
 | 1 contra 1 en el poste: primer movimiento y contramovimiento | `biblioteca-poste:ej-1c1-poste-lectura` | dream-shake, spin-poste, up-under, hook-shot | sí | 5 | sí | sí | — |
+| Bloqueo de rebote en parejas tras el tiro del entrenador | `biblioteca-rebote:ej-boxout-parejas` | box-out | sí | 5 | sí | sí | — |
+| Sacar al atacante del círculo | `biblioteca-rebote:ej-boxout-circulo` | box-out | sí | 4 | sí | sí | — |
+| Closeout, bloqueo del tirador y captura | `biblioteca-rebote:ej-boxout-closeout` | box-out, captura, closeout | sí | 5 | sí | sí | — |
+| 3 contra 3 de rebote defensivo con salida | `biblioteca-rebote:ej-boxout-3c3` | box-out, captura | sí | 6 | sí | sí | — |
+| Lanzar al tablero, capturar arriba y proteger | `biblioteca-rebote:ej-captura-tablero` | captura | sí | 5 | sí | sí | — |
+| Captura y pase de salida al contraataque | `biblioteca-rebote:ej-captura-salida` | captura | sí | 5 | sí | sí | — |
+| Palmeos continuos contra el tablero | `biblioteca-rebote:ej-palmeo-continuo` | tip, segundo-salto | sí | 4 | sí | sí | — |
+| Palmeo tras el tiro del entrenador desde el lado débil | `biblioteca-rebote:ej-palmeo-tiro` | tip, segundo-salto | sí | 4 | sí | sí | — |
+| Ganar el lado al defensor que bloquea y palmear | `biblioteca-rebote:ej-palmeo-bloqueo` | tip, box-out | sí | 4 | sí | sí | — |
+| Saltos encadenados con balón al tablero | `biblioteca-rebote:ej-segundo-salto-balon` | segundo-salto, captura | sí | 4 | sí | sí | — |
+| Lucha por el segundo salto | `biblioteca-rebote:ej-segundo-salto-lucha` | segundo-salto, tip | sí | 5 | sí | sí | — |
+| Guerra de rebote 2 contra 2 cerca del aro | `biblioteca-rebote:ej-guerra-rebote` | box-out, captura, tip, segundo-salto | sí | 4 | sí | sí | — |
 | Bandeja paso a paso | `fund-bandeja:ej-paso-a-paso` | bandeja, stride-stop | sí | 10 | sí | sí | — |
 | Bandejas en dos filas | `fund-bandeja:ej-dos-filas` | bandeja, pase-carrera, captura | sí | 7 | sí | sí | — |
 | Persecución desde media cancha | `fund-bandeja:ej-persecucion` | bandeja, drible-avance, mano-finalizacion | sí | 3 | sí | sí | — |
