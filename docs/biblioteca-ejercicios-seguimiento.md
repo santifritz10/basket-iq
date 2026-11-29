@@ -86,7 +86,15 @@ Validado en la app con una cuenta simulada: tarjeta del concepto con la sección
 
 Fuente: las fichas dicen «Propuesta de Basket Lab.». No se citaron fuentes externas que no se verificaron.
 
-**Siguiente:** Pase y recepción (13 conceptos sin el mínimo).
+#### Pase y recepción (terminado el 29/11/2026)
+
+33 ejercicios nuevos en `biblioteca-pase.js`, cada uno con su pizarra (revisadas fase por fase). Los 15 conceptos del área tienen el mínimo de 3 completos: técnica (pecho, picado, por encima de la cabeza, béisbol), en movimiento (adelantado, en carrera, trenza), bajo oposición (sin mirar, gancho, por detrás de la espalda, picado envolvente) y lecturas (pocket pass, pase dejado, bombeado, pase cruzado, descarga). La recepción y la precisión se trabajan dentro de esos ejercicios (no tienen tarjeta propia).
+
+Las bibliotecas usan `BasketDrillTemplates.exercise` y `BasketDrillTemplates.library` (comprobado que Dominio genera exactamente lo mismo que antes).
+
+Validado en la app con una cuenta simulada: tarjeta de Pocket pass con su sección, 6 fichas, alta al entrenamiento sincronizada, lectura desde la cuenta tras recargar, PDF y móvil.
+
+**Siguiente:** Lanzamiento.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 

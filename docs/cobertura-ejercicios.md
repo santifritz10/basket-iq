@@ -12,30 +12,30 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
 | Subáreas con al menos un ejercicio | 34 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 15 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 20 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 35 |
-| Conceptos sin ejercicios | 40 |
-| Conceptos con el mínimo cumplido (3 completos) | 22 |
-| Conceptos con el objetivo cumplido (5) | 4 |
-| Ejercicios en la Academia | 66 |
-| Ejercicios completos | 66 |
-| Con pizarra válida | 66 |
-| Con secuencia animada | 66 |
+| Conceptos con al menos un ejercicio | 44 |
+| Conceptos sin ejercicios | 31 |
+| Conceptos con el mínimo cumplido (3 completos) | 35 |
+| Conceptos con el objetivo cumplido (5) | 10 |
+| Ejercicios en la Academia | 99 |
+| Ejercicios completos | 99 |
+| Con pizarra válida | 99 |
+| Con secuencia animada | 99 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 66 |
-| Con representación para el PDF | 66 |
+| Se pueden añadir al entrenamiento | 99 |
+| Con representación para el PDF | 99 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 142 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **29.3 %** |
+| Ejercicios completos que faltan para el mínimo | 109 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **46.7 %** |
 
 ## Por fundamento
 
 | Fundamento | Subáreas | Conceptos | Con ejercicios | Completos | Pendientes | Ejercicios | Con pizarra | Animados | Interactivos | Planificador | PDF | Cobertura |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Dominio del balón | 6 | 15 | 15 | 15 | 0 | 36 | 36 | 36 | 0 | 36 | 36 | 100 % |
-| Pase y recepción | 6 | 15 | 6 | 2 | 13 | 10 | 10 | 10 | 0 | 10 | 10 | 13.3 % |
+| Pase y recepción | 6 | 15 | 15 | 15 | 0 | 43 | 43 | 43 | 0 | 43 | 43 | 100 % |
 | Lanzamiento | 8 | 10 | 2 | 1 | 9 | 10 | 10 | 10 | 0 | 10 | 10 | 10 % |
 | Finalizaciones | 7 | 8 | 2 | 1 | 7 | 4 | 4 | 4 | 0 | 4 | 4 | 12.5 % |
 | Juego de pies | 7 | 10 | 3 | 0 | 10 | 4 | 4 | 4 | 0 | 4 | 4 | 0 % |
@@ -79,21 +79,21 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Técnica de pase | Pase de pecho | Inicial | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
-| Técnica de pase | Pase picado | Inicial | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Técnica de pase | Pase por encima de la cabeza | Inicial | no | 2 | 2 | 2 | 2 | Menos del mínimo |
-| Técnica de pase | Pase de béisbol | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Pase en movimiento | Pase adelantado | Inicial | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Pase en movimiento | Pase en carrera | Intermedio | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Pase bajo oposición | Pase sin mirar | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Pase bajo oposición | Pase de gancho | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Pase bajo oposición | Pase por detrás de la espalda | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Pase bajo oposición | Pase picado envolvente | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Lecturas y aplicaciones tácticas | Pase cruzado al lado débil | Intermedio | no | 2 | 2 | 2 | 2 | Menos del mínimo |
-| Lecturas y aplicaciones tácticas | Pase de descarga | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
-| Lecturas y aplicaciones tácticas | Pocket pass | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Lecturas y aplicaciones tácticas | Pase dejado | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Lecturas y aplicaciones tácticas | Pase bombeado | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Técnica de pase | Pase de pecho | Inicial | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Técnica de pase | Pase picado | Inicial | no | 8 | 8 | 8 | 8 | Objetivo cumplido |
+| Técnica de pase | Pase por encima de la cabeza | Inicial | no | 9 | 9 | 9 | 9 | Objetivo cumplido |
+| Técnica de pase | Pase de béisbol | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Pase en movimiento | Pase adelantado | Inicial | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Pase en movimiento | Pase en carrera | Intermedio | no | 6 | 6 | 6 | 6 | Objetivo cumplido |
+| Pase bajo oposición | Pase sin mirar | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Pase bajo oposición | Pase de gancho | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Pase bajo oposición | Pase por detrás de la espalda | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Pase bajo oposición | Pase picado envolvente | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase cruzado al lado débil | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase de descarga | Intermedio | no | 7 | 7 | 7 | 7 | Objetivo cumplido |
+| Lecturas y aplicaciones tácticas | Pocket pass | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase dejado | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Lecturas y aplicaciones tácticas | Pase bombeado | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
 ### Lanzamiento
 
@@ -201,6 +201,39 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Drible lateral para abrir la línea de pase | `biblioteca-dominio:ej-lateral-pase` | drible-lateral | sí | 5 | sí | sí | — |
 | Drible lateral y tiro | `biblioteca-dominio:ej-lateral-tiro` | drible-lateral, pull-up | sí | 4 | sí | sí | — |
 | Dos botes atrás para respirar | `biblioteca-dominio:ej-retroceso-pareja` | retreat, escape | sí | 5 | sí | sí | — |
+| Parejas: pecho, picado y por encima de la cabeza | `biblioteca-pase:ej-parejas-tecnica` | pase-pecho, pase-picado, pase-cabeza | sí | 6 | sí | sí | — |
+| Al blanco: el receptor marca dónde quiere el balón | `biblioteca-pase:ej-blanco-manos` | pase-pecho, pase-picado | sí | 6 | sí | sí | — |
+| Triángulo: pasá y seguí tu pase | `biblioteca-pase:ej-triangulo-sigue` | pase-pecho, pase-picado, pase-cabeza | sí | 5 | sí | sí | — |
+| Rebote y pase de salida por encima de la cabeza | `biblioteca-pase:ej-salida-cabeza` | pase-cabeza | sí | 6 | sí | sí | — |
+| Pase de béisbol: distancia y precisión | `biblioteca-pase:ej-beisbol-distancias` | pase-beisbol | sí | 5 | sí | sí | — |
+| Rebote y béisbol al que corre | `biblioteca-pase:ej-beisbol-contraataque` | pase-beisbol, pase-adelantado | sí | 6 | sí | sí | — |
+| Béisbol contra el defensor que vuelve | `biblioteca-pase:ej-beisbol-defensor` | pase-beisbol, pase-adelantado | sí | 5 | sí | sí | — |
+| Parejas en carrera sin botar | `biblioteca-pase:ej-parejas-carrera` | pase-carrera, pase-pecho | sí | 5 | sí | sí | — |
+| Pase adelantado al que corta | `biblioteca-pase:ej-adelantado-corte` | pase-adelantado, pase-carrera | sí | 5 | sí | sí | — |
+| Trenza de tres | `biblioteca-pase:ej-trenza-tres` | pase-carrera, pase-adelantado | sí | 6 | sí | sí | — |
+| Pase adelantado con defensor que persigue | `biblioteca-pase:ej-adelantado-defensor` | pase-adelantado, pase-carrera | sí | 5 | sí | sí | — |
+| Cuadrado de 4 contra 1: pasar sin que la toque | `biblioteca-pase:ej-cuadrado-4c1` | pase-picado, pase-cabeza, hook-pass | sí | 6 | sí | sí | — |
+| Pase bombeado por encima del defensor | `biblioteca-pase:ej-bombeado-parejas` | lob, pase-cabeza | sí | 5 | sí | sí | — |
+| Mirá a uno, pasale a otro | `biblioteca-pase:ej-no-look-triangulo` | no-look | sí | 5 | sí | sí | — |
+| Penetración: mirá al tirador, pasale al otro | `biblioteca-pase:ej-no-look-penetracion` | no-look, kick-out | sí | 5 | sí | sí | — |
+| 2 contra 1: el defensor sigue tus ojos | `biblioteca-pase:ej-no-look-2c1` | no-look | sí | 6 | sí | sí | — |
+| Pase de gancho con defensor pasivo | `biblioteca-pase:ej-gancho-parejas` | hook-pass | sí | 6 | sí | sí | — |
+| Entrada al poste con pase de gancho | `biblioteca-pase:ej-gancho-poste` | hook-pass | sí | 5 | sí | sí | — |
+| Salir de la trampa en la esquina | `biblioteca-pase:ej-gancho-trampa` | hook-pass, pase-cabeza | sí | 5 | sí | sí | — |
+| Por detrás de la espalda: parejas en el lugar | `biblioteca-pase:ej-detras-parejas` | behind-back-pass | sí | 6 | sí | sí | — |
+| Por detrás de la espalda en carrera | `biblioteca-pase:ej-detras-carrera` | behind-back-pass, pase-carrera | sí | 5 | sí | sí | — |
+| 2 contra 1: el defensor corta la línea | `biblioteca-pase:ej-detras-2c1` | behind-back-pass | sí | 6 | sí | sí | — |
+| Picado envolvente alrededor del cono | `biblioteca-pase:ej-envolvente-cono` | bounce-wrap, pase-picado | sí | 6 | sí | sí | — |
+| Envolvente contra el brazo del defensor | `biblioteca-pase:ej-envolvente-defensor` | bounce-wrap | sí | 4 | sí | sí | — |
+| Penetración y envolvente al que corta | `biblioteca-pase:ej-envolvente-penetracion` | bounce-wrap | sí | 5 | sí | sí | — |
+| Pick and roll sin defensa: pocket pass al que rueda | `biblioteca-pase:ej-pocket-2c0` | pocket, pase-picado | sí | 6 | sí | sí | — |
+| Pocket pass contra el defensor que sale a mostrar | `biblioteca-pase:ej-pocket-show` | pocket | sí | 5 | sí | sí | — |
+| Pick and roll de 3 contra 3: pocket, pase cruzado o tiro | `biblioteca-pase:ej-pocket-lectura` | pocket, skip, kick-out | sí | 5 | sí | sí | — |
+| Penetración y pase dejado al pívot | `biblioteca-pase:ej-dejado-dunker` | drop-pass, pase-picado | sí | 4 | sí | sí | — |
+| 2 contra 1 cerca del aro: termina o deja | `biblioteca-pase:ej-dejado-2c1` | drop-pass | sí | 5 | sí | sí | — |
+| 3 contra 2: descarga o pase dejado | `biblioteca-pase:ej-dejado-3c2` | drop-pass, kick-out | sí | 5 | sí | sí | — |
+| Pase bombeado al poste con el defensor por delante | `biblioteca-pase:ej-bombeado-poste` | lob, pase-cabeza | sí | 4 | sí | sí | — |
+| Puerta atrás con pase bombeado | `biblioteca-pase:ej-bombeado-puerta-atras` | lob | sí | 5 | sí | sí | — |
 | Bandeja paso a paso | `fund-bandeja:ej-paso-a-paso` | bandeja, stride-stop | sí | 10 | sí | sí | — |
 | Bandejas en dos filas | `fund-bandeja:ej-dos-filas` | bandeja, pase-carrera, captura | sí | 7 | sí | sí | — |
 | Persecución desde media cancha | `fund-bandeja:ej-persecucion` | bandeja, drible-avance, mano-finalizacion | sí | 3 | sí | sí | — |
