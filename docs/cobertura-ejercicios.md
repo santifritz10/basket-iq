@@ -11,24 +11,24 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Fundamentos principales (áreas) | 8 |
 | Subáreas (categorías dentro de cada área) | 54 |
 | Subáreas sin ninguna tarjeta de concepto (ni propia ni compartida) | 3 |
-| Subáreas con al menos un ejercicio | 45 |
-| Subáreas completas (todos sus conceptos con el mínimo) | 35 |
+| Subáreas con al menos un ejercicio | 47 |
+| Subáreas completas (todos sus conceptos con el mínimo) | 42 |
 | Conceptos técnicos (tarjetas de técnica o subfundamento) | 75 |
 | Variantes técnicas dentro de los conceptos | 24 |
-| Conceptos con al menos un ejercicio | 65 |
-| Conceptos sin ejercicios | 10 |
-| Conceptos con el mínimo cumplido (3 completos) | 61 |
-| Conceptos con el objetivo cumplido (5) | 14 |
-| Ejercicios en la Academia | 158 |
-| Ejercicios completos | 158 |
-| Con pizarra válida | 158 |
-| Con secuencia animada | 158 |
+| Conceptos con al menos un ejercicio | 71 |
+| Conceptos sin ejercicios | 4 |
+| Conceptos con el mínimo cumplido (3 completos) | 68 |
+| Conceptos con el objetivo cumplido (5) | 15 |
+| Ejercicios en la Academia | 173 |
+| Ejercicios completos | 173 |
+| Con pizarra válida | 173 |
+| Con secuencia animada | 173 |
 | Con simulación interactiva | 0 |
-| Se pueden añadir al entrenamiento | 158 |
-| Con representación para el PDF | 158 |
+| Se pueden añadir al entrenamiento | 173 |
+| Con representación para el PDF | 173 |
 | Ejercicios que no trabajan ningún concepto de Fundamentos | 21 |
-| Ejercicios completos que faltan para el mínimo | 37 |
-| **Cobertura (conceptos con el mínimo / conceptos)** | **81.3 %** |
+| Ejercicios completos que faltan para el mínimo | 17 |
+| **Cobertura (conceptos con el mínimo / conceptos)** | **90.7 %** |
 
 ## Por fundamento
 
@@ -39,7 +39,7 @@ Mínimo por concepto: 3 ejercicios completos. Objetivo habitual: 5.
 | Lanzamiento | 8 | 10 | 10 | 10 | 0 | 33 | 33 | 33 | 0 | 33 | 33 | 100 % |
 | Finalizaciones | 7 | 8 | 8 | 8 | 0 | 24 | 24 | 24 | 0 | 24 | 24 | 100 % |
 | Juego de pies | 7 | 10 | 10 | 10 | 0 | 20 | 20 | 20 | 0 | 20 | 20 | 100 % |
-| Juego en el poste | 6 | 7 | 1 | 0 | 7 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
+| Juego en el poste | 6 | 7 | 7 | 7 | 0 | 16 | 16 | 16 | 0 | 16 | 16 | 100 % |
 | Defensa individual | 8 | 6 | 5 | 3 | 3 | 7 | 7 | 7 | 0 | 7 | 7 | 50 % |
 | Rebote | 6 | 4 | 1 | 0 | 4 | 1 | 1 | 1 | 0 | 1 | 1 | 0 % |
 
@@ -142,13 +142,13 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 
 | Subárea | Concepto | Nivel | Ficha completa | Ejercicios | Completos | Pizarra | Animados | Estado |
 | --- | --- | --- | --- | ---: | ---: | ---: | ---: | --- |
-| Movimientos | Up and under | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Sellado | Sellar al defensor | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Recepción | Recepción en el poste | Intermedio | no | 1 | 1 | 1 | 1 | Menos del mínimo |
-| Movimientos | Drop step | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Finalizaciones | Gancho | Intermedio | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Movimientos | Giro en el poste | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
-| Movimientos | Dream shake | Avanzado | no | 0 | 0 | 0 | 0 | Sin ejercicios |
+| Movimientos | Up and under | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Sellado | Sellar al defensor | Intermedio | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
+| Recepción | Recepción en el poste | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Movimientos | Drop step | Intermedio | no | 5 | 5 | 5 | 5 | Objetivo cumplido |
+| Finalizaciones | Gancho | Intermedio | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Movimientos | Giro en el poste | Avanzado | no | 4 | 4 | 4 | 4 | Mínimo cumplido |
+| Movimientos | Dream shake | Avanzado | no | 3 | 3 | 3 | 3 | Mínimo cumplido |
 
 ### Defensa individual
 
@@ -293,6 +293,21 @@ Estas subáreas aparecen en el menú de Fundamentos pero no tienen ninguna tarje
 | Finta de tiro: hacer saltar al compañero | `biblioteca-pies:ej-finta-tiro-salto` | shot-fake | sí | 4 | sí | sí | — |
 | Finta cerca del aro ante el taponador | `biblioteca-pies:ej-finta-cerca-aro` | shot-fake | sí | 4 | sí | sí | — |
 | 1 contra 1 con un solo bote: ganar con las fintas | `biblioteca-pies:ej-fintas-1c1` | shot-fake, jab-step, triple-amenaza | sí | 5 | sí | sí | — |
+| Sellar y mostrar la mano: recepción con defensor pasivo | `biblioteca-poste:ej-sellar-pareja` | sellar, recepcion-poste | sí | 4 | sí | sí | — |
+| Sellar contra el defensor que pelea por delante | `biblioteca-poste:ej-sellar-lucha` | sellar | sí | 4 | sí | sí | — |
+| 2 contra 2 ala-poste: sellar y entrar | `biblioteca-poste:ej-sellar-2c2` | sellar, recepcion-poste | sí | 5 | sí | sí | — |
+| Recibir, sentir y elegir el lado | `biblioteca-poste:ej-recepcion-sentir` | recepcion-poste, drop-step | sí | 4 | sí | sí | — |
+| Drop step hacia la línea de fondo | `biblioteca-poste:ej-drop-step-fondo` | drop-step | sí | 4 | sí | sí | — |
+| Drop step o gancho según el defensor | `biblioteca-poste:ej-drop-gancho-lectura` | drop-step, hook-shot | sí | 4 | sí | sí | — |
+| Ganchos continuos a los dos lados del aro | `biblioteca-poste:ej-gancho-continuo` | hook-shot | sí | 4 | sí | sí | — |
+| Gancho hacia el centro por encima del escudo | `biblioteca-poste:ej-gancho-escudo` | hook-shot | sí | 4 | sí | sí | — |
+| Giro en el poste alrededor del cono | `biblioteca-poste:ej-giro-poste-cono` | spin-poste | sí | 4 | sí | sí | — |
+| Giro en el poste contra el defensor que empuja | `biblioteca-poste:ej-giro-poste-empuja` | spin-poste, drop-step | sí | 5 | sí | sí | — |
+| Up and under: finta y paso cruzado | `biblioteca-poste:ej-up-under-pasos` | up-under | sí | 4 | sí | sí | — |
+| Up and under contra el defensor que salta | `biblioteca-poste:ej-up-under-salta` | up-under | sí | 5 | sí | sí | — |
+| Cadena de movimientos: drop step, giro y up and under | `biblioteca-poste:ej-dream-shake-cadena` | dream-shake, up-under, spin-poste | sí | 6 | sí | sí | — |
+| Primer movimiento y contramovimiento | `biblioteca-poste:ej-dream-shake-contra` | dream-shake, drop-step | sí | 5 | sí | sí | — |
+| 1 contra 1 en el poste: primer movimiento y contramovimiento | `biblioteca-poste:ej-1c1-poste-lectura` | dream-shake, spin-poste, up-under, hook-shot | sí | 5 | sí | sí | — |
 | Bandeja paso a paso | `fund-bandeja:ej-paso-a-paso` | bandeja, stride-stop | sí | 10 | sí | sí | — |
 | Bandejas en dos filas | `fund-bandeja:ej-dos-filas` | bandeja, pase-carrera, captura | sí | 7 | sí | sí | — |
 | Persecución desde media cancha | `fund-bandeja:ej-persecucion` | bandeja, drible-avance, mano-finalizacion | sí | 3 | sí | sí | — |

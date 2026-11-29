@@ -112,7 +112,13 @@ La subárea «Extensiones» sigue sin ningún concepto en el catálogo, así que
 
 Las salidas usan las definiciones que ya tenía la app (`fundamentos-data.js`). El catálogo mantiene pendiente validar con una fuente la diferencia entre salida abierta y salida directa; los ejercicios no amplían esa definición. Las subáreas «Equilibrio» y «Coordinación» no tienen concepto propio (la parada en un tiempo y la triple amenaza también figuran en «Equilibrio»).
 
-**Siguiente:** Juego en el poste.
+#### Juego en el poste (terminado el 29/11/2026)
+
+15 ejercicios nuevos en `biblioteca-poste.js`, cada uno con su pizarra (revisadas fase por fase). Los 7 conceptos del área tienen el mínimo de 3 completos: sellar, recepción en el poste, drop step, gancho, giro en el poste, up and under y dream shake. Cada concepto pasa por una etapa sin oposición (cono, escudo o pareja pasiva) y otra con oposición o 1 contra 1 / 2 contra 2. Los ejercicios con defensor enseñan a leer de qué lado está cargado antes de elegir el movimiento.
+
+Las pizarras usan el poste bajo derecho; las variantes indican trabajar también el izquierdo.
+
+**Siguiente:** Defensa individual.
 
 ### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
 
