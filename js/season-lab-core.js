@@ -1126,6 +1126,357 @@
     }
 
     // ------------------------------------------------------------------
+    // Fase 4 · Planificado, practicado y observado
+    // ------------------------------------------------------------------
+    function normTxt(v) { return String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim(); }
+
+    /** Ciclo al que pertenece un entrenamiento vinculado: el de su vínculo o, si no tiene, el de su fecha. */
+    function cycleOfTraining(plan, t) {
+        var id = t.season_ref && t.season_ref.ciclo_id != null ? t.season_ref.ciclo_id : t.ciclo_id;
+        var c = id != null ? (plan.ciclos || []).filter(function (x) { return String(x.id) === String(id); })[0] : null;
+        if (c) return c;
+        return t.fecha ? (plan.ciclos || []).filter(function (x) { return isDate(x.fecha_inicio) && inRange(t.fecha, x.fecha_inicio, x.fecha_fin); })[0] || null : null;
+    }
+
+    /**
+     * Mapa de claves de ejercicio → contenidos (refs) a los que pertenece, para los contenidos pedidos.
+     * Usa el mismo filtro del catálogo que las recomendaciones: un ejercicio "practica" un contenido si la
+     * biblioteca lo clasifica en esa área, subárea o concepto.
+     */
+    function exerciseRefIndex(refs, items, Ex, deps) {
+        var idx = {};
+        if (!Ex || !items) return idx;
+        (refs || []).forEach(function (ref) {
+            recommendExercises({ contenidos: [{ ref: ref, prioridad: "principal" }] }, items, Ex, deps, {}).forEach(function (r) {
+                (idx[r.item.key] = idx[r.item.key] || []).push(ref);
+            });
+        });
+        return idx;
+    }
+
+    /**
+     * Contenidos practicados en un entrenamiento (solo cuenta si está "realizado"): los que figuran en sus
+     * contenidos de trabajo (texto que empieza con el nombre del contenido) o en las actividades que vienen
+     * de la biblioteca. Devuelve [refs]. No dice nada del aprendizaje.
+     */
+    function practicedRefs(t, refs, deps, exIndex) {
+        if (!t || t.estado !== "realizado") return [];
+        var out = {};
+        var texts = (t.objetivos && Array.isArray(t.objetivos.contenidos) ? t.objetivos.contenidos : []).map(normTxt);
+        (refs || []).forEach(function (ref) {
+            var lab = normTxt(refLabel(ref, deps));
+            if (lab && texts.some(function (x) { return x === lab || x.indexOf(lab + " (") === 0; })) out[ref] = true;
+        });
+        var skipped = t.evaluacion && Array.isArray(t.evaluacion.omitidos) ? t.evaluacion.omitidos.map(String) : [];
+        (t.bloques || []).forEach(function (b) {
+            if (skipped.indexOf(String(b.id)) >= 0) return;
+            var r = b.academy_ref;
+            var key = r && (r.exercise_key || (r.article_id && r.exercise_id ? r.article_id + ":" + r.exercise_id : null));
+            (key && exIndex && exIndex[key] || []).forEach(function (ref) { out[ref] = true; });
+        });
+        return Object.keys(out);
+    }
+
+    /**
+     * Balance de un ciclo: lo previsto (espacios), lo vinculado, lo realizado, los minutos y cada contenido
+     * planificado con cuántas sesiones realizadas lo practicaron y lo observado en la evaluación del ciclo.
+     * TL: BasketTrainingLabCore (para la duración real). Ex/items: biblioteca (opcional).
+     */
+    function cycleReport(plan, ciclo, avail, trainings, opts) {
+        opts = opts || {};
+        var deps = opts.deps, TL = opts.TL;
+        var today = opts.today || todayISO();
+        var ok = avail && avail.ok && isDate(ciclo.fecha_inicio) && isDate(ciclo.fecha_fin);
+        var st = ok ? rangeStats(avail, ciclo.fecha_inicio, ciclo.fecha_fin) : { sesiones: 0, minutos: 0, semanas: 0, partidos: 0 };
+        var linked = linkedTrainings(plan, trainings).filter(function (t) { var c = cycleOfTraining(plan, t); return c && String(c.id) === String(ciclo.id); });
+        var done = linked.filter(function (t) { return t.estado === "realizado"; });
+        var cancelled = linked.filter(function (t) { return t.estado === "cancelado"; });
+        var pastSlots = ok ? avail.slots.filter(function (s) { return !s.excluido && s.fecha < today && inRange(s.fecha, ciclo.fecha_inicio, ciclo.fecha_fin); }) : [];
+        var map = ok ? mapTrainingsToSlots(plan, avail, trainings) : { bySlot: {} };
+        var sinRegistro = pastSlots.filter(function (s) { var t = map.bySlot[s.id]; return !t || (t.estado !== "realizado" && t.estado !== "cancelado"); }).length;
+        var planned = 0, real = 0, realKnown = 0;
+        linked.forEach(function (t) { if (t.estado !== "cancelado") planned += num(t.duracion_objetivo); });
+        done.forEach(function (t) { var m = TL && TL.realMinutesOf ? TL.realMinutesOf(t) : null; if (m != null) { real += m; realKnown++; } });
+        var refs = (ciclo.contenidos || []).map(function (x) { return x.ref; });
+        var exIndex = opts.Ex && opts.items ? exerciseRefIndex(refs, opts.items, opts.Ex, deps) : null;
+        var count = {};
+        done.forEach(function (t) { practicedRefs(t, refs, deps, exIndex).forEach(function (r) { count[r] = (count[r] || 0) + 1; }); });
+        var ev = ciclo.evaluacion || null;
+        var contenidos = (ciclo.contenidos || []).map(function (x) {
+            return { ref: x.ref, label: refLabel(x.ref, deps), prioridad: x.prioridad, fase: x.fase, practicado: count[x.ref] || 0, observado: ev && ev.contenidos ? ev.contenidos[x.ref] || "" : "" };
+        });
+        var res = TL && TL.objectiveResults ? TL.objectiveResults(done) : null;
+        return {
+            previstas: st.sesiones, minutosPrevistos: st.minutos, semanas: st.semanas, partidos: st.partidos,
+            vinculadas: linked.length, realizadas: done.length, canceladas: cancelled.length,
+            pasadas: pastSlots.length, sinRegistro: sinRegistro,
+            minutosPlanificados: planned, minutosReales: real, sesionesConDuracionReal: realKnown,
+            contenidos: contenidos, objetivosSesion: res, evaluacion: ev
+        };
+    }
+
+    var CYCLE_DECISIONS = [["avanzar", "Avanzar según lo previsto"], ["consolidar", "Consolidar antes de avanzar"], ["repetir", "Repetir contenidos en el próximo ciclo"], ["ajustar", "Ajustar la planificación"]];
+
+    /**
+     * Guarda la evaluación de un ciclo. ev = { fecha, decision, contenidos: { ref: estado (DIAG_STATES) },
+     * objetivos: { id: estado (OBJECTIVE_STATES) }, logros, dificultades, ajustes, notas, cerrar }.
+     * El estado de cada objetivo de la temporada se actualiza con lo que el entrenador marcó y queda en su
+     * historial (fecha, ciclo, estado). Nada se deduce de forma automática.
+     */
+    function applyCycleEvaluation(plan, cid, ev, now) {
+        var p = clone(plan);
+        var c = (p.ciclos || []).filter(function (x) { return String(x.id) === String(cid); })[0];
+        if (!c) return p;
+        var when = now || new Date().toISOString();
+        var validDiag = DIAG_STATES.map(function (x) { return x[0]; });
+        var validObj = OBJECTIVE_STATES.map(function (x) { return x[0]; });
+        var conts = {};
+        Object.keys(ev.contenidos || {}).forEach(function (k) { if (validDiag.indexOf(ev.contenidos[k]) >= 0 && ev.contenidos[k]) conts[k] = ev.contenidos[k]; });
+        var objs = {};
+        Object.keys(ev.objetivos || {}).forEach(function (k) { if (validObj.indexOf(ev.objetivos[k]) >= 0) objs[k] = ev.objetivos[k]; });
+        var txt = function (v) { return String(v || "").trim().slice(0, 2000); };
+        c.evaluacion = {
+            fecha: isDate(ev.fecha) ? ev.fecha : when.slice(0, 10),
+            decision: CYCLE_DECISIONS.some(function (d) { return d[0] === ev.decision; }) ? ev.decision : "",
+            contenidos: conts, objetivos: objs,
+            logros: txt(ev.logros), dificultades: txt(ev.dificultades), ajustes: txt(ev.ajustes), notas: txt(ev.notas),
+            actualizado: when
+        };
+        if (ev.cerrar) c.estado = "cerrado";
+        (p.objetivos || []).forEach(function (o) {
+            if (!objs.hasOwnProperty(String(o.id)) && !objs.hasOwnProperty(o.id)) return;
+            var st = objs[o.id] != null ? objs[o.id] : objs[String(o.id)];
+            o.historial = (Array.isArray(o.historial) ? o.historial : []).filter(function (h) { return String(h.ciclo) !== String(c.id); });
+            o.historial.push({ fecha: c.evaluacion.fecha, ciclo: c.id, estado: st });
+            o.historial.sort(function (a, b) { return a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0; });
+            o.estado = o.historial[o.historial.length - 1].estado;
+        });
+        return p;
+    }
+
+    /**
+     * Capas de la matriz (sección 17): "planificado" (exposición prevista, buildMatrix), "practicado"
+     * (sesiones realizadas que trabajaron el contenido) y "observado" (estado marcado en la evaluación del
+     * ciclo). Devuelve { cells: { "ref|colId": { practicado, observado } } } para las mismas columnas.
+     */
+    function matrixLayers(plan, mx, avail, trainings, opts) {
+        opts = opts || {};
+        var deps = opts.deps;
+        var cells = {};
+        var allRefs = [];
+        (plan.ciclos || []).forEach(function (c) { (c.contenidos || []).forEach(function (x) { if (allRefs.indexOf(x.ref) < 0) allRefs.push(x.ref); }); });
+        var exIndex = opts.Ex && opts.items ? exerciseRefIndex(allRefs, opts.items, opts.Ex, deps) : null;
+        var done = linkedTrainings(plan, trainings).filter(function (t) { return t.estado === "realizado" && isDate(t.fecha); });
+        var rowsByRef = {};
+        mx.rows.forEach(function (r) { if (!r.header) rowsByRef[r.ref] = r; });
+        done.forEach(function (t) {
+            var col = mx.cols.filter(function (c) { return inRange(t.fecha, c.ini, c.fin); })[0];
+            if (!col) return;
+            practicedRefs(t, allRefs, deps, exIndex).forEach(function (ref) {
+                mx.rows.forEach(function (r) {
+                    if (r.header) return;
+                    if (r.ref !== ref && !refMatchesRow(ref, r, deps)) return;
+                    var k = r.ref + "|" + col.id;
+                    var cell = cells[k] || (cells[k] = { practicado: 0, observado: "", sesiones: {} });
+                    if (!cell.sesiones[t.id]) { cell.sesiones[t.id] = true; cell.practicado++; }
+                });
+            });
+        });
+        (plan.ciclos || []).forEach(function (c) {
+            var ev = c.evaluacion;
+            if (!ev || !ev.contenidos) return;
+            mx.cols.forEach(function (col) {
+                var cid = mx.by === "ciclos" ? col.id : col.ciclo;
+                if (String(cid) !== String(c.id)) return;
+                Object.keys(ev.contenidos).forEach(function (ref) {
+                    mx.rows.forEach(function (r) {
+                        if (r.header || (r.ref !== ref && !refMatchesRow(ref, r, deps))) return;
+                        var k = r.ref + "|" + col.id;
+                        var cell = cells[k] || (cells[k] = { practicado: 0, observado: "", sesiones: {} });
+                        if (r.ref === ref || !cell.observado) cell.observado = ev.contenidos[ref];
+                    });
+                });
+            });
+        });
+        Object.keys(cells).forEach(function (k) { delete cells[k].sesiones; });
+        return { cells: cells };
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 4 · Versiones y cierre
+    // ------------------------------------------------------------------
+    var MAX_VERSIONS = 10;
+
+    /** Guarda una versión (copia sin las versiones anteriores). Se conservan las últimas 10. */
+    function snapshot(plan, label, now) {
+        var p = clone(plan);
+        var when = now || new Date().toISOString();
+        var copy = clone(plan);
+        delete copy.versiones;
+        delete copy.legacy;
+        p.versiones = (Array.isArray(p.versiones) ? p.versiones : []).concat([{ id: "v" + Date.parse(when).toString(36) + (p.versiones || []).length, fecha: when, nombre: String(label || "Versión").slice(0, 120), datos: copy }]);
+        if (p.versiones.length > MAX_VERSIONS) p.versiones = p.versiones.slice(p.versiones.length - MAX_VERSIONS);
+        return p;
+    }
+
+    /**
+     * Vuelve a una versión. Antes guarda el estado actual como versión ("Antes de restaurar…"), así que
+     * restaurar también se puede deshacer. Los entrenamientos no se tocan.
+     */
+    function restoreVersion(plan, vid, now) {
+        var v = (plan.versiones || []).filter(function (x) { return x.id === vid; })[0];
+        if (!v) return null;
+        var withBackup = snapshot(plan, "Antes de restaurar «" + v.nombre + "»", now);
+        var restored = clone(v.datos);
+        restored.id = plan.id;
+        restored.versiones = withBackup.versiones;
+        return restored;
+    }
+
+    /** Diferencias principales entre una versión y el plan actual (para mostrar antes de restaurar). */
+    function versionDiff(a, b) {
+        var ids = function (l) { return (l || []).map(function (x) { return String(x.id); }); };
+        var ca = ids(a.ciclos), cb = ids(b.ciclos);
+        var changedDates = (b.ciclos || []).filter(function (c) { var o = (a.ciclos || []).filter(function (x) { return String(x.id) === String(c.id); })[0]; return o && (o.fecha_inicio !== c.fecha_inicio || o.fecha_fin !== c.fecha_fin); }).length;
+        return {
+            ciclosAgregados: cb.filter(function (x) { return ca.indexOf(x) < 0; }).length,
+            ciclosQuitados: ca.filter(function (x) { return cb.indexOf(x) < 0; }).length,
+            ciclosConOtrasFechas: changedDates,
+            eventos: (b.eventos || []).length - (a.eventos || []).length,
+            objetivos: (b.objetivos || []).length - (a.objetivos || []).length,
+            fechas: a.fecha_inicio !== b.fecha_inicio || a.fecha_fin !== b.fecha_fin
+        };
+    }
+
+    /** Balance de la temporada completa (cierre): totales, ciclos, objetivos y contenidos. */
+    function seasonReport(plan, avail, trainings, opts) {
+        opts = opts || {};
+        var cs = (plan.ciclos || []).filter(function (c) { return isDate(c.fecha_inicio) && isDate(c.fecha_fin); }).slice().sort(function (x, y) { return x.fecha_inicio < y.fecha_inicio ? -1 : 1; });
+        var ciclos = cs.map(function (c) { return { ciclo: c, rep: cycleReport(plan, c, avail, trainings, opts) }; });
+        var ex = avail && avail.ok ? execution(plan, avail, trainings, opts.today) : null;
+        var tot = { previstas: avail && avail.ok ? avail.stats.disponibles : 0, minutosPrevistos: avail && avail.ok ? avail.stats.minutos : 0, vinculadas: ex ? ex.vinculadas : 0, realizadas: ex ? ex.realizadas : 0, canceladas: ex ? ex.canceladas : 0, minutosReales: 0, sesionesConDuracionReal: 0, ciclosEvaluados: 0, sinRegistro: 0 };
+        ciclos.forEach(function (x) { tot.minutosReales += x.rep.minutosReales; tot.sesionesConDuracionReal += x.rep.sesionesConDuracionReal; tot.sinRegistro += x.rep.sinRegistro; if (x.ciclo.evaluacion) tot.ciclosEvaluados++; });
+        var objetivos = (plan.objetivos || []).map(function (o) { return { objetivo: o, estado: o.estado || "no_evaluado", historial: o.historial || [] }; });
+        var porEstado = {};
+        OBJECTIVE_STATES.forEach(function (s) { porEstado[s[0]] = 0; });
+        objetivos.forEach(function (x) { porEstado[x.estado] = (porEstado[x.estado] || 0) + 1; });
+        var comps = (plan.eventos || []).filter(isCompetition);
+        return {
+            totales: tot, ciclos: ciclos, objetivos: objetivos, objetivosPorEstado: porEstado,
+            competencias: comps.length, competenciasConResultado: comps.filter(function (e) { return String(e.resultado || "").trim(); }).length,
+            evaluacionesProgramadas: (plan.eventos || []).filter(function (e) { return e.tipo === "evaluacion"; }).length
+        };
+    }
+
+    /** Cierre de temporada: la marca como finalizada con las conclusiones del entrenador y guarda una versión. */
+    function closeSeason(plan, data, now) {
+        var when = now || new Date().toISOString();
+        var p = snapshot(plan, "Cierre de temporada", when);
+        var txt = function (v) { return String(v || "").trim().slice(0, 3000); };
+        p.cierre = { fecha: when.slice(0, 10), logros: txt(data.logros), pendientes: txt(data.pendientes), recomendaciones: txt(data.recomendaciones), notas: txt(data.notas) };
+        p.estado = "finalizada";
+        return p;
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 3 · Plantillas de temporada
+    // ------------------------------------------------------------------
+    /**
+     * Plantilla reutilizable a partir de una temporada: estructura (etapas, ciclos, contenidos, recursos,
+     * progresión, presupuesto), días de entrenamiento y objetivos, con fechas relativas al inicio.
+     * No copia calendario, diagnóstico, evaluaciones, versiones ni vínculos con entrenamientos.
+     */
+    function templateFromPlan(plan, opts) {
+        opts = opts || {};
+        var A = plan.fecha_inicio;
+        var rel = function (d) { return isDate(d) && isDate(A) ? diffDays(A, d) : null; };
+        var oid = {};
+        var objetivos = (plan.objetivos || []).map(function (o, i) { var id = "o" + (i + 1); oid[String(o.id)] = id; var x = clone(o); x.id = id; x.estado = "no_evaluado"; delete x.historial; x.ciclos = []; return x; });
+        var pid = {};
+        var periodos = (plan.periodos || []).map(function (p, i) { var id = "p" + (i + 1); pid[String(p.id)] = id; var x = clone(p); x.id = id; x.ini = rel(p.fecha_inicio); x.fin = rel(p.fecha_fin); delete x.fecha_inicio; delete x.fecha_fin; return x; });
+        periodos.forEach(function (x) { if (x.parent_id != null) x.parent_id = pid[String(x.parent_id)] || null; });
+        var ciclos = (plan.ciclos || []).map(function (c, i) {
+            var x = clone(c);
+            x.id = "c" + (i + 1);
+            x.ini = rel(c.fecha_inicio); x.fin = rel(c.fecha_fin);
+            delete x.fecha_inicio; delete x.fecha_fin; delete x.evaluacion; delete x.foco_anterior;
+            x.estado = "planificado";
+            x.periodo_id = c.periodo_id != null ? pid[String(c.periodo_id)] || null : null;
+            x.objetivo_ids = (c.objetivo_ids || []).map(function (id) { return oid[String(id)]; }).filter(Boolean);
+            return x;
+        });
+        ciclos.forEach(function (c) { c.objetivo_ids.forEach(function (id) { var o = objetivos.filter(function (y) { return y.id === id; })[0]; if (o) o.ciclos.push(c.id); }); });
+        return {
+            id: opts.id, es_plantilla: true, estado: "plantilla", version: 2,
+            nombre: String(opts.nombre || ("Plantilla · " + (plan.nombre || "temporada"))).slice(0, 140),
+            descripcion: String(opts.descripcion || "").slice(0, 600),
+            categoria: plan.categoria || "", modelo: plan.modelo, modo: plan.modo, semanas_ciclo: plan.semanas_ciclo,
+            duracion_dias: isDate(plan.fecha_inicio) && isDate(plan.fecha_fin) ? diffDays(plan.fecha_inicio, plan.fecha_fin) + 1 : null,
+            contexto: clone(plan.contexto || {}), disponibilidad: clone(plan.disponibilidad || { dias: [] }),
+            objetivos: objetivos, periodos: periodos, ciclos: ciclos,
+            origen: { plan_id: plan.id, nombre: plan.nombre || "" },
+            created_at: opts.now, updated_at: opts.now
+        };
+    }
+
+    function isTemplate(p) { return !!(p && (p.es_plantilla || p.estado === "plantilla")); }
+
+    /**
+     * Nueva temporada (borrador) desde una plantilla, con fechas nuevas. Las etapas y ciclos se ubican con
+     * sus días relativos; lo que queda fuera de la temporada nueva se recorta o se omite y se informa.
+     * Devuelve { plan, notas: [texto] }.
+     */
+    function planFromTemplate(tpl, data, opts) {
+        opts = opts || {};
+        var A = data.fecha_inicio, B = data.fecha_fin;
+        var notas = [];
+        var ids = {};
+        var nid = opts.newId || newId;
+        var place = function (x, label) {
+            if (x.ini == null || x.fin == null) return null;
+            var a = addDays(A, x.ini), b = addDays(A, x.fin);
+            if (a > B) { notas.push("«" + label + "» quedó fuera de la nueva temporada y no se incluyó."); return null; }
+            if (b > B) { notas.push("«" + label + "» se recortó al " + B + "."); b = B; }
+            return [a, b];
+        };
+        var periodos = [];
+        (tpl.periodos || []).forEach(function (p) {
+            var r = place(p, p.nombre);
+            if (!r) return;
+            var x = clone(p); delete x.ini; delete x.fin;
+            x.id = ids[p.id] = nid("p"); x.fecha_inicio = r[0]; x.fecha_fin = r[1];
+            periodos.push(x);
+        });
+        periodos.forEach(function (x) { if (x.parent_id != null) x.parent_id = ids[x.parent_id] || null; });
+        var objetivos = (tpl.objetivos || []).map(function (o) { var x = clone(o); x.id = ids[o.id] = nid("o"); x.ciclos = []; x.estado = "no_evaluado"; return x; });
+        var ciclos = [];
+        (tpl.ciclos || []).forEach(function (c) {
+            var r = place(c, c.nombre);
+            if (!r) return;
+            var x = clone(c); delete x.ini; delete x.fin;
+            x.id = ids[c.id] = nid("c"); x.fecha_inicio = r[0]; x.fecha_fin = r[1];
+            x.periodo_id = c.periodo_id != null ? ids[c.periodo_id] || null : null;
+            x.objetivo_ids = (c.objetivo_ids || []).map(function (id) { return ids[id]; }).filter(Boolean);
+            ciclos.push(x);
+        });
+        ciclos.forEach(function (c) { c.objetivo_ids.forEach(function (id) { var o = objetivos.filter(function (y) { return y.id === id; })[0]; if (o) o.ciclos.push(c.id); }); });
+        if (tpl.duracion_dias && isDate(A) && isDate(B) && diffDays(A, B) + 1 > tpl.duracion_dias) notas.push("La temporada nueva es más larga que la plantilla: el final queda sin ciclos para que lo completes.");
+        var p = newPlan({
+            nombre: data.nombre || tpl.nombre.replace(/^Plantilla · /, ""), categoria: data.categoria != null ? data.categoria : tpl.categoria,
+            fecha_inicio: A, fecha_fin: B, modelo: tpl.modelo, modo: tpl.modo
+        }, { id: opts.id });
+        p.semanas_ciclo = tpl.semanas_ciclo;
+        p.modo = tpl.modo === "avanzado" ? "avanzado" : "simple";
+        p.contexto = clone(tpl.contexto || {});
+        p.disponibilidad = clone(tpl.disponibilidad || { dias: [] });
+        p.periodos = periodos; p.ciclos = ciclos; p.objetivos = objetivos;
+        p.plantilla_origen = { id: tpl.id, nombre: tpl.nombre };
+        p.estado = "borrador";
+        p.asistente_paso = 1;
+        return { plan: p, notas: notas };
+    }
+
+    // ------------------------------------------------------------------
     // Edición segura
     // ------------------------------------------------------------------
     /** Quitar un ciclo nunca borra entrenamientos: devuelve el plan nuevo y los entrenamientos a desvincular. */
@@ -1205,6 +1556,12 @@
         recommendExercises: recommendExercises, contentLabels: contentLabels,
         // Training Lab
         isLinked: isLinked, linkedTrainings: linkedTrainings, mapTrainingsToSlots: mapTrainingsToSlots, trainingSeed: trainingSeed, bulkPreview: bulkPreview,
-        execution: execution, nowInfo: nowInfo, removeCycle: removeCycle, unlinkTraining: unlinkTraining, linkTraining: linkTraining
+        execution: execution, nowInfo: nowInfo, removeCycle: removeCycle, unlinkTraining: unlinkTraining, linkTraining: linkTraining,
+        // fase 4
+        cycleOfTraining: cycleOfTraining, practicedRefs: practicedRefs, exerciseRefIndex: exerciseRefIndex, cycleReport: cycleReport,
+        CYCLE_DECISIONS: CYCLE_DECISIONS, applyCycleEvaluation: applyCycleEvaluation, matrixLayers: matrixLayers,
+        snapshot: snapshot, restoreVersion: restoreVersion, versionDiff: versionDiff, seasonReport: seasonReport, closeSeason: closeSeason, MAX_VERSIONS: MAX_VERSIONS,
+        // plantillas
+        templateFromPlan: templateFromPlan, planFromTemplate: planFromTemplate, isTemplate: isTemplate
     };
 });

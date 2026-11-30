@@ -756,6 +756,8 @@ function getAllCiclos() {
     const planificaciones = getPlanificacionesAnuales();
     const out = [];
     planificaciones.forEach(function (p) {
+        // Las plantillas de Season Lab no tienen fechas reales: no se ofrecen como ciclo de un entrenamiento.
+        if (p.es_plantilla || p.estado === "plantilla") return;
         (p.ciclos || []).forEach(function (c) {
             out.push({ ciclo: c, planificacionNombre: p.nombre || p.temporada || "Planificación", planificacionId: p.id });
         });

@@ -328,3 +328,176 @@ test("compatibilidad de ejercicios con condiciones del equipo U15 no se cuelga (
   }
   assert.ok(alternativas >= 0);
 });
+
+// ---------------------------------------------------------------- Fase 4
+
+function u15WithCycles() {
+  const p = S.normalizePlan(U15.plan());
+  p.objetivos = [{ id: "o1", nombre: "Reconocer y aprovechar ventajas", dimension: "tactico", estado: "no_evaluado", indicadores: ["Ataca closeouts"] }];
+  p.ciclos = [
+    { id: "c1", nombre: "Dominio", fecha_inicio: "2027-03-01", fecha_fin: "2027-03-28", contenidos: [{ ref: "fund:dominio-balon", prioridad: "principal", fase: "D" }, { ref: "fund:pase", prioridad: "secundario" }], objetivo_ids: ["o1"] },
+    { id: "c2", nombre: "Pase", fecha_inicio: "2027-03-29", fecha_fin: "2027-04-25", contenidos: [{ ref: "fund:pase", prioridad: "principal" }] }
+  ];
+  return p;
+}
+function linkedTraining(p, a, fecha, ciclo, extra) {
+  const slot = a.slots.find((s) => s.fecha === fecha && !s.excluido);
+  const seed = S.trainingSeed(p, slot, ciclo, deps);
+  const t = T.newTraining(seed.data, { newId: Number(fecha.replace(/-/g, "")), now: "2027-01-01T00:00:00Z" });
+  Object.assign(t, { ciclo_id: seed.extra.ciclo_id, season_ref: seed.extra.season_ref }, extra || {});
+  t.objetivos.contenidos = seed.extra.contenidos;
+  return t;
+}
+
+test("balance de ciclo: previsto, vinculado, realizado, minutos y contenidos practicados (sin inventar aprendizaje)", () => {
+  const p = u15WithCycles();
+  const a = S.computeAvailability(p);
+  const c1 = p.ciclos[0];
+  const done = linkedTraining(p, a, "2027-03-01", c1, { estado: "realizado", evaluacion: { duracion_real_min: 80, objetivos: [] } });
+  const done2 = linkedTraining(p, a, "2027-03-03", c1, { estado: "realizado" });
+  const cancelled = linkedTraining(p, a, "2027-03-05", c1, { estado: "cancelado" });
+  const draft = linkedTraining(p, a, "2027-03-08", c1, { estado: "borrador" });
+  const other = { id: 1, fecha: "2027-03-10", estado: "realizado", objetivos: { contenidos: ["Dominio del balón"] } }; // no vinculado
+  const r = S.cycleReport(p, c1, a, [done, done2, cancelled, draft, other], { deps, TL: T, today: "2027-03-20" });
+  assert.equal(r.previstas, S.rangeStats(a, c1.fecha_inicio, c1.fecha_fin).sesiones);
+  assert.equal(r.vinculadas, 4);
+  assert.equal(r.realizadas, 2);
+  assert.equal(r.canceladas, 1);
+  assert.equal(r.minutosReales, 80);
+  assert.equal(r.sesionesConDuracionReal, 1);
+  assert.equal(r.minutosPlanificados, 90 + 75 + 90); // el cancelado no suma
+  // Espacios ya pasados sin registro: todos los pasados menos los 2 realizados y el cancelado.
+  const past = a.slots.filter((s) => !s.excluido && s.fecha < "2027-03-20" && s.fecha >= "2027-03-01").length;
+  assert.equal(r.sinRegistro, past - 3);
+  const dom = r.contenidos.find((x) => x.ref === "fund:dominio-balon");
+  assert.equal(dom.practicado, 2); // solo realizados vinculados
+  assert.equal(dom.observado, "");
+});
+
+test("practicado también por actividades de la biblioteca, salvo las omitidas", () => {
+  const ex = items.find((it) => it.article.libraryArea === "dominio-balon" || (it.article.conceptId && Fund.getConcept(it.article.conceptId) && Fund.getConcept(it.article.conceptId).area === "dominio-balon"));
+  assert.ok(ex, "hay ejercicios de dominio del balón");
+  const idx = S.exerciseRefIndex(["fund:dominio-balon"], items, Ex, deps);
+  assert.ok(idx[ex.key] && idx[ex.key].includes("fund:dominio-balon"));
+  const t = { id: 9, estado: "realizado", objetivos: { contenidos: [] }, bloques: [{ id: "b1", academy_ref: { exercise_key: ex.key } }] };
+  assert.deepEqual(S.practicedRefs(t, ["fund:dominio-balon"], deps, idx), ["fund:dominio-balon"]);
+  t.evaluacion = { omitidos: ["b1"] };
+  assert.deepEqual(S.practicedRefs(t, ["fund:dominio-balon"], deps, idx), []);
+  assert.deepEqual(S.practicedRefs(Object.assign({}, t, { estado: "borrador", evaluacion: null }), ["fund:dominio-balon"], deps, idx), []);
+});
+
+test("evaluación de ciclo: lo marca el entrenador, actualiza el objetivo con historial y valida estados", () => {
+  const p = u15WithCycles();
+  const p2 = S.applyCycleEvaluation(p, "c1", { fecha: "2027-03-28", decision: "consolidar", contenidos: { "fund:dominio-balon": "desarrollo", "fund:pase": "inventado" }, objetivos: { o1: "en_progreso" }, logros: " Mejor protección ", cerrar: true }, "2027-03-28T20:00:00Z");
+  const c = p2.ciclos[0];
+  assert.equal(c.estado, "cerrado");
+  assert.equal(c.evaluacion.decision, "consolidar");
+  assert.deepEqual(c.evaluacion.contenidos, { "fund:dominio-balon": "desarrollo" });
+  assert.equal(c.evaluacion.logros, "Mejor protección");
+  assert.equal(p2.objetivos[0].estado, "en_progreso");
+  assert.equal(p2.objetivos[0].historial.length, 1);
+  assert.equal(p.objetivos[0].estado, "no_evaluado", "no modifica el original");
+  // Re-evaluar el mismo ciclo reemplaza su entrada del historial, no la duplica.
+  const p3 = S.applyCycleEvaluation(p2, "c1", { fecha: "2027-03-29", objetivos: { o1: "parcial" } });
+  assert.equal(p3.objetivos[0].historial.length, 1);
+  assert.equal(p3.objetivos[0].estado, "parcial");
+  const p4 = S.applyCycleEvaluation(p3, "c2", { fecha: "2027-04-25", objetivos: { o1: "alcanzado" }, decision: "otra" });
+  assert.equal(p4.objetivos[0].historial.length, 2);
+  assert.equal(p4.objetivos[0].estado, "alcanzado");
+  assert.equal(p4.ciclos[1].evaluacion.decision, "");
+  const r = S.cycleReport(p2, p2.ciclos[0], S.computeAvailability(p2), [], { deps, TL: T });
+  assert.equal(r.contenidos.find((x) => x.ref === "fund:dominio-balon").observado, "desarrollo");
+});
+
+test("matriz por capas: planificado, practicado (sesiones realizadas) y observado (evaluación)", () => {
+  let p = u15WithCycles();
+  const a = S.computeAvailability(p);
+  const t = linkedTraining(p, a, "2027-03-01", p.ciclos[0], { estado: "realizado" });
+  p = S.applyCycleEvaluation(p, "c1", { contenidos: { "fund:dominio-balon": "consolidacion" } });
+  const mx = S.buildMatrix(p, deps, { by: "ciclos" });
+  const L = S.matrixLayers(p, mx, a, [t], { deps });
+  assert.equal(L.cells["fund:dominio-balon|c1"].practicado, 1);
+  assert.equal(L.cells["fund:dominio-balon|c1"].observado, "consolidacion");
+  assert.equal(L.cells["fund:dominio-balon|c2"], undefined);
+  const mxw = S.buildMatrix(p, deps, { by: "semanas" });
+  const Lw = S.matrixLayers(p, mxw, a, [t], { deps });
+  assert.equal(Lw.cells["fund:dominio-balon|2027-03-01"].practicado, 1);
+});
+
+test("versiones: guardar, comparar y restaurar sin perder el estado actual; máximo 10", () => {
+  let p = u15WithCycles();
+  p = S.snapshot(p, "Antes del receso", "2027-06-01T10:00:00Z");
+  assert.equal(p.versiones.length, 1);
+  assert.equal(p.versiones[0].datos.versiones, undefined);
+  const changed = Object.assign({}, p, { ciclos: p.ciclos.slice(0, 1) });
+  const d = S.versionDiff(p.versiones[0].datos, changed);
+  assert.equal(d.ciclosQuitados, 1);
+  const r = S.restoreVersion(changed, p.versiones[0].id, "2027-06-02T10:00:00Z");
+  assert.equal(r.ciclos.length, 2);
+  assert.equal(r.id, p.id);
+  assert.equal(r.versiones.length, 2);
+  assert.match(r.versiones[1].nombre, /Antes de restaurar/);
+  assert.equal(r.versiones[1].datos.ciclos.length, 1);
+  let q = u15WithCycles();
+  for (let i = 0; i < 13; i++) q = S.snapshot(q, "v" + i, new Date(Date.UTC(2027, 0, 1 + i)).toISOString());
+  assert.equal(q.versiones.length, S.MAX_VERSIONS);
+  assert.equal(q.versiones[0].nombre, "v3");
+  assert.equal(S.restoreVersion(q, "nada"), null);
+});
+
+test("balance y cierre de temporada", () => {
+  let p = u15WithCycles();
+  const a = S.computeAvailability(p);
+  const t = linkedTraining(p, a, "2027-03-01", p.ciclos[0], { estado: "realizado", evaluacion: { duracion_real_min: 85, objetivos: [] } });
+  p = S.applyCycleEvaluation(p, "c1", { objetivos: { o1: "parcial" } });
+  p.eventos = p.eventos.map((e) => (e.id === "m1" ? Object.assign({}, e, { resultado: "54-48" }) : e));
+  const rep = S.seasonReport(p, a, [t], { deps, TL: T, today: "2027-12-01" });
+  assert.equal(rep.totales.previstas, U15.expectedByHand().sessions);
+  assert.equal(rep.totales.realizadas, 1);
+  assert.equal(rep.totales.minutosReales, 85);
+  assert.equal(rep.totales.ciclosEvaluados, 1);
+  assert.equal(rep.objetivosPorEstado.parcial, 1);
+  assert.equal(rep.competenciasConResultado, 1);
+  assert.equal(rep.ciclos.length, 2);
+  const closed = S.closeSeason(p, { logros: "Mejoró el juego sin balón", pendientes: "Defensa en ayudas" }, "2027-12-01T12:00:00Z");
+  assert.equal(closed.estado, "finalizada");
+  assert.equal(closed.cierre.logros, "Mejoró el juego sin balón");
+  assert.equal(closed.versiones[closed.versiones.length - 1].nombre, "Cierre de temporada");
+});
+
+test("plantillas de temporada: fechas relativas, sin calendario ni vínculos, y nueva temporada recortada si es más corta", () => {
+  let p = u15WithCycles();
+  p.periodos = [{ id: "pp", nombre: "Desarrollo", fecha_inicio: "2027-03-01", fecha_fin: "2027-04-25" }];
+  p.ciclos.forEach((c) => { c.periodo_id = "pp"; });
+  p = S.applyCycleEvaluation(p, "c1", { objetivos: { o1: "parcial" } });
+  const tpl = S.templateFromPlan(p, { id: 5, now: "2027-12-01T00:00:00Z" });
+  assert.ok(S.isTemplate(tpl));
+  assert.equal(tpl.eventos, undefined);
+  assert.equal(tpl.diagnostico, undefined);
+  assert.equal(tpl.ciclos[0].evaluacion, undefined);
+  assert.equal(tpl.ciclos[0].ini, 0);
+  assert.equal(tpl.ciclos[1].ini, 28);
+  assert.equal(tpl.objetivos[0].estado, "no_evaluado");
+  assert.equal(tpl.objetivos[0].historial, undefined);
+  let k = 0;
+  const res = S.planFromTemplate(tpl, { nombre: "U15 2028", fecha_inicio: "2028-03-06", fecha_fin: "2028-04-10" }, { id: 99, newId: (pre) => pre + (++k) });
+  const np = res.plan;
+  assert.equal(np.estado, "borrador");
+  assert.equal(np.ciclos[0].fecha_inicio, "2028-03-06");
+  assert.equal(np.ciclos[0].fecha_fin, "2028-04-02");
+  assert.equal(np.ciclos[1].fecha_inicio, "2028-04-03");
+  assert.equal(np.ciclos[1].fecha_fin, "2028-04-10"); // recortado
+  assert.ok(res.notas.some((n) => /recortó/.test(n)));
+  assert.equal(np.ciclos[0].periodo_id, np.periodos[0].id);
+  assert.deepEqual(np.ciclos[0].objetivo_ids, [np.objetivos[0].id]);
+  assert.deepEqual(np.objetivos[0].ciclos, [np.ciclos[0].id]);
+  assert.equal(np.eventos.length, 0);
+  assert.equal(np.disponibilidad.dias.length, 3);
+  const a = S.computeAvailability(np);
+  assert.ok(a.ok && a.stats.disponibles > 0);
+  const v = S.validatePlan(np, { avail: a });
+  assert.equal(v.errores.length, 0);
+  const short = S.planFromTemplate(tpl, { fecha_inicio: "2028-03-06", fecha_fin: "2028-03-20" }, { id: 100 });
+  assert.equal(short.plan.ciclos.length, 1);
+  assert.ok(short.notas.some((n) => /fuera/.test(n)));
+});

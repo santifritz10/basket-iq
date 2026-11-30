@@ -1876,6 +1876,176 @@ button.ssl-cal-slot {
     color: #ffd36b;
 }
 
+/* ---------- Fase 3 y 4 ---------- */
+.ssl-kpis--4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.ssl-choice {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.ssl-card--tpl {
+    cursor: default;
+    border-style: dashed;
+}
+
+.ssl-wk-conts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    font-size: 0.85rem;
+}
+
+.ssl-wk-conts-l {
+    color: var(--trl-muted);
+    font-size: 0.8rem;
+    margin-right: 4px;
+}
+
+.ssl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px 2px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 139, 43, 0.45);
+    background: rgba(255, 139, 43, 0.1);
+}
+
+.ssl-chip button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ssl-chip .trl-ic {
+    width: 14px;
+    height: 14px;
+}
+
+.ssl-wk-pick select {
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    max-width: 280px;
+}
+
+.ssl-eval-obj {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: 12px;
+    align-items: start;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--trl-line);
+}
+
+.ssl-obj-sum {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-hist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+    color: #c9d4ea;
+}
+
+.ssl-hist li {
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--trl-card-2);
+}
+
+.ssl-pre {
+    white-space: pre-wrap;
+}
+
+.ssl-versions {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-versions li {
+    display: flex;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ssl-versions li > div {
+    display: grid;
+    gap: 2px;
+}
+
+.ssl-versions .ac-muted {
+    font-size: 0.82rem;
+    color: #a4b2cf;
+}
+
+.ssl-vform {
+    display: grid;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.ssl-vform .tb-btn {
+    justify-self: start;
+}
+
+.ssl-mx-cell.is-planned.is-empty {
+    background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.05) 4px 8px);
+}
+
+.ssl-mx-prac {
+    background: rgba(52, 195, 143, calc(0.18 + var(--n, 0) * 0.55));
+    color: #fff;
+}
+
+.ssl-obs {
+    display: inline-grid;
+    place-items: center;
+    min-width: 30px;
+    padding: 1px 4px;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fff;
+}
+
+.ssl-mx-cell.ssl-obs {
+    border-radius: 0;
+}
+
+.ssl-obs--iniciacion { background: rgba(245, 197, 66, 0.45); }
+.ssl-obs--desarrollo { background: rgba(255, 139, 43, 0.5); }
+.ssl-obs--consolidacion { background: rgba(79, 140, 255, 0.55); }
+.ssl-obs--consistente { background: rgba(52, 195, 143, 0.6); }
+
 /* ---------- Responsive ---------- */
 @media (max-width: 1360px) {
     .ssl-kpis {
@@ -1907,8 +2077,13 @@ button.ssl-cal-slot {
 
 @media (max-width: 760px) {
     .ssl-kpis,
-    .ssl-kpis--5 {
+    .ssl-kpis--5,
+    .ssl-kpis--4 {
         grid-template-columns: 1fr 1fr;
+    }
+
+    .ssl-eval-obj {
+        grid-template-columns: 1fr;
     }
 
     .ssl-budget-head {
