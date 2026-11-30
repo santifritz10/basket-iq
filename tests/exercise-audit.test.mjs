@@ -131,3 +131,28 @@ test("filtros de etapa y oposición", () => {
   assert.equal(con.length + sin.length, list.length);
   assert.ok(con.length > 0 && sin.length > 0);
 });
+
+test("los filtros de la biblioteca cubren área, subárea, concepto, tipo de tarea y etapa", () => {
+  const items = Ex.collect(articles.filter((a) => a.conceptId || a.libraryArea));
+  const facets = Ex.facetValues(items);
+  assert.deepEqual(facets.area, Cat.AREAS.map((a) => a.id), "las ocho áreas, en el orden del catálogo");
+  assert.ok(facets.tipo.length >= 6);
+  const rebote = Ex.filterList(items, { area: "rebote" });
+  assert.ok(rebote.length >= 15);
+  assert.ok(rebote.every((it) => Ex.areasOf(it).includes("rebote")));
+  const boxout = Ex.filterList(items, { concepto: "box-out" });
+  assert.ok(boxout.length >= 3 && boxout.every((it) => Ex.conceptsOf(it).includes("box-out")));
+  const reales = Ex.filterList(items, { tipo: "situacion-real", etapa: "transferencia" });
+  assert.ok(reales.length > 0 && reales.every((it) => it.ex.meta.tipo === "situacion-real" && it.ex.meta.etapa === "transferencia"));
+  // Combinados: cada filtro solo resta.
+  assert.ok(Ex.filterList(items, { area: "defensa", oposicion: "con" }).length <= Ex.filterList(items, { area: "defensa" }).length);
+  // Subáreas: las 54 del catálogo tienen al menos un ejercicio y el filtro respeta la subárea.
+  const allSubs = Cat.AREAS.flatMap((a) => a.subs.map((x) => a.id + "/" + x[0]));
+  assert.deepEqual(facets.subarea.slice().sort(), allSubs.slice().sort(), "cada subárea del catálogo aparece en el filtro");
+  assert.equal(facets.subarea[0].split("/")[0], Cat.AREAS[0].id, "ordenadas por área");
+  for (const k of allSubs) {
+    const got = Ex.filterList(items, { subarea: k });
+    assert.ok(got.length > 0 && got.every((it) => Ex.subareasOf(it).includes(k)), k);
+  }
+  assert.ok(Ex.subareaLabel("rebote/" + Cat.getArea("rebote").subs[0][0]).length > 2);
+});

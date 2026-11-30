@@ -4795,6 +4795,11 @@ function getFundamentosHost() {
         go: function (id) { loadContent(id); },
         addExercise: function (articleId, exerciseId) { openAddExerciseModal(articleId, exerciseId); },
         openExercise: function (articleId, exerciseId, o) { openExerciseFicha(articleId + ":" + exerciseId, o || null); },
+        // Miniaturas, filtros y entrenamiento activo: los mismos que la biblioteca de ejercicios.
+        articles: function () { return window.BasketAcademy ? window.BasketAcademy.list() : []; },
+        renderBoardThumb: function (article, boardId) { return getExercisesHost().renderBoardThumb(article, boardId); },
+        activeTraining: getActiveTrainingSummary,
+        openTraining: function (id) { getExercisesHost().openTraining(id); },
         isExerciseFavorite: function (artId, exId) { return isExerciseFavorite(artId + ":" + exId); },
         setExerciseFavorite: function (artId, exId, on) { updateLearningProgress("ex:" + artId + ":" + exId, { favorite: !!on }); },
         getProgress: getAcademyProgress,
@@ -5088,6 +5093,45 @@ function isExerciseFavorite(key) {
     return !!(item && item.favorite);
 }
 
+/*
+ * Entrenamiento activo: el destino por defecto de «Añadir al entrenamiento».
+ * Es la sesión abierta en Training Lab o, si no hay ninguna abierta, el último entrenamiento al que
+ * se añadió un ejercicio en esta pestaña (se recuerda entre altas; sessionStorage, nunca la cuenta).
+ */
+var LAST_ADD_TRAINING_KEY = "basketLab_lastAddTraining";
+function getActiveTrainingId() {
+    var list = getEntrenamientos();
+    var exists = function (id) { return id != null && list.some(function (t) { return String(t.id) === String(id); }); };
+    var tl = window.BasketTrainingLab ? window.BasketTrainingLab.activeTrainingId() : null;
+    if (exists(tl)) return tl;
+    var last = null;
+    try { last = window.sessionStorage.getItem(LAST_ADD_TRAINING_KEY); } catch (e) { last = null; }
+    return exists(last) ? last : null;
+}
+function setLastAddTraining(id) {
+    try { window.sessionStorage.setItem(LAST_ADD_TRAINING_KEY, String(id)); } catch (e) { /* sin almacenamiento de sesión */ }
+}
+/** Resumen del entrenamiento activo para la franja de la biblioteca y de Fundamentos. */
+function getActiveTrainingSummary() {
+    var id = getActiveTrainingId();
+    if (id == null) return null;
+    var t = getEntrenamientos().find(function (x) { return String(x.id) === String(id); });
+    if (!t) return null;
+    var bloques = Array.isArray(t.bloques) ? t.bloques : [];
+    var Ex = window.BasketExercises;
+    return {
+        id: t.id,
+        nombre: t.nombre || "",
+        fecha: t.fecha || "",
+        ejercicios: bloques.length,
+        minutos: Ex ? Ex.totalMinutes(bloques) : bloques.reduce(function (m, b) { return m + (Number(b.duracion_minutos) || 0); }, 0)
+    };
+}
+function notifyActiveTraining() {
+    var Ex = window.BasketExercises;
+    try { window.dispatchEvent(new CustomEvent(Ex ? Ex.ACTIVE_EVENT : "basketlab:active-training")); } catch (e) { /* navegador sin CustomEvent */ }
+}
+
 function getExercisesHost() {
     return {
         articles: function () {
@@ -5121,10 +5165,9 @@ function getExercisesHost() {
             pendingPlannerFocusBlock = blockId != null ? blockId : null;
             renderPlanificacionView(id);
         },
-        // La sesión abierta recientemente en Training Lab es el destino por defecto del modal.
-        activeTrainingId: function () {
-            return window.BasketTrainingLab ? window.BasketTrainingLab.activeTrainingId() : null;
-        },
+        // La sesión abierta en Training Lab, o el último entrenamiento usado, es el destino por defecto del modal.
+        activeTrainingId: getActiveTrainingId,
+        activeTraining: getActiveTrainingSummary,
         openExercise: openExerciseFicha
     };
 }
@@ -5422,6 +5465,10 @@ async function addExerciseBlockToTraining(payload) {
     }
     entrenamientos = res.trainings;
     var stored = saveEntrenamientos();
+    if (stored || (getCurrentUser() && getCurrentUser().id)) {
+        setLastAddTraining(res.training.id);
+        notifyActiveTraining();
+    }
     var user = getCurrentUser();
     if (!stored && !(user && user.id)) {
         // No quedó en ningún lado: se deshace para no mostrar algo que no existe.

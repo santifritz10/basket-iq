@@ -62,6 +62,82 @@
         var players = (b && b.spec && b.spec.players) || {};
         return Object.keys(players).some(function (k) { return players[k].team === "defense"; });
     }
+    /** Conceptos de Fundamentos que trabaja el ejercicio (meta.fundamentos más el de su ficha). */
+    function conceptsOf(it) {
+        var ids = ((it.ex.meta || {}).fundamentos || []).slice();
+        if (it.article && it.article.conceptId && ids.indexOf(it.article.conceptId) < 0) ids.push(it.article.conceptId);
+        return ids;
+    }
+    /** Áreas de Fundamentos de esos conceptos (necesita el catálogo cargado; sin él, ninguna). */
+    function fundCatalog() {
+        if (root && root.BasketFundCatalog) return root.BasketFundCatalog;
+        // En Node (tests y auditoría) el catálogo se carga como módulo.
+        if (typeof module === "object" && module.exports && typeof require === "function") {
+            try { return require("./fundamentos-catalog.js"); } catch (e) { return null; }
+        }
+        return null;
+    }
+    function areasOf(it) {
+        var Cat = fundCatalog();
+        if (!Cat) return [];
+        var out = [];
+        conceptsOf(it).forEach(function (id) {
+            var c = Cat.getConcept(id);
+            if (c && out.indexOf(c.area) < 0) out.push(c.area);
+        });
+        if (it.article && it.article.libraryArea && out.indexOf(it.article.libraryArea) < 0) out.push(it.article.libraryArea);
+        return out;
+    }
+    /** Subáreas del catálogo que trabaja el ejercicio, como "area/sub" (la principal de cada concepto y las secundarias). */
+    function subareasOf(it) {
+        var Cat = fundCatalog();
+        if (!Cat) return [];
+        var out = [];
+        function add(a, sub) { var k = a + "/" + sub; if (a && sub && out.indexOf(k) < 0) out.push(k); }
+        conceptsOf(it).forEach(function (id) {
+            var c = Cat.getConcept(id);
+            if (!c) return;
+            add(c.area, c.sub);
+            (c.also || []).forEach(function (x) { add(x[0], x[1]); });
+        });
+        return out;
+    }
+    function subareaOrder(key) {
+        var Cat = fundCatalog();
+        var p = String(key).split("/");
+        var a = Cat && Cat.getArea(p[0]);
+        var i = a ? a.subs.map(function (x) { return x[0]; }).indexOf(p[1]) : -1;
+        return areaOrder(p[0]) * 100 + (i < 0 ? 99 : i);
+    }
+    function subareaLabel(key) {
+        var Cat = fundCatalog();
+        var p = String(key).split("/");
+        return (Cat && Cat.subName(p[0], p[1])) || key;
+    }
+    /** Opciones agrupadas por área para un select de subárea. */
+    function subareaOptionsHtml(keys, cur, emptyLabel) {
+        var groups = [];
+        keys.forEach(function (k) {
+            var a = k.split("/")[0];
+            var g = groups[groups.length - 1];
+            if (!g || g.area !== a) groups.push(g = { area: a, keys: [] });
+            g.keys.push(k);
+        });
+        return '<option value="">' + esc(emptyLabel || "Todas") + "</option>" + groups.map(function (g) {
+            return '<optgroup label="' + esc(areaName(g.area)) + '" data-area="' + esc(g.area) + '">' + g.keys.map(function (k) {
+                return '<option value="' + esc(k) + '"' + (cur === k ? " selected" : "") + ">" + esc(subareaLabel(k)) + "</option>";
+            }).join("") + "</optgroup>";
+        }).join("");
+    }
+    /** Con un área elegida, el select de subárea muestra solo las de esa área y se vacía si quedó otra. */
+    function syncSubareaSelect(form) {
+        var area = form.querySelector('select[name="area"]');
+        var sub = form.querySelector('select[name="subarea"]');
+        if (!sub) return;
+        var a = area ? area.value : "";
+        Array.prototype.forEach.call(sub.querySelectorAll("optgroup"), function (g) { g.hidden = !!a && g.getAttribute("data-area") !== a; });
+        if (a && sub.value && sub.value.split("/")[0] !== a) sub.value = "";
+    }
     function stageLabel(id) { return labelOf(STAGES, id); }
     function taskTypeLabel(id) { return labelOf(TASK_TYPES, id); }
 
@@ -266,6 +342,10 @@
             if (f.favoritos && !(f.favSet && f.favSet[it.key])) return false;
             if (f.visual && visualLevel(it) < Number(f.visual)) return false;
             if (f.etapa && m.etapa !== f.etapa) return false;
+            if (f.tipo && m.tipo !== f.tipo) return false;
+            if (f.area && areasOf(it).indexOf(f.area) < 0) return false;
+            if (f.subarea && subareasOf(it).indexOf(f.subarea) < 0) return false;
+            if (f.concepto && conceptsOf(it).indexOf(f.concepto) < 0) return false;
             if (f.oposicion === "con" && !hasOpposition(it)) return false;
             if (f.oposicion === "sin" && hasOpposition(it)) return false;
             if (f.jugadores) {
@@ -299,8 +379,19 @@
         });
     }
 
+    function areaOrder(id) {
+        var Cat = fundCatalog();
+        var i = Cat ? Cat.AREAS.map(function (a) { return a.id; }).indexOf(id) : -1;
+        return i < 0 ? 99 : i;
+    }
+    function areaName(id) {
+        var Cat = fundCatalog();
+        var a = Cat && Cat.getArea(id);
+        return a ? a.name : id;
+    }
+
     function facetValues(list) {
-        var out = { fundamento: {}, objetivo: {}, categoria: {}, nivel: {}, materiales: {}, etapa: {} };
+        var out = { fundamento: {}, objetivo: {}, categoria: {}, nivel: {}, materiales: {}, etapa: {}, tipo: {}, area: {}, subarea: {} };
         list.forEach(function (it) {
             var m = it.ex.meta;
             out.fundamento[m.fundamento] = true;
@@ -308,6 +399,9 @@
             (m.categories || []).forEach(function (c) { out.categoria[c] = true; });
             out.nivel[m.level] = true;
             if (m.etapa) out.etapa[m.etapa] = true;
+            if (m.tipo) out.tipo[m.tipo] = true;
+            areasOf(it).forEach(function (a) { out.area[a] = true; });
+            subareasOf(it).forEach(function (k) { out.subarea[k] = true; });
             (m.materials || []).concat(m.optionalMaterials || []).forEach(function (x) { out.materiales[x] = true; });
         });
         var res = {};
@@ -315,6 +409,9 @@
             res[k] = Object.keys(out[k]).filter(Boolean).sort(function (a, b) {
                 if (k === "nivel") return LEVELS.indexOf(a) - LEVELS.indexOf(b);
                 if (k === "etapa") return STAGES.map(function (x) { return x[0]; }).indexOf(a) - STAGES.map(function (x) { return x[0]; }).indexOf(b);
+                if (k === "tipo") return TASK_TYPES.map(function (x) { return x[0]; }).indexOf(a) - TASK_TYPES.map(function (x) { return x[0]; }).indexOf(b);
+                if (k === "area") return areaOrder(a) - areaOrder(b);
+                if (k === "subarea") return subareaOrder(a) - subareaOrder(b);
                 return a.localeCompare(b, "es");
             });
         });
@@ -579,6 +676,10 @@
             '<p class="ac-subtitle">Todos los ejercicios de Fundamentos y del laboratorio táctico, una sola vez cada uno. Tocá un ejercicio para ver su ficha: explicación, organización, pizarra, variantes y fuentes.</p></header>' +
             '<form class="exl-filters" aria-label="Filtros">' +
             '<label class="exl-f exl-f--q"><span>Buscar</span><input type="search" name="q" value="' + esc(f.q || "") + '" placeholder="Nombre, objetivo o contenido"></label>' +
+            (facets.area.length ? '<label class="exl-f"><span>Área de Fundamentos</span><select name="area"><option value="">Todas</option>' + facets.area.map(function (a) {
+                return '<option value="' + esc(a) + '"' + (f.area === a ? " selected" : "") + ">" + esc(areaName(a)) + "</option>";
+            }).join("") + "</select></label>" : "") +
+            (facets.subarea.length ? '<label class="exl-f"><span>Subárea</span><select name="subarea">' + subareaOptionsHtml(facets.subarea, f.subarea, "Todas") + "</select></label>" : "") +
             '<label class="exl-f"><span>Fundamento</span><select name="fundamento">' + options(facets.fundamento, f.fundamento, "Todos") + "</select></label>" +
             '<label class="exl-f"><span>Objetivo</span><select name="objetivo">' + options(facets.objetivo, f.objetivo, "Todos") + "</select></label>" +
             '<label class="exl-f"><span>Categoría</span><select name="categoria">' + options(facets.categoria, f.categoria, "Todas") + "</select></label>" +
@@ -591,6 +692,9 @@
             (facets.etapa.length ? '<label class="exl-f"><span>Etapa metodológica</span><select name="etapa"><option value="">Todas</option>' + facets.etapa.map(function (e) {
                 return '<option value="' + esc(e) + '"' + (f.etapa === e ? " selected" : "") + ">" + esc(stageLabel(e)) + "</option>";
             }).join("") + "</select></label>" : "") +
+            (facets.tipo.length ? '<label class="exl-f"><span>Tipo de tarea</span><select name="tipo"><option value="">Todos</option>' + facets.tipo.map(function (t) {
+                return '<option value="' + esc(t) + '"' + (f.tipo === t ? " selected" : "") + ">" + esc(taskTypeLabel(t)) + "</option>";
+            }).join("") + "</select></label>" : "") +
             '<label class="exl-f"><span>Oposición</span><select name="oposicion"><option value="">Con y sin</option><option value="con"' + (f.oposicion === "con" ? " selected" : "") + '>Con oposición</option><option value="sin"' + (f.oposicion === "sin" ? " selected" : "") + ">Sin oposición</option></select></label>" +
             '<fieldset class="exl-f exl-f--mat"><legend>Materiales disponibles</legend>' + facets.materiales.map(function (m) {
                 var on = (f.materiales || []).indexOf(m) >= 0;
@@ -599,6 +703,7 @@
             '<label class="exl-check exl-f--fav"><input type="checkbox" name="favoritos"' + (f.favoritos ? " checked" : "") + "> Solo guardados</label>" +
             '<button type="button" class="tb-btn tb-btn--small" data-x="clear">Limpiar filtros</button>' +
             "</form>" +
+            '<div class="exl-active-slot"></div>' +
             '<p class="exl-count ac-muted" aria-live="polite"></p>' +
             '<div class="exl-grid"></div>' +
             "</section>";
@@ -622,6 +727,9 @@
                 aros: fd.get("aros") || "",
                 visual: fd.get("visual") || "",
                 etapa: fd.get("etapa") || "",
+                tipo: fd.get("tipo") || "",
+                area: fd.get("area") || "",
+                subarea: fd.get("subarea") || "",
                 oposicion: fd.get("oposicion") || "",
                 materiales: fd.getAll("materiales"),
                 favoritos: !!fd.get("favoritos")
@@ -635,10 +743,13 @@
             container.querySelector(".exl-count").textContent = shown.length + " de " + items.length + " ejercicios";
             grid.innerHTML = shown.length ? shown.map(function (it) { return card(it, favSet[it.key], host); }).join("") :
                 '<p class="ac-muted">Ningún ejercicio cumple esos filtros. Probá quitar alguno.</p>';
+            lazyThumbs(grid, host);
         }
+        mountActiveStrip(container.querySelector(".exl-active-slot"), host);
 
         form.addEventListener("input", function () { readFilters(); draw(); });
-        form.addEventListener("change", function () { readFilters(); draw(); });
+        syncSubareaSelect(form);
+        form.addEventListener("change", function (e) { if (e.target.name === "area") syncSubareaSelect(form); readFilters(); draw(); });
         form.addEventListener("submit", function (e) { e.preventDefault(); });
         section.addEventListener("click", function (e) {
             var b = e.target.closest("[data-x]");
@@ -679,6 +790,70 @@
         }
     }
 
+    // ------------------------------------------------------------------
+    // Miniaturas diferidas: la primera fase de la pizarra se dibuja recién cuando la tarjeta
+    // entra en pantalla (renderPhaseImage es caro y la biblioteca tiene más de 200 ejercicios).
+    // ------------------------------------------------------------------
+    var BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+    function thumbImg(articleId, boardId, cls) {
+        return '<img class="' + esc(cls) + '" alt="" loading="lazy" decoding="async" src="' + BLANK + '" data-ex-thumb="' + esc(articleId) + "|" + esc(boardId) + '">';
+    }
+    function fillThumb(img, host) {
+        var parts = String(img.getAttribute("data-ex-thumb") || "").split("|");
+        img.removeAttribute("data-ex-thumb");
+        var art = (host.articles ? host.articles() : []).filter(function (a) { return a.id === parts[0]; })[0];
+        if (!art || !host.renderBoardThumb) return;
+        try {
+            var src = host.renderBoardThumb(art, parts[1]);
+            if (src) img.src = src;
+            else img.classList.add("is-empty");
+        } catch (e) { img.classList.add("is-empty"); }
+    }
+    function lazyThumbs(scope, host) {
+        if (!scope) return;
+        var imgs = scope.querySelectorAll("img[data-ex-thumb]");
+        if (!imgs.length) return;
+        if (!root.IntersectionObserver) { Array.prototype.forEach.call(imgs, function (img) { fillThumb(img, host); }); return; }
+        var obs = new root.IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                obs.unobserve(en.target);
+                fillThumb(en.target, host);
+            });
+        }, { rootMargin: "300px" });
+        Array.prototype.forEach.call(imgs, function (img) { obs.observe(img); });
+    }
+
+    // ------------------------------------------------------------------
+    // Entrenamiento activo: el destino por defecto de «Añadir al entrenamiento». Se muestra
+    // arriba de la biblioteca y de los ejercicios de Fundamentos, con lo acumulado hasta ahora.
+    // host.activeTraining() -> { id, nombre, fecha, ejercicios, minutos } | null
+    // ------------------------------------------------------------------
+    var ACTIVE_EVENT = "basketlab:active-training";
+    function activeStripHtml(host) {
+        var t = host && host.activeTraining ? host.activeTraining() : null;
+        if (!t) return "";
+        return '<div class="exl-active" role="status">' +
+            '<p><span class="exl-active-label">Entrenamiento activo</span> <strong>' + esc(t.nombre || "Sin nombre") + "</strong>" +
+            (t.fecha ? " · " + esc(t.fecha) : "") + " · " + t.ejercicios + (t.ejercicios === 1 ? " ejercicio" : " ejercicios") + " · " + t.minutos + " min</p>" +
+            (host.openTraining ? '<button type="button" class="tb-btn tb-btn--small" data-active-open="' + esc(t.id) + '">Abrir el entrenamiento</button>' : "") +
+            "</div>";
+    }
+    /** Pinta la franja y la mantiene al día cuando se añade un ejercicio (desde cualquier pantalla). */
+    function mountActiveStrip(slot, host) {
+        if (!slot) return;
+        function paint() {
+            if (!slot.isConnected) { root.removeEventListener(ACTIVE_EVENT, paint); return; }
+            slot.innerHTML = activeStripHtml(host);
+        }
+        slot.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-active-open]");
+            if (b && host.openTraining) host.openTraining(b.getAttribute("data-active-open"));
+        });
+        paint();
+        if (root.addEventListener) root.addEventListener(ACTIVE_EVENT, paint);
+    }
+
     /*
      * Tarjeta: toda la superficie abre la ficha (un enlace estirado sobre la tarjeta), y los
      * botones secundarios quedan por encima. No hay elementos interactivos anidados.
@@ -686,14 +861,10 @@
     function card(it, fav, host) {
         var ex = it.ex;
         var m = ex.meta;
-        var thumb = "";
-        if (ex.board && host.renderBoardThumb) {
-            try { thumb = host.renderBoardThumb(it.article, ex.board) || ""; } catch (e) { thumb = ""; }
-        }
         var lvl = visualLevel(it);
         var nVar = variantList(ex).length;
         return '<article class="exl-card bl-card">' +
-            (thumb ? '<img class="exl-thumb" alt="" src="' + esc(thumb) + '">' : '<div class="exl-thumb exl-thumb--empty" aria-hidden="true"><span>Pizarra pendiente</span></div>') +
+            (ex.board && host.renderBoardThumb ? thumbImg(it.article.id, ex.board, "exl-thumb") : '<div class="exl-thumb exl-thumb--empty" aria-hidden="true"><span>Pizarra pendiente</span></div>') +
             '<div class="exl-body">' +
             '<p class="ac-muted exl-from">' + esc(it.article.title) + " · " + esc(m.fundamento) + "</p>" +
             '<h3><a class="bl-card-link" href="#" data-x="open" data-key="' + esc(it.key) + '">' + esc(ex.name) + "</a></h3>" +
@@ -1112,6 +1283,17 @@
         /** Filtros iniciales de la biblioteca (por ejemplo, abrirla en «Solo guardados» desde Training Lab). */
         setLibraryFilters: function (f) { state.filters = Object.assign({}, f || {}); state.returning = false; },
         openAddModal: openAddModal,
+        conceptsOf: conceptsOf,
+        areasOf: areasOf,
+        subareasOf: subareasOf,
+        subareaLabel: subareaLabel,
+        subareaOptionsHtml: subareaOptionsHtml,
+        syncSubareaSelect: syncSubareaSelect,
+        thumbImg: thumbImg,
+        lazyThumbs: lazyThumbs,
+        activeStripHtml: activeStripHtml,
+        mountActiveStrip: mountActiveStrip,
+        ACTIVE_EVENT: ACTIVE_EVENT,
         plain: plain
     };
 });

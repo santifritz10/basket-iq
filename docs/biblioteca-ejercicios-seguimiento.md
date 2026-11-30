@@ -142,18 +142,29 @@ Tres subáreas no tenían ningún concepto: «Extensiones» (Finalizaciones), «
 
 Total: 80 conceptos, 210 ejercicios, 54 de 54 subáreas con conceptos y ejercicios.
 
-### Etapa 5: experiencia en Fundamentos y planificación (pendiente)
+### Etapa 5: experiencia en Fundamentos y planificación (terminada el 30/11/2026)
 
-- Sección «Ejercicios para entrenar este fundamento» en todas las tarjetas, con cantidad, nivel, duración, jugadores, pizarra y botón de añadir.
-- Miniaturas estáticas generadas con `renderPhaseImage` de la primera fase, con carga diferida.
-- Filtros por subárea, nivel, duración, jugadores, espacio, materiales, oposición, tipo y etapa (solo con datos existentes).
-- Entrenamiento activo recordado entre altas, con cantidad de ejercicios y minutos acumulados.
+- **Tarjetas de ejercicio** en la página de cada concepto, en la vista «Ejercicios» de Fundamentos y en la biblioteca del planificador: cantidad, nivel, duración, jugadores, etapa, pizarra y botón «Añadir al entrenamiento» (ya existían) y ahora una **miniatura de la primera fase** de la pizarra.
+- **Miniaturas diferidas**: `BasketExercises.thumbImg` deja un marcador y `lazyThumbs` la dibuja con `renderPhaseImage` (420 px, en caché) cuando la tarjeta se acerca a la pantalla (`IntersectionObserver`). La biblioteca ya no dibuja las 210 pizarras al abrir: solo las visibles.
+- **Filtros**:
+  - Vista «Ejercicios» de Fundamentos (antes listaba todo sin filtrar): búsqueda, área, subárea, nivel, etapa, tipo de tarea, oposición, jugadores, duración máxima, espacio y materiales disponibles. Se recuerdan en la sesión del navegador.
+  - Biblioteca del planificador: se agregaron área, subárea y tipo de tarea a los que ya tenía (fundamento, objetivo, categoría, nivel, jugadores, duración, cancha, aros, visualización, etapa, oposición, materiales, guardados).
+  - Las opciones salen de los datos (`facetValues`): no aparece un valor que ningún ejercicio tenga. Con un área elegida, la subárea muestra solo las de esa área.
+  - Subáreas de un ejercicio: la principal y las secundarias (`also`) de cada concepto que trabaja (`subareasOf`).
+- **Entrenamiento activo**: el abierto en Training Lab o, si no hay, el último al que se añadió un ejercicio en la sesión (`basketLab_lastAddTraining`). El modal de alta lo propone por defecto y una franja («Entrenamiento activo · nombre · fecha · N ejercicios · M min» y «Abrir el entrenamiento») aparece en la vista Ejercicios, en cada concepto y en la biblioteca, y se actualiza sola tras cada alta (evento `basketlab:active-training`).
+- Pruebas: `tests/exercise-audit.test.mjs` cubre área, subárea (las 54 con ejercicios), concepto, tipo y etapa. Prueba en navegador de 22 comprobaciones (vista, filtros, miniaturas, franja, altas sucesivas, biblioteca, editor, móvil, sin errores de página).
 
-### Etapa 6: exportación y control final (pendiente)
+### Etapa 6: exportación y control final (terminada el 30/11/2026)
 
-- Entrenamiento de prueba con ejercicios de los 8 fundamentos y verificación del PDF completo.
-- Regresión de Tactical Lab, Shooting Lab, seguimiento de jugadores, Gemini y autenticación.
-- `npm run audit:ejercicios -- --strict` sin faltantes.
+- **Entrenamiento de prueba con los 8 fundamentos** (datos de desarrollo y cuenta simulada, nunca datos reales): un ejercicio de la biblioteca de cada área añadido por la interfaz, releído desde la cuenta con el almacenamiento local vacío (8 bloques, cada uno con su pizarra), abierto en el editor de Training Lab y descargado con el botón «Descargar» en formato completo: 8 ejercicios, 8 pizarras con 32 fotogramas, análisis por área de la Academia con las 8 áreas, 18 páginas A4. Resumen e informe también se generan.
+- **Regresión**:
+  - Pruebas en navegador de las 8 áreas (ficha, alta, persistencia, documento, móvil): sin fallos. Se actualizó la comprobación del documento a la estructura de Training Lab (`.board` en lugar de `bloquePdfPlay`).
+  - Las 210 fichas abren con pizarra y sin errores.
+  - Prueba general del alta (modal, condiciones, doble clic, variante, fallos de cuenta y de almacenamiento, Tactical Lab): 14 de 14. Su última parte usaba el planificador anterior, que Training Lab reemplazó; ese recorrido lo cubre ahora la prueba de esta etapa.
+  - Laboratorio táctico, simuladores, desafíos, Shooting Lab, seguimiento de jugadores, libro de jugadas, planificación anual, progreso y Fundamentos cargan sin errores.
+  - Autenticación y asistente (Gemini): no se tocaron. Se comprobó que `/login`, `/registro` y `/recuperar-contrasena` responden y que `/assistant`, `/shooting`, `/players` y `/trainings` redirigen al ingreso sin sesión. No se llamó a Gemini.
+  - `npm test`: todas pasan.
+- **Auditoría estricta**: `npm run audit:ejercicios -- --strict` → 8 áreas, 54 subáreas, 80 conceptos (todos con el mínimo), 210 ejercicios completos con pizarra, planificador y PDF, 0 problemas.
 
 ## Cómo seguir en una sesión nueva
 
