@@ -5397,13 +5397,16 @@ function saveSeasonPlan(plan) {
     var raw = getPlanificacionesAnualesRaw();
     var copy = JSON.parse(JSON.stringify(plan));
     var i = raw.findIndex(function (p) { return p && String(p.id) === String(copy.id); });
+    // Versión sobre la que se editó: si la cuenta tiene una más nueva (otro dispositivo), es un conflicto real.
+    // Sin esta base, cualquier segundo guardado de la misma temporada se tomaba como conflicto y no subía.
+    var base = i >= 0 && raw[i] && raw[i].updated_at ? raw[i].updated_at : null;
     if (i >= 0) raw[i] = copy; else raw.push(copy);
     var stored = setLocalDataByType(APP_DATA_TYPES.annualPlans, raw);
     var user = getCurrentUser();
     if (stored === false && !(user && user.id)) {
         return Promise.resolve({ local: false, sync: "error", error: "El almacenamiento del navegador está lleno o bloqueado: los cambios quedan solo mientras esta pestaña siga abierta." });
     }
-    return syncListItemRemote(APP_DATA_TYPES.annualPlans, copy, null);
+    return syncListItemRemote(APP_DATA_TYPES.annualPlans, copy, base);
 }
 
 /** Elimina una planificación con marca de borrado. Los entrenamientos vinculados no se tocan. */
@@ -5446,6 +5449,31 @@ function getSeasonLabHost() {
         openTraining: function (id) { loadContent("trlab_editor__" + id); },
         printTraining: function (t) { printEntrenamientoRecord(t, {}); },
         coach: function () { var u = getCurrentUser(); return u && (u.name || u.username) ? u.name || u.username : ""; },
+        // Asistente (Gemini): mismo acceso al servidor que Training Lab.
+        api: function (url, opts) {
+            return fetch(url, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok && data && data.ok !== false, status: res.status, data: data }; });
+            });
+        },
+        // Seguimiento de jugadores: solo lectura y solo en este dispositivo (nunca se manda al asistente).
+        // Con el modo relacional activo los jugadores viven en /players y acá no se listan.
+        players: function () {
+            if (playerDomainWriteEnabled()) return null;
+            return getPlayersTracking().map(normalizePlayer).map(function (p) {
+                var goals = p.goals || [];
+                return {
+                    id: p.id, name: p.name, team: p.team, category: p.category,
+                    metasActivas: goals.filter(function (g) { return g && g.status !== "completado"; }).length,
+                    metasCompletadas: goals.filter(function (g) { return g && g.status === "completado"; }).length
+                };
+            });
+        },
+        openPlayer: function (id) {
+            if (playerDomainWriteEnabled()) { window.location.href = "/players"; return; }
+            renderPlayerProfile(id);
+            window.scrollTo(0, 0);
+        },
+        openPlayers: function () { loadContent("player_tracking"); },
         navigate: function (route) { loadContent(route); }
     };
 }

@@ -2835,6 +2835,11 @@
                 (timerMin != null && !(cur && cur.duracion_real_origen === "manual")
                     ? '<input type="number" name="duracion" min="1" max="600" inputmode="numeric" placeholder="' + timerMin + '"><small class="ac-muted">Medida con el cronómetro: ' + timerMin + " min. Escribí otra solo si no fue así.</small>"
                     : '<input type="number" name="duracion" min="1" max="600" inputmode="numeric" value="' + (cur && cur.duracion_real_origen === "manual" ? esc(cur.duracion_real_min) : "") + '" placeholder="Sin registrar"><small class="ac-muted">Planificado: ' + C().totalMinutes(t) + " min. Dejalo vacío si no lo sabés.</small>") + "</div>" +
+                '<fieldset class="trl-eval-rpe"><legend>Esfuerzo percibido de la sesión (opcional)</legend>' +
+                '<div class="tb-field"><span>RPE de 0 (reposo) a 10 (máximo)</span><input type="number" name="rpe" min="0" max="10" step="0.5" inputmode="decimal" value="' + (cur && cur.rpe_sesion != null ? esc(cur.rpe_sesion) : "") + '" placeholder="Sin registrar"></div>' +
+                '<div class="trl-eval-seg trl-eval-seg--sm">' + [["jugadores", "Promedio de lo que informaron los jugadores"], ["entrenador", "Estimación del entrenador"]].map(function (o) {
+                    return '<label><input type="radio" name="rpe_fuente" value="' + o[0] + '"' + ((cur && cur.rpe_fuente ? cur.rpe_fuente : "jugadores") === o[0] ? " checked" : "") + "><span>" + esc(o[1]) + "</span></label>";
+                }).join("") + '</div><small class="ac-muted">Con la duración real se calcula la carga de la sesión (minutos × RPE, en unidades arbitrarias). Es una herramienta descriptiva: no predice lesiones ni reemplaza la opinión de un profesional.</small></fieldset>' +
                 '<details class="trl-eval-more"' + (detailed ? " open" : "") + "><summary>Agregar más detalle</summary>" +
                 [["dificultades", "Dificultades observadas"], ["positivos", "Aspectos positivos"], ["retomar", "Contenidos a retomar"], ["observaciones", "Observaciones personales"]].map(function (f) {
                     return '<div class="tb-field"><span>' + esc(f[1]) + '</span><textarea name="' + f[0] + '" rows="2" maxlength="2000">' + esc(cur && cur[f[0]] || "") + "</textarea></div>";
@@ -2845,7 +2850,7 @@
         var form = m.el.querySelector("form");
         function save() {
             var f = form.elements;
-            var data = { objetivos: {}, valoracion: (form.querySelector('input[name="valoracion"]:checked') || {}).value, duracion_real_min: f.duracion.value };
+            var data = { objetivos: {}, valoracion: (form.querySelector('input[name="valoracion"]:checked') || {}).value, duracion_real_min: f.duracion.value, rpe_sesion: f.rpe.value, rpe_fuente: (form.querySelector('input[name="rpe_fuente"]:checked') || {}).value };
             objs.forEach(function (_o, i) { var x = form.querySelector('input[name="obj' + i + '"]:checked'); if (x) data.objetivos[i] = x.value; });
             ["dificultades", "positivos", "retomar", "observaciones"].forEach(function (k) { data[k] = f[k].value; });
             data.modo = ["dificultades", "positivos", "retomar", "observaciones"].some(function (k) { return String(data[k] || "").trim(); }) ? "detallada" : "rapida";

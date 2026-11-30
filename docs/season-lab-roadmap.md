@@ -2,12 +2,13 @@
 
 Hoja de ruta e informe. Primera intervención (PR #39, fusionado): fases 0, 1, 2 y la parte esencial de la 3.
 Segunda intervención (PR #40, fusionado): resto de la fase 3 y fase 4.
-Tercera intervención: fase 5 (descargas).
+Tercera intervención (PR #41, fusionado): fase 5 (descargas).
+Cuarta intervención: fase 6 sin Mi libro de juego (queda para otro momento, a pedido).
 Season Lab **transforma** el módulo «Planificación anual»: no hay un segundo planificador. Usa los mismos datos
 (`user_app_data`, tipo `annual_plans`), el mismo editor de entrenamientos (Training Lab) y los mismos catálogos
 (Academia, Fundamentos, Tactical Lab, biblioteca de ejercicios).
 
-Rama: `claude/project-thread-rk3j4u` · Estado de la tercera intervención: PR abierto, sin merge ni deploy.
+Rama: `claude/project-thread-rk3j4u` · Estado de la cuarta intervención: PR abierto, sin merge ni deploy.
 
 ## 1. Visión
 
@@ -48,6 +49,12 @@ Verificada (leída):
   de equipo con calendarios largos. Se cita solo como marco general, no como norma para formativas.
 - Vretaros A. (2024). *Periodização dos conteúdos nos microciclos…* RECIMA21 5(9). doi:10.47820/recima21.v5i9.5706.
   **Solo se leyó el resumen.**
+
+- Haddad M., Stylianides G., Djaoui L., Dellal A., Chamari K. (2017). *Session-RPE Method for Training Load
+  Monitoring: Validity, Ecological Usefulness, and Influencing Factors*. Frontiers in Neuroscience 11:612.
+  doi:10.3389/fnins.2017.00612. Leída en parte: fórmula (RPE × duración en minutos, unidades arbitrarias), escala
+  CR-10 modificada y ejemplo. El método original (Foster y otros, 2001) se cita a través de esta revisión, sin
+  haberlo leído directamente.
 
 Pendiente de verificación (se muestran como tales y **no se cita su contenido**):
 
@@ -143,9 +150,30 @@ ciclo, con cuatro formatos:
 
 Los CSV usan punto y coma y UTF-8 con BOM (Excel en español) y neutralizan celdas que parecen fórmulas.
 
+Fase 6 (sin Mi libro de juego):
+
+- **Carga** (pestaña nueva): volumen previsto por semana o por mes (sesiones, minutos, partidos, días sin actividad),
+  intensidad prevista que define el entrenador por ciclo o por semana (0 a 10), carga prevista (minutos ×
+  intensidad, como estimación) y carga registrada por session-RPE (duración real × RPE), separando lo informado
+  por los jugadores de la estimación del entrenador. Gráficos semanales o mensuales y tabla. Avisos solo
+  organizativos: cambios de 30 % o más en minutos previstos entre semanas completas, semanas sin días libres y
+  competencias en días consecutivos. Sin umbrales de riesgo ni predicción de lesiones.
+- **Training Lab**: la evaluación de la sesión suma un RPE opcional (0 a 10) con su fuente. Nada se estima solo.
+- **Seguimiento de jugadores**: en la evaluación de cada ciclo y en el balance se listan los jugadores de la
+  categoría o equipo de la temporada con sus metas, con acceso a la ficha. Solo lectura, sin valoraciones
+  automáticas, y nunca se envía al asistente. Con el modo relacional de jugadores activo se muestra el acceso a
+  /players.
+- **Asistente (Gemini)**: botón «Asistente» con dos usos: revisar la planificación (texto, no cambia nada) y
+  proponer foco y contenidos para los ciclos elegidos, solo con contenidos de la app. El servidor
+  (`/api/assistant/season-plan`, `lib/assistant/season-plan.js`) descarta ciclos y referencias que no existen;
+  el entrenador elige qué aplicar, se agregan contenidos sin borrar nada y antes se guarda una versión. Se envían
+  fechas y totales calculados por la app y ningún dato de jugadores.
+- **Corrección**: el segundo guardado de una misma temporada se marcaba como conflicto y no subía a la cuenta
+  (quedaba solo en el dispositivo). Ahora se compara con la versión sobre la que se editó.
+
 ## 7. Pruebas
 
-- `npm test`: 320 pruebas, 0 fallas (34 de Season Lab, 7 de descargas).
+- `npm test`: 327 pruebas, 0 fallas (incluye 4 de carga y 3 del asistente de temporada).
 - Prueba de punta a punta con Playwright contra la app local (Supabase simulado, datos de prueba): inicio,
   propuesta del asistente, mapa, ciclos, contenidos, ejercicios, tiempo, borradores (3 creados = vista previa, sin
   duplicados al repetir), apertura en Training Lab, suspensión con vista de impacto y cancelación sin tocar
@@ -160,8 +188,7 @@ Los CSV usan punto y coma y UTF-8 con BOM (Excel en español) y neutralizan celd
 
 ## 8. Pendiente (fases siguientes)
 
-- Fase 6: Gemini (solo sugerencias, sin datos sensibles de menores), carga y RPE de sesión, seguimiento individual,
-  Mi libro de juego.
+- Integración con Mi libro de juego (cuando el entrenador defina qué contenido va ahí).
 - Foto de portada `public/images/season-lab/season-lab-hero.webp` (infraestructura lista, hoy se usa un gráfico
   propio). Verificar los manuales FIBA/WABC y USA Basketball.
 
