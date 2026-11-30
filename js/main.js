@@ -921,6 +921,7 @@ function trainingLabRoute(sectionId) {
     if (sectionId.indexOf("trlab_plantilla__") === 0) return "editor:" + sectionId.slice("trlab_plantilla__".length) + ":plantilla";
     if (sectionId.indexOf("trlab_editor__") === 0) return "editor:" + sectionId.slice("trlab_editor__".length);
     if (sectionId.indexOf("trlab_cancha__") === 0) return "cancha:" + sectionId.slice("trlab_cancha__".length);
+    if (sectionId.indexOf("trlab_analisis__") === 0) return "analisis:" + sectionId.slice("trlab_analisis__".length);
     return null;
 }
 
@@ -1015,7 +1016,9 @@ function buildEntrenamientoPrintHtml(ent, opts) {
         boardFrames: academyBoardFrames,
         playsHtml: function (b) { return buildBloquePlaysPrintHtml(getBloquePlayIds(b)); },
         exerciseFor: typeof opts.exerciseFor === "function" ? opts.exerciseFor : null,
-        topicOf: typeof opts.topicOf === "function" ? opts.topicOf : null
+        topicOf: typeof opts.topicOf === "function" ? opts.topicOf : null,
+        methodInfo: typeof opts.methodInfo === "function" ? opts.methodInfo : null,
+        taskTypeLabel: window.BasketExercises && window.BasketExercises.taskTypeLabel ? window.BasketExercises.taskTypeLabel : null
     };
     return window.BasketTrainingPdf.build(ent, opts, env);
 }

@@ -145,3 +145,17 @@ test("descarga: el informe usa la evaluación y la duración real cuando existen
   // Sin evaluación, el completo no muestra esa parte.
   assert.ok(!P.build(training(), { formato: "completo" }, env).includes("Evaluación posterior"));
 });
+
+test("descarga: el análisis suma las características metodológicas de las fichas, sin inventar", () => {
+  const withInfo = Object.assign({}, env, {
+    methodInfo: (b) => (b.academy_ref ? { source: "fundamentos", topic: "Pase", tipo: "analitico", opposition: false, decision: false, works: ["Pase de pecho"] } : null),
+    taskTypeLabel: (id) => ({ analitico: "Analítico" })[id]
+  });
+  const html = P.build(training(), { formato: "informe" }, withInfo);
+  assert.ok(html.includes("Características metodológicas"));
+  assert.ok(html.includes("Analítico 20 min"));
+  assert.ok(html.includes("sin clasificar 10 min"));
+  assert.ok(html.includes("Sin: <strong>20 min</strong>"));
+  // Sin datos de las fichas no aparece esa parte.
+  assert.ok(!P.build(training(), { formato: "informe" }, env).includes("Características metodológicas"));
+});

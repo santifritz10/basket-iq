@@ -1164,6 +1164,7 @@
             if (f.estado === "sin" && t.estado) return false;
             if (f.estado && f.estado !== "sin" && t.estado !== f.estado) return false;
             if (f.tema && trainingTopics(t, topicOf).indexOf(f.tema) < 0) return false;
+            if (f.objetivo && !matchesObjective(t, f.objetivo)) return false;
             return true;
         }).sort(function (a, b) { return sortKey(b) < sortKey(a) ? -1 : sortKey(b) > sortKey(a) ? 1 : num(b.id) - num(a.id); });
     }
@@ -1480,6 +1481,166 @@
     }
 
 
+    // ------------------------------------------------------------------
+    // Fase 7 · Análisis metodológico (solo con los metadatos reales de cada ejercicio)
+    // ------------------------------------------------------------------
+    /*
+     * infoOf(bloque) → null si la actividad no tiene ficha (propia o sin datos), o
+     * { source: "fundamentos"|"tactical"|"otros", topic, tipo, opposition (true/false/undefined),
+     *   decision (true/false), works: [contenidos de la ficha] }.
+     * Cada minuto cuenta una sola vez en las distribuciones exclusivas (área, trabajo, oposición,
+     * tipo de tarea, toma de decisiones). Los contenidos secundarios se miden aparte, como
+     * presencia: un mismo minuto puede aparecer en varios contenidos.
+     */
+    function emptyMethod() {
+        return {
+            total: 0, pauses: 0, active: 0, exercises: 0, sessions: 0,
+            blocks: {}, areas: {}, areaNone: 0, presence: {},
+            work: { individual: 0, colectivo: 0, none: 0 },
+            opposition: { con: 0, sin: 0, none: 0 },
+            decision: { si: 0, no: 0, none: 0 },
+            tipos: {}, tipoNone: 0
+        };
+    }
+
+    function addMethod(acc, t, infoOf) {
+        var tl = timeline(normalize(t));
+        acc.sessions++;
+        tl.sections.forEach(function (s) {
+            var key = s.section.nombre || "Bloque";
+            var blk = acc.blocks[key] || (acc.blocks[key] = { label: key, color: s.section.color, minutes: 0 });
+            s.items.forEach(function (x) {
+                var b = x.item, m = num(b.duracion_minutos);
+                acc.total += m;
+                if (isPause(b)) { acc.pauses += m; return; }
+                acc.active += m;
+                acc.exercises++;
+                blk.minutes += m;
+                var info = infoOf ? infoOf(b) : null;
+                if (info && info.topic) acc.areas[info.topic] = (acc.areas[info.topic] || 0) + m; else acc.areaNone += m;
+                if (info && info.source === "fundamentos") acc.work.individual += m;
+                else if (info && info.source === "tactical") acc.work.colectivo += m;
+                else acc.work.none += m;
+                if (info && info.opposition === true) acc.opposition.con += m;
+                else if (info && info.opposition === false) acc.opposition.sin += m;
+                else acc.opposition.none += m;
+                if (!info) acc.decision.none += m;
+                else if (info.decision) acc.decision.si += m;
+                else acc.decision.no += m;
+                if (info && info.tipo) acc.tipos[info.tipo] = (acc.tipos[info.tipo] || 0) + m; else acc.tipoNone += m;
+                var seen = {};
+                (info && info.works || []).forEach(function (w) {
+                    var k = String(w || "").trim();
+                    if (!k || seen[normText(k)] || normText(k) === normText(info.topic)) return;
+                    seen[normText(k)] = true;
+                    var p = acc.presence[k] || (acc.presence[k] = { label: k, minutes: 0, count: 0 });
+                    p.minutes += m;
+                    p.count++;
+                });
+            });
+        });
+        return acc;
+    }
+
+    function finishMethod(acc) {
+        var sortMin = function (a, b) { return b.minutes - a.minutes || String(a.label).localeCompare(String(b.label)); };
+        var toList = function (o) { return Object.keys(o).map(function (k) { return { label: k, minutes: o[k] }; }).sort(sortMin); };
+        return {
+            total: acc.total, pauses: acc.pauses, active: acc.active, exercises: acc.exercises, sessions: acc.sessions,
+            blocks: Object.keys(acc.blocks).map(function (k) { return acc.blocks[k]; }).filter(function (b) { return b.minutes > 0; }),
+            areas: toList(acc.areas), areaNone: acc.areaNone,
+            presence: Object.keys(acc.presence).map(function (k) { return acc.presence[k]; }).sort(sortMin),
+            work: acc.work, opposition: acc.opposition, decision: acc.decision,
+            tipos: Object.keys(acc.tipos).map(function (k) { return { id: k, minutes: acc.tipos[k] }; }).sort(function (a, b) { return b.minutes - a.minutes || a.id.localeCompare(b.id); }),
+            tipoNone: acc.tipoNone,
+            classified: acc.active - acc.areaNone
+        };
+    }
+
+    /** Análisis de una sesión. */
+    function methodology(t, infoOf) { return finishMethod(addMethod(emptyMethod(), t, infoOf)); }
+
+    /** Análisis acumulado de varias sesiones (historial). Las canceladas no cuentan. */
+    function methodologyMany(list, infoOf) {
+        var acc = emptyMethod();
+        (list || []).forEach(function (t) { if (t && t.estado !== "cancelado") addMethod(acc, t, infoOf); });
+        return finishMethod(acc);
+    }
+
+    /** ¿El objetivo de la sesión contiene el texto buscado? (sin tildes ni mayúsculas) */
+    function matchesObjective(t, q) {
+        var n = normText(q);
+        if (!n) return true;
+        return trainingObjectives(t).some(function (o) { return normText(o).indexOf(n) >= 0; });
+    }
+
+    /*
+     * Continuidad de objetivos: objetivos que aparecen en más de una sesión (mismo texto, sin
+     * tildes ni mayúsculas), con el resultado de la evaluación cuando existe.
+     */
+    function objectiveContinuity(items) {
+        var map = {};
+        (items || []).forEach(function (t) {
+            if (t.estado === "cancelado") return;
+            var ev = t.evaluacion;
+            trainingObjectives(t).forEach(function (o, i) {
+                var k = normText(o);
+                if (!k) return;
+                var e = map[k] || (map[k] = { texto: o, sesiones: [] });
+                if (e.sesiones.some(function (x) { return String(x.id) === String(t.id); })) return;
+                var r = ev && Array.isArray(ev.objetivos) && ev.objetivos[i] && normText(ev.objetivos[i].texto) === k ? ev.objetivos[i].resultado : null;
+                e.sesiones.push({ id: t.id, fecha: t.fecha || null, nombre: t.nombre || "", resultado: ev ? (r || "no_observado") : null });
+            });
+        });
+        return Object.keys(map).map(function (k) { return map[k]; }).filter(function (e) { return e.sesiones.length > 1; })
+            .sort(function (a, b) { return b.sesiones.length - a.sesiones.length || a.texto.localeCompare(b.texto); });
+    }
+
+    /** Resultados de los objetivos evaluados. Sin evaluación no se cuenta nada (no es "no logrado"). */
+    function objectiveResults(items) {
+        var out = { logrado: 0, parcial: 0, no_logrado: 0, no_observado: 0, evaluated: 0, notEvaluated: 0 };
+        (items || []).forEach(function (t) {
+            if (t.estado === "cancelado") return;
+            if (!t.evaluacion) { out.notEvaluated++; return; }
+            out.evaluated++;
+            (t.evaluacion.objetivos || []).forEach(function (o) { var r = out.hasOwnProperty(o.resultado) ? o.resultado : "no_observado"; out[r]++; });
+        });
+        return out;
+    }
+
+    /** Contenidos a retomar anotados en las evaluaciones, del más nuevo al más viejo. */
+    function pendingContents(items) {
+        return (items || []).filter(function (t) { return t.estado !== "cancelado" && t.evaluacion && String(t.evaluacion.retomar || "").trim(); })
+            .map(function (t) { return { id: t.id, fecha: t.fecha || null, nombre: t.nombre || "", texto: String(t.evaluacion.retomar).trim() }; });
+    }
+
+    /** Minutos por semana (planificados y, cuando se registraron, reales), en orden cronológico. */
+    function weeklyTrend(items, maxWeeks) {
+        var weeks = {};
+        (items || []).forEach(function (t) {
+            if (t.estado === "cancelado") return;
+            var d = parseLocalDate(t.fecha);
+            if (!d) return;
+            var k = weekRange(d).start;
+            var w = weeks[k] || (weeks[k] = { week: k, sessions: 0, planned: 0, real: 0, realKnown: 0 });
+            w.sessions++;
+            w.planned += totalMinutes(t);
+            var rm = realMinutesOf(t);
+            if (rm != null) { w.real += rm; w.realKnown++; }
+        });
+        var out = Object.keys(weeks).sort().map(function (k) { return weeks[k]; });
+        return maxWeeks ? out.slice(-maxWeeks) : out;
+    }
+
+    /** Lo pendiente de la última sesión evaluada anterior (misma categoría) para retomarlo. */
+    function previousPending(list, t) {
+        if (!t || !t.categoria || !t.fecha) return null;
+        var prev = visible(list).filter(function (x) {
+            return String(x.id) !== String(t.id) && x.categoria === t.categoria && x.estado !== "cancelado" && x.fecha && x.fecha < t.fecha && x.evaluacion && String(x.evaluacion.retomar || "").trim();
+        }).sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0; })[0];
+        return prev ? { id: prev.id, fecha: prev.fecha, nombre: prev.nombre || "", texto: String(prev.evaluacion.retomar).trim() } : null;
+    }
+
     return {
         STATUSES: STATUSES,
         COLORS: COLORS,
@@ -1517,6 +1678,14 @@
         pauseItem: pauseItem,
         customItem: customItem,
         totalMinutes: totalMinutes,
+        methodology: methodology,
+        methodologyMany: methodologyMany,
+        matchesObjective: matchesObjective,
+        objectiveContinuity: objectiveContinuity,
+        objectiveResults: objectiveResults,
+        pendingContents: pendingContents,
+        weeklyTrend: weeklyTrend,
+        previousPending: previousPending,
         exerciseCount: exerciseCount,
         fmtClock: fmtClock,
         timeline: timeline,
