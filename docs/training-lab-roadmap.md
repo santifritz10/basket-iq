@@ -169,8 +169,34 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - Copias y plantillas no heredan `ejecucion` ni `evaluacion`. Los entrenamientos del planificador anterior funcionan en el modo cancha sin que se les agreguen secciones.
 - **Offline (punto 33 del pedido):** no está hecho. Sin conexión, lo que se guarda queda en el dispositivo y se sincroniza como el resto de la app cuando vuelve la conexión, pero no hay un modo offline completo (eso es la fase 8).
 
+### Fase 7 · Análisis metodológico e historial ampliado
+- **Análisis de la sesión** (editor ⋯ y Mis entrenamientos ⋯ → "Análisis"; ruta `trlab_analisis__<id>`):
+  - **Distribución del tiempo (exclusiva, cada minuto una vez):** por bloque y por fundamento o área de la Academia (el área principal de cada ejercicio). Las actividades propias o sin ficha quedan como "Sin clasificar". Las pausas se informan aparte y no entran.
+  - **Características metodológicas:**
+    - Trabajo individual o colectivo: según el área de la Academia de origen (Fundamentos = individual, Tactical Lab = colectivo).
+    - Oposición: el dato `meta.opposition` de la ficha; si falta, los defensores dibujados en su pizarra (el mismo criterio que el filtro de la biblioteca); sin ninguno de los dos, "Sin clasificar".
+    - Toma de decisiones: solo si la ficha lo declara entre sus contenidos ("Toma de decisiones" o "Lectura …"). Si no, "No figura en la ficha" (no se afirma que no la tenga).
+    - Tipo de tarea: `meta.tipo` de la ficha (analítico, juego reducido, global, situación real, etc.). Si falta, "Sin clasificar".
+  - **Contenidos presentes (no exclusivos):** todo lo que trabaja cada ejercicio además de su área principal, con minutos y cantidad de ejercicios. Se aclara que se superponen y no suman el total.
+  - Sin porcentajes ideales ni calificaciones: el texto lo dice explícitamente.
+- **Historial ampliado:**
+  - Nuevo filtro por objetivo (texto, sin tildes ni mayúsculas), además de período, equipo y contenido.
+  - Minutos por semana: planificados y reales en el mismo eje, con tabla alternativa. Los reales solo cuentan sesiones registradas.
+  - Evaluaciones: cantidad de objetivos logrados, parciales, no logrados y no observados. Las sesiones sin evaluar no cuentan y se dicen aparte.
+  - Contenidos a retomar (de las evaluaciones), con link a cada sesión.
+  - Continuidad de objetivos: objetivos que se repiten en más de una sesión (mismo texto), con el resultado de cada una o "No evaluado".
+  - En cada sesión: lo anotado para retomar y las observaciones de la evaluación.
+  - Análisis metodológico acumulado del período (desplegable).
+- **Continuidad en el editor:** si la sesión anterior evaluada de la misma categoría dejó algo para retomar, aparece arriba como "Para retomar".
+- **Descargar:** la sección de análisis (informe y completo con análisis) suma las características metodológicas.
+- **Límite de los datos:** 39 de los 210 ejercicios de la Academia no tienen `meta.tipo` ni `meta.opposition` cargados. La oposición se resuelve con su pizarra, pero el tipo de tarea queda "Sin clasificar" hasta completar esas fichas (trabajo de contenido, no de código).
+
 ## 5. Pruebas
 
+- Fase 7:
+  - `node --test tests/*.test.mjs`: **279 de 279 OK** (5 nuevas: minutos exclusivos sin doble conteo y presencia aparte, sin clasificar cuando falta el dato, historial con filtro por objetivo, continuidad, resultados, pendientes y tendencia, objetivo repetido en la misma sesión, análisis en la descarga).
+  - Navegador: sesión U15 de 90 min con 7 ejercicios reales y 5 sesiones anteriores de prueba (3 evaluadas) → análisis de la sesión, continuidad "Para retomar" en el editor, historial ampliado, filtro por objetivo y vista previa del informe. Sin desborde a 390 y 768 px.
+  - Capturas: `/mnt/project-files/training-lab/capturas/fase7-*.png`.
 - Fase 6:
   - `node --test tests/*.test.mjs`: **274 de 274 OK** (7 nuevas: cronómetro con pausa/reanudar/reiniciar por marcas de tiempo, hecho/omitir/tiempo sin tocar lo planificado, anterior/ir a/deshacer, evaluación con "no observado" por defecto y duración sin inventar, minutos reales en el historial, copias y plantillas sin ejecución, informe con evaluación).
   - Navegador (Chromium emulando celular de 390 px): sesión U15 de 90 min con 7 ejercicios reales → Modo cancha desde el editor, Iniciar, recarga con 9 min simulados (el cronómetro siguió en 09:03 y corriendo), +1 min, Pausar (el tiempo queda quieto), Hecho, Omitir, lista, Anterior, Deshacer, pizarra con 8 pasos, ficha completa, Terminar y evaluar, historial y vista previa del informe. Lo planificado quedó idéntico. Entrenamiento del planificador anterior: abre en el modo cancha y no gana secciones. Sin desborde horizontal a 390 px. Pruebas de fases anteriores repetidas: OK.
@@ -223,7 +249,6 @@ Según el orden del pedido original:
 
 | Fase | Contenido |
 | --- | --- |
-| 7 · Análisis | Distribución temporal, contenidos, características metodológicas, historial ampliado, continuidad de objetivos |
 | 8 · Integraciones | Asistente (solo sobre una sesión armada, nunca para cálculos), Shooting Lab, Seguimiento de jugadores, offline, modelo de juego |
 
 También queda pendiente, sin fase asignada: tabla `trainings` por fila (guardado por entrenamiento) y vínculo del calendario con la planificación anual.

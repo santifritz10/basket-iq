@@ -77,6 +77,7 @@
         history: '<path d="M3 12a9 9 0 103-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/>',
         download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
         play: '<path d="M7 4.5v15l13-7.5z"/>',
+        chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
         pause: '<path d="M8 5v14M16 5v14"/>'
     };
     function icon(name, cls) {
@@ -218,6 +219,7 @@
         container = target;
         if (route.indexOf("editor:") === 0) return renderEditor(route.slice(7));
         if (route.indexOf("cancha:") === 0) return renderCourt(route.slice(7));
+        if (route.indexOf("analisis:") === 0) return renderAnalysis(route.slice(9));
         if (route === "lista") return renderList();
         if (route === "calendario") return renderCalendar();
         if (route === "plantillas") return renderTemplates();
@@ -436,9 +438,10 @@
             var act = a.getAttribute("data-act");
             if (act === "menu") {
                 var arch = C().isArchived(t);
-                popMenu(a, [["open", "Abrir", "note"], ["court", "Modo cancha", "play"], ["eval", t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
+                popMenu(a, [["open", "Abrir", "note"], ["court", "Modo cancha", "play"], ["analysis", "Análisis", "chart"], ["eval", t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
                     else if (m === "court") host.navigate("trlab_cancha__" + t.id);
+                    else if (m === "analysis") host.navigate("trlab_analisis__" + t.id);
                     else if (m === "eval") openEvaluationModal(t, function () { draw(); });
                     else if (m === "preview") previewTraining(t);
                     else if (m === "dupdate") duplicateToDate(t);
@@ -780,7 +783,7 @@
     // ------------------------------------------------------------------
     // Historial básico
     // ------------------------------------------------------------------
-    var histState = { categoria: "", periodo: "90", tema: "" };
+    var histState = { categoria: "", periodo: "90", tema: "", objetivo: "" };
 
     function renderHistory() {
         var list = host.list();
@@ -797,18 +800,19 @@
             '<label class="trl-f"><span>Período</span><select name="periodo">' + opt("30", "Últimos 30 días", histState.periodo) + opt("90", "Últimos 3 meses", histState.periodo) + opt("365", "Último año", histState.periodo) + opt("", "Todo", histState.periodo) + "</select></label>" +
             '<label class="trl-f"><span>Equipo o categoría</span><select name="categoria">' + opt("", "Todas", histState.categoria) + cats.map(function (c) { return opt(c, c, histState.categoria); }).join("") + "</select></label>" +
             (Object.keys(topics).length ? '<label class="trl-f"><span>Contenido trabajado</span><select name="tema">' + opt("", "Todos", histState.tema) + Object.keys(topics).sort().map(function (x) { return opt(x, x, histState.tema); }).join("") + "</select></label>" : "") +
+            '<label class="trl-f"><span>Objetivo</span><input type="search" name="objetivo" value="' + esc(histState.objetivo) + '" placeholder="Ej.: pase, defensa…" autocomplete="off"></label>' +
             "</form>" +
             '<div class="trl-hist-body"></div></section>';
         var sec = container.querySelector(".trl-hist");
         bindCommon(sec);
         function draw() {
-            var f = { categoria: histState.categoria, tema: histState.tema };
+            var f = { categoria: histState.categoria, tema: histState.tema, objetivo: histState.objetivo };
             if (histState.periodo) f.desde = C().addDays(today(), -Number(histState.periodo));
             var items = C().historyList(host.list(), new Date(), f, topicOfBlock);
             var s = C().historySummary(items, topicOfBlock);
             var body = sec.querySelector(".trl-hist-body");
             if (!items.length) {
-                body.innerHTML = '<div class="trl-empty"><p><strong>No hay sesiones anteriores en este período.</strong></p><p>Probá con un período más amplio u otra categoría.</p></div>';
+                body.innerHTML = '<div class="trl-empty"><p><strong>No hay sesiones anteriores con estos filtros.</strong></p><p>Probá con un período más amplio, otra categoría u otro objetivo.</p></div>';
                 return;
             }
             var maxT = s.topics.length ? s.topics[0].minutes : 0;
@@ -827,7 +831,9 @@
                         '<div class="trl-hrow-date">' + esc(fmtDate(t)) + "</div>" +
                         '<div class="trl-hrow-main"><h4><a href="#" class="trl-card-link" data-open="' + esc(t.id) + '">' + esc(t.nombre || "Entrenamiento sin nombre") + "</a></h4>" +
                         '<p class="trl-lc-meta">' + (t.categoria ? '<span class="trl-lc-cat">' + esc(t.categoria) + "</span>" : "") + "<span>" + C().totalMinutes(t) + " min planificados</span>" + (C().realMinutesOf(t) != null ? '<span class="trl-real">' + C().realMinutesOf(t) + " min reales</span>" : "") + (tp.length ? "<span>" + esc(tp.slice(0, 3).join(", ")) + (tp.length > 3 ? "…" : "") + "</span>" : "") + "</p>" +
-                        (o.principal ? '<p class="trl-hrow-obj">' + esc(o.principal) + "</p>" : "") + "</div>" +
+                        (o.principal ? '<p class="trl-hrow-obj">' + esc(o.principal) + "</p>" : "") +
+                        (t.evaluacion && String(t.evaluacion.retomar || "").trim() ? '<p class="trl-hrow-note"><strong>A retomar:</strong> ' + esc(String(t.evaluacion.retomar).trim()) + "</p>" : "") +
+                        (t.evaluacion && String(t.evaluacion.observaciones || "").trim() ? '<p class="trl-hrow-note"><strong>Observaciones:</strong> ' + esc(String(t.evaluacion.observaciones).trim()) + "</p>" : "") + "</div>" +
                         '<div class="trl-hrow-side">' + (t.estado ? statusPill(t.estado) : "") +
                         (t.evaluacion ? '<button type="button" class="trl-evalchip" data-eval="' + esc(t.id) + '" title="Editar evaluación">' + icon("check") + "Evaluado" + (t.evaluacion.valoracion ? " · " + esc(C().ratingLabel(t.evaluacion.valoracion)) : "") + "</button>"
                             : '<span class="trl-noeval">No evaluado</span><button type="button" class="tb-btn tb-btn--small" data-eval="' + esc(t.id) + '">Evaluar</button>') + "</div>" +
@@ -838,9 +844,17 @@
                     return '<li><span class="trl-topic-name">' + esc(x.topic) + '</span><span class="trl-topic-bar"><span style="width:' + Math.max(4, Math.round(x.minutes / maxT * 100)) + '%"></span></span><span class="trl-topic-min">' + x.minutes + " min</span></li>";
                 }).join("") + "</ul>" : '<p class="ac-muted">Ninguna actividad de estas sesiones viene de la Academia.</p>') +
                 (s.unclassified ? '<p class="ac-muted trl-note">' + s.unclassified + " min en actividades propias o sin clasificar.</p>" : "") +
-                "</aside></div>";
+                "</aside></div>" +
+                '<section class="trl-panel trl-hist-trend"><h3>Minutos por semana</h3>' + trendHtml(C().weeklyTrend(items, 12)) + "</section>" +
+                historyExtrasHtml(items) +
+                '<details class="trl-panel trl-hist-method"><summary><h3>Análisis metodológico del período</h3><span class="ac-muted">Distribución del tiempo, oposición, tipo de tarea y contenidos de todas estas sesiones (planificado)</span></summary>' +
+                analysisHtml(C().methodologyMany(items, methodInfo), "historial") + "</details>";
         }
-        sec.querySelector(".trl-filters").addEventListener("change", function (e) { histState[e.target.name] = e.target.value; draw(); });
+        var hf = sec.querySelector(".trl-filters");
+        hf.addEventListener("change", function (e) { histState[e.target.name] = e.target.value; draw(); });
+        hf.addEventListener("submit", function (e) { e.preventDefault(); });
+        var objTimer = null;
+        hf.elements.objetivo.addEventListener("input", function (e) { histState.objetivo = e.target.value; root.clearTimeout(objTimer); objTimer = root.setTimeout(draw, 250); });
         sec.addEventListener("click", function (e) {
             if (e.target.closest(".trl-card-link")) e.preventDefault();
             var ev = e.target.closest("[data-eval]");
@@ -1058,7 +1072,7 @@
         try { root.localStorage.setItem(EXPORT_PREFS_KEY, JSON.stringify({ formato: formato, incluir: cur.all })); } catch (e) { /* solo comodidad */ }
     }
     function printTraining(t, formato, incluir, preview) {
-        host.print(t, { formato: formato, incluir: incluir, preview: !!preview, exerciseFor: itemForBlock, topicOf: topicOfBlock });
+        host.print(t, { formato: formato, incluir: incluir, preview: !!preview, exerciseFor: itemForBlock, topicOf: topicOfBlock, methodInfo: methodInfo });
     }
     /** Vista previa directa con el último formato elegido; el documento trae su propio botón Descargar. */
     function previewTraining(t) {
@@ -1498,7 +1512,9 @@
     function continuityHtml() {
         if (ed.mode !== "training" || !ed.t.categoria || !ed.t.fecha) return "";
         var n = C().neighbors(host.list(), ed.t);
-        if (!n.prev && !n.next) return "";
+        var pend = C().previousPending(host.list(), ed.t);
+        var pendHtml = pend ? '<button type="button" class="trl-cont-item trl-cont-pend" data-nav="trlab_editor__' + esc(pend.id) + '"><span class="trl-cont-label">Para retomar · evaluación del ' + esc(fmtDate({ fecha: pend.fecha })) + "</span><strong>" + esc(pend.texto) + '</strong><span class="trl-cont-meta">' + esc(pend.nombre || "Sesión anterior") + "</span></button>" : "";
+        if (!n.prev && !n.next) return pendHtml ? '<div class="trl-cont">' + pendHtml + "</div>" : "";
         function one(t, label) {
             if (!t) return "";
             var o = t.objetivos || {};
@@ -1508,7 +1524,7 @@
                 "<strong>" + esc(t.nombre || "Sin nombre") + "</strong>" +
                 '<span class="trl-cont-meta">' + esc([o.principal, tp.slice(0, 3).join(", ")].filter(Boolean).join(" · ") || C().exerciseCount(t) + " ejercicios · " + C().totalMinutes(t) + " min") + "</span></button>";
         }
-        return '<div class="trl-cont" aria-label="Continuidad con otras sesiones de ' + esc(ed.t.categoria) + '">' + one(n.prev, "Sesión anterior") + one(n.next, "Próxima sesión") + "</div>";
+        return '<div class="trl-cont" aria-label="Continuidad con otras sesiones de ' + esc(ed.t.categoria) + '">' + pendHtml + one(n.prev, "Sesión anterior") + one(n.next, "Próxima sesión") + "</div>";
     }
 
     function openEditorMenu(btn) {
@@ -1522,9 +1538,10 @@
             });
             return;
         }
-        popMenu(btn, [["court", "Modo cancha", "play"], ["eval", ed.t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
+        popMenu(btn, [["court", "Modo cancha", "play"], ["analysis", "Análisis de la sesión", "chart"], ["eval", ed.t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
             flush();
             if (m === "court") host.navigate("trlab_cancha__" + ed.t.id);
+            else if (m === "analysis") host.navigate("trlab_analisis__" + ed.t.id);
             else if (m === "eval") openEvaluationModal(host.get(ed.t.id) || ed.t, function (nt) { if (ed) ed.baseUpdatedAt = nt && nt.updated_at || ed.baseUpdatedAt; host.navigate("trlab_editor__" + nt.id); });
             else if (m === "tpl") saveAsTemplate(ed.t);
             else if (m === "dupdate") duplicateToDate(ed.t);
@@ -2807,6 +2824,146 @@
         }
         form.addEventListener("submit", function (e) { e.preventDefault(); save(); });
         m.footer.querySelector("[data-ok]").addEventListener("click", save);
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 7 · Análisis metodológico (sesión e historial)
+    // ------------------------------------------------------------------
+    /** Datos metodológicos reales de la ficha de una actividad; null si no tiene ficha. */
+    function methodInfo(b) {
+        var r = b && b.academy_ref;
+        if (!r) return null;
+        var hit = catalog().byKey[r.exercise_key || (r.article_id + ":" + r.exercise_id)];
+        if (!hit) return null;
+        var ex = hit.item.ex || {}, m = ex.meta || {};
+        var plain = function (x) { return Ex() && Ex().plain ? Ex().plain(x) : String(x || ""); };
+        var works = (Array.isArray(ex.works) ? ex.works : []).map(plain).filter(Boolean);
+        return {
+            source: hit.row.source,
+            topic: hit.row.topic,
+            tipo: m.tipo || null,
+            // Oposición: el dato de la ficha; si no está, lo que muestra su pizarra (defensores dibujados),
+            // igual que el filtro de la biblioteca. Sin dato ni pizarra queda sin clasificar.
+            opposition: typeof m.opposition === "boolean" ? m.opposition : ex.board && Ex() && Ex().hasOpposition ? Ex().hasOpposition(hit.item) : undefined,
+            // Toma de decisiones: solo si la ficha lo declara (contenido "Toma de decisiones" o "Lectura …").
+            decision: works.some(function (w) { return /^(toma de decisiones|lectura\b)/i.test(w); }),
+            works: works
+        };
+    }
+
+    function pctOf(v, total) { return total > 0 ? Math.round(v / total * 100) : 0; }
+
+    function barList(rows, total, opts) {
+        opts = opts || {};
+        var max = rows.reduce(function (s, r) { return Math.max(s, r.minutes); }, 0);
+        if (!rows.length) return '<p class="ac-muted">' + esc(opts.empty || "Sin datos.") + "</p>";
+        return '<ul class="trl-topics trl-an-bars">' + rows.map(function (r) {
+            var w = max ? Math.max(3, Math.round(r.minutes / (opts.relative ? max : total) * 100)) : 0;
+            var tip = r.label + ": " + r.minutes + " min" + (opts.noPct ? "" : " (" + pctOf(r.minutes, total) + "%)") + (r.note ? " · " + r.note : "");
+            return '<li title="' + esc(tip) + '"><span class="trl-topic-name">' + (r.color ? '<span class="trl-dot" style="background:' + C().colorHex(r.color) + '"></span>' : "") + esc(r.label) + (r.note ? ' <small class="ac-muted">' + esc(r.note) + "</small>" : "") + "</span>" +
+                '<span class="trl-topic-min">' + r.minutes + " min" + (opts.noPct ? "" : " · " + pctOf(r.minutes, total) + "%") + "</span>" +
+                '<span class="trl-topic-bar' + (r.none ? " is-none" : "") + '"><span style="width:' + w + '%"></span></span></li>';
+        }).join("") + "</ul>";
+    }
+
+    /** Barra partida en 2 categorías + «sin clasificar», con leyenda que da los valores en texto. */
+    function splitBar(title, parts, total, help) {
+        parts = parts.filter(function (p) { return p.kind !== "none" || p.minutes > 0; });
+        var segs = parts.filter(function (p) { return p.minutes > 0; });
+        return '<div class="trl-split"><div class="trl-split-head"><h4>' + esc(title) + "</h4>" + (help ? '<small class="ac-muted">' + esc(help) + "</small>" : "") + "</div>" +
+            '<div class="trl-split-bar" role="img" aria-label="' + esc(title + ": " + parts.map(function (p) { return p.label + " " + p.minutes + " min"; }).join(", ")) + '">' +
+            segs.map(function (p) { return '<span class="trl-seg trl-seg--' + p.kind + '" style="flex-grow:' + p.minutes + '" title="' + esc(p.label + ": " + p.minutes + " min (" + pctOf(p.minutes, total) + "%)") + '"></span>'; }).join("") + "</div>" +
+            '<ul class="trl-split-legend">' + parts.map(function (p) {
+                return '<li><span class="trl-key trl-seg--' + p.kind + '"></span>' + esc(p.label) + " <strong>" + p.minutes + " min</strong> <span class=\"ac-muted\">" + pctOf(p.minutes, total) + "%</span></li>";
+            }).join("") + "</ul></div>";
+    }
+
+    function analysisHtml(m, scope) {
+        if (!m.active) return '<p class="ac-muted">' + (scope === "historial" ? "No hay actividades en estas sesiones." : "Todavía no hay actividades para analizar.") + "</p>";
+        var label = function (id) { return Ex() && Ex().taskTypeLabel ? Ex().taskTypeLabel(id) || id : id; };
+        var areas = m.areas.map(function (a) { return { label: a.label, minutes: a.minutes }; });
+        if (m.areaNone) areas.push({ label: "Sin clasificar", minutes: m.areaNone, none: true, note: "actividades propias o sin ficha" });
+        var tipos = m.tipos.map(function (x) { return { label: label(x.id), minutes: x.minutes }; });
+        if (m.tipoNone) tipos.push({ label: "Sin clasificar", minutes: m.tipoNone, none: true, note: "la ficha no indica el tipo" });
+        return '<div class="trl-an">' +
+            '<p class="trl-an-sum">' + (scope === "historial" ? m.sessions + (m.sessions === 1 ? " sesión · " : " sesiones · ") : "") + "<strong>" + m.active + " min</strong> de actividades" + (m.pauses ? " · " + m.pauses + " min de pausas (fuera del análisis)" : "") + " · " + pctOf(m.classified, m.active) + "% con ficha de la Academia</p>" +
+            '<section class="trl-an-sec"><h3>Distribución del tiempo</h3><p class="ac-muted trl-note">Cada minuto cuenta una sola vez.</p>' +
+            '<div class="trl-an-grid">' +
+            (scope === "historial" ? "" : '<div><h4>Por bloque</h4>' + barList(m.blocks.map(function (b) { return { label: b.label, minutes: b.minutes, color: b.color }; }), m.active) + "</div>") +
+            '<div><h4>Por fundamento o área</h4>' + barList(areas, m.active) + "</div></div></section>" +
+            '<section class="trl-an-sec"><h3>Características metodológicas</h3><p class="ac-muted trl-note">Salen de los datos cargados en cada ficha. Lo que la ficha no indica queda «sin clasificar».</p>' +
+            splitBar("Trabajo individual y colectivo", [{ label: "Individual (Fundamentos)", minutes: m.work.individual, kind: "a" }, { label: "Colectivo (Tactical Lab)", minutes: m.work.colectivo, kind: "b" }, { label: "Sin clasificar", minutes: m.work.none, kind: "none" }], m.active, "Según el área de la Academia de la que viene el ejercicio") +
+            splitBar("Oposición", [{ label: "Con oposición", minutes: m.opposition.con, kind: "a" }, { label: "Sin oposición", minutes: m.opposition.sin, kind: "b" }, { label: "Sin clasificar", minutes: m.opposition.none, kind: "none" }], m.active, "Dato de la ficha o, si falta, defensores dibujados en su pizarra") +
+            splitBar("Toma de decisiones", [{ label: "La ficha trabaja lectura o decisión", minutes: m.decision.si, kind: "a" }, { label: "No figura en la ficha", minutes: m.decision.no, kind: "b" }, { label: "Sin clasificar", minutes: m.decision.none, kind: "none" }], m.active) +
+            '<div class="trl-an-types"><h4>Tipo de tarea</h4><p class="ac-muted trl-note">Analítico, juego reducido, global y las demás formas con que está planteado cada ejercicio.</p>' + barList(tipos, m.active) + "</div></section>" +
+            '<section class="trl-an-sec"><h3>Contenidos presentes</h3><p class="ac-muted trl-note">Todo lo que trabaja cada ejercicio, además de su área principal. Un ejercicio suma en varios contenidos, así que estos minutos se superponen y no suman el total.</p>' +
+            barList(m.presence.slice(0, 12).map(function (p) { return { label: p.label, minutes: p.minutes, note: "en " + p.count + (p.count === 1 ? " ejercicio" : " ejercicios") }; }), m.active, { relative: true, noPct: true, empty: "Ningún ejercicio indica contenidos secundarios." }) +
+            (m.presence.length > 12 ? '<p class="ac-muted trl-note">Y ' + (m.presence.length - 12) + " contenidos más.</p>" : "") + "</section>" +
+            '<p class="trl-an-foot ac-muted">No hay porcentajes ideales: una sesión puede dedicar casi todo el tiempo a un solo objetivo y estar bien planteada. Esto es para mirar la sesión, no para calificarla.</p>' +
+            "</div>";
+    }
+
+    function renderAnalysis(id) {
+        var t = host.get(id);
+        if (!t) {
+            container.innerHTML = '<section class="trl"><div class="trl-empty"><p><strong>No encontramos ese entrenamiento.</strong></p><button type="button" class="tb-btn" data-nav="trlab_lista">Ir a Mis entrenamientos</button></div></section>';
+            bindCommon(container.querySelector(".trl"));
+            return;
+        }
+        var m = C().methodology(t, methodInfo);
+        container.innerHTML = '<section class="trl trl-analysis">' +
+            '<header class="trl-pagehead"><div><p class="trl-kicker">Análisis de la sesión</p><h2>' + esc(t.nombre || "Entrenamiento") + "</h2>" +
+            '<p class="ac-muted">' + esc([t.categoria, t.fecha ? fmtDate(t) : "", C().totalMinutes(t) + " min planificados"].filter(Boolean).join(" · ")) + "</p></div>" +
+            '<div class="trl-pagehead-actions"><button type="button" class="tb-btn" data-nav="trlab_editor__' + esc(t.id) + '">' + icon("back") + "Volver al editor</button></div></header>" +
+            '<div class="trl-panel">' + analysisHtml(m, "sesion") + "</div></section>";
+        bindCommon(container.querySelector(".trl-analysis"));
+    }
+
+    /** Tendencia semanal: minutos planificados y reales (misma escala, un solo eje). */
+    function trendHtml(weeks) {
+        if (weeks.length < 2) return '<p class="ac-muted">Hace falta al menos dos semanas con sesiones para ver una tendencia.</p>';
+        var max = weeks.reduce(function (s, w) { return Math.max(s, w.planned, w.real); }, 0) || 1;
+        var anyReal = weeks.some(function (w) { return w.realKnown; });
+        var dm = function (k) { var p = String(k).split("-"); return p[2] + "/" + p[1]; };
+        return '<div class="trl-trend" role="img" aria-label="Minutos por semana">' + weeks.map(function (w) {
+            var tip = "Semana del " + dm(w.week) + ": " + w.sessions + (w.sessions === 1 ? " sesión, " : " sesiones, ") + w.planned + " min planificados" + (w.realKnown ? ", " + w.real + " min reales en " + w.realKnown : ", sin minutos reales");
+            return '<div class="trl-trend-col" title="' + esc(tip) + '"><div class="trl-trend-bars">' +
+                '<span class="trl-seg--a" style="height:' + Math.max(2, Math.round(w.planned / max * 100)) + '%"></span>' +
+                (anyReal ? '<span class="trl-seg--b" style="height:' + (w.realKnown ? Math.max(2, Math.round(w.real / max * 100)) : 0) + '%"></span>' : "") +
+                '</div><span class="trl-trend-x">' + dm(w.week) + "</span></div>";
+        }).join("") + "</div>" +
+            '<ul class="trl-split-legend"><li><span class="trl-key trl-seg--a"></span>Planificados</li>' + (anyReal ? '<li><span class="trl-key trl-seg--b"></span>Reales (solo sesiones registradas)</li>' : '<li class="ac-muted">Todavía no hay minutos reales registrados.</li>') + "</ul>" +
+            '<details class="trl-trend-table"><summary>Ver como tabla</summary><table><thead><tr><th>Semana</th><th>Sesiones</th><th>Planificados</th><th>Reales</th></tr></thead><tbody>' +
+            weeks.map(function (w) { return "<tr><td>" + dm(w.week) + "</td><td>" + w.sessions + "</td><td>" + w.planned + "</td><td>" + (w.realKnown ? w.real + (w.realKnown < w.sessions ? " (" + w.realKnown + " de " + w.sessions + ")" : "") : "–") + "</td></tr>"; }).join("") +
+            "</tbody></table></details>";
+    }
+
+    var RESULT_TXT = { logrado: "Logrado", parcial: "Parcial", no_logrado: "No logrado", no_observado: "No observado" };
+
+    function historyExtrasHtml(items) {
+        var cont = C().objectiveContinuity(items);
+        var res = C().objectiveResults(items);
+        var pend = C().pendingContents(items);
+        var linkTo = function (id, txt) { return '<a href="#" class="trl-card-link" data-open="' + esc(id) + '">' + esc(txt) + "</a>"; };
+        var dateTxt = function (f) { return f ? fmtDate({ fecha: f }) : "Sin fecha"; };
+        var totalObj = res.logrado + res.parcial + res.no_logrado + res.no_observado;
+        return '<div class="trl-hist-grid trl-hist-grid--extra">' +
+            '<section class="trl-panel"><h3>Evaluaciones</h3>' +
+            (res.evaluated
+                ? '<p class="ac-muted trl-note">' + res.evaluated + (res.evaluated === 1 ? " sesión evaluada" : " sesiones evaluadas") + (res.notEvaluated ? " · " + res.notEvaluated + " sin evaluar (no cuentan)" : "") + ".</p>" +
+                  (totalObj ? '<ul class="trl-results">' + ["logrado", "parcial", "no_logrado", "no_observado"].map(function (k) { return "<li><strong>" + res[k] + "</strong><span>" + RESULT_TXT[k] + "</span></li>"; }).join("") + "</ul>" : '<p class="ac-muted">Las sesiones evaluadas no tenían objetivos cargados.</p>')
+                : '<p class="ac-muted">Ninguna sesión de este período fue evaluada. Se muestran como «No evaluado», sin resultado.</p>') +
+            "<h3 class=\"trl-mt\">Contenidos a retomar</h3>" +
+            (pend.length ? '<ul class="trl-pend">' + pend.slice(0, 8).map(function (p) { return "<li><span class=\"ac-muted\">" + esc(dateTxt(p.fecha)) + " · " + linkTo(p.id, p.nombre || "Sesión") + "</span><p>" + esc(p.texto) + "</p></li>"; }).join("") + "</ul>"
+                : '<p class="ac-muted">No hay contenidos a retomar anotados en las evaluaciones.</p>') +
+            "</section>" +
+            '<section class="trl-panel"><h3>Continuidad de objetivos</h3><p class="ac-muted trl-note">Objetivos que se repiten en más de una sesión (mismo texto), con el resultado de cada una cuando se evaluó.</p>' +
+            (cont.length ? '<ul class="trl-contobj">' + cont.slice(0, 8).map(function (o) {
+                return "<li><strong>" + esc(o.texto) + '</strong> <span class="ac-muted">' + o.sesiones.length + " sesiones</span><div class=\"trl-contobj-ses\">" + o.sesiones.slice(0, 8).map(function (s) {
+                    return '<a href="#" class="trl-card-link trl-chip-s' + (s.resultado ? " is-" + s.resultado : "") + '" data-open="' + esc(s.id) + '">' + esc(s.fecha ? fmtDate({ fecha: s.fecha }) : "Sin fecha") + " · " + esc(s.resultado ? RESULT_TXT[s.resultado] : "No evaluado") + "</a>";
+                }).join("") + "</div></li>";
+            }).join("") + "</ul>" : '<p class="ac-muted">Ningún objetivo se repite en este período.</p>') +
+            "</section></div>";
     }
 
     return {

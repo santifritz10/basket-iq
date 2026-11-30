@@ -190,7 +190,27 @@
                 '<div><h3 class="h3">Por bloque</h3>' + (secs.length ? bars(secs.map(function (s) { return [s.section.nombre, s.minutes, sectionColor(s)]; })) : '<p class="muted">Sin bloques con minutos.</p>') + "</div>" +
                 '<div><h3 class="h3">Por área de la Academia</h3>' + (tk.length ? bars(tk.map(function (k) { return [k, topics[k]]; })) : '<p class="muted">Ninguna actividad viene de la Academia.</p>') + "</div>" +
                 "</div>" +
-                '<p class="kv">Ejercicios de la Academia: <strong>' + academy + " min</strong> · Actividades propias: <strong>" + own + " min</strong>" + (pauses ? " · Pausas: <strong>" + pauses + " min</strong>" : "") + "</p>";
+                '<p class="kv">Ejercicios de la Academia: <strong>' + academy + " min</strong> · Actividades propias: <strong>" + own + " min</strong>" + (pauses ? " · Pausas: <strong>" + pauses + " min</strong>" : "") + "</p>" +
+                metodologia();
+        }
+
+        // Características metodológicas (fase 7): solo con los datos de cada ficha; lo demás, sin clasificar.
+        function metodologia() {
+            if (!Core || !Core.methodology || !env.methodInfo) return "";
+            var m = Core.methodology(ent, env.methodInfo);
+            if (!m.active) return "";
+            var row = function (label, parts) {
+                return "<tr><td>" + esc(label) + "</td>" + parts.map(function (p) { return "<td>" + esc(p[0]) + ": <strong>" + p[1] + " min</strong> (" + pct(p[1], m.active) + "%)</td>"; }).join("") + "</tr>";
+            };
+            var tipos = m.tipos.map(function (x) { return (env.taskTypeLabel ? env.taskTypeLabel(x.id) || x.id : x.id) + " " + x.minutes + " min"; });
+            if (m.tipoNone) tipos.push("sin clasificar " + m.tipoNone + " min");
+            return '<h3 class="h3">Características metodológicas</h3><table class="tbl"><tbody>' +
+                row("Trabajo", [["Individual", m.work.individual], ["Colectivo", m.work.colectivo], ["Sin clasificar", m.work.none]]) +
+                row("Oposición", [["Con", m.opposition.con], ["Sin", m.opposition.sin], ["Sin clasificar", m.opposition.none]]) +
+                row("Toma de decisiones", [["En la ficha", m.decision.si], ["No figura", m.decision.no], ["Sin clasificar", m.decision.none]]) +
+                '</tbody></table><p class="kv">Tipo de tarea: ' + esc(tipos.join(" · ")) + "</p>" +
+                (m.presence.length ? '<p class="kv">Contenidos presentes (se superponen): ' + esc(m.presence.slice(0, 8).map(function (p) { return p.label + " " + p.minutes + " min"; }).join(" · ")) + "</p>" : "") +
+                '<p class="muted">Datos de las fichas de la Academia. Sin porcentajes ideales: es para mirar la sesión, no para calificarla.</p>';
         }
 
         function notasGenerales() {

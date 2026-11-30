@@ -418,3 +418,86 @@ test("copias y plantillas no heredan la ejecución ni la evaluación", () => {
   assert.equal(tpl.ejecucion, undefined);
   assert.equal(tpl.evaluacion, undefined);
 });
+
+// ---------------- Fase 7: análisis ----------------
+function f7Training(over) {
+  return Object.assign({
+    id: 701, nombre: "Análisis", fecha: "2026-11-10", categoria: "U15", estado: "realizado",
+    objetivos: { principal: "Mejorar el pase", secundarios: ["Defensa del balón"] },
+    bloques: [
+      { id: 1, tipo_bloque: "calentamiento", titulo: "Movilidad", duracion_minutos: 10, orden: 0 },
+      { id: 2, tipo_bloque: "fundamentos", titulo: "Pase", duracion_minutos: 20, orden: 1, academy_ref: { exercise_key: "a:pase" } },
+      { id: 3, tipo_bloque: "pausa", titulo: "Agua", duracion_minutos: 5, orden: 2 },
+      { id: 4, tipo_bloque: "juego", titulo: "3c3", duracion_minutos: 15, orden: 3, academy_ref: { exercise_key: "b:3c3" } }
+    ]
+  }, over || {});
+}
+const f7Info = (b) => {
+  const k = b.academy_ref && b.academy_ref.exercise_key;
+  if (k === "a:pase") return { source: "fundamentos", topic: "Pase y recepción", tipo: "analitico", opposition: false, decision: false, works: ["Pase de pecho", "Pase picado", "Pase y recepción"] };
+  if (k === "b:3c3") return { source: "tactical", topic: "Ventajas", tipo: "juego-reducido", opposition: true, decision: true, works: ["Pase picado", "Lectura de la ayuda"] };
+  return null;
+};
+
+test("análisis: minutos exclusivos sin contar dos veces, presencia aparte y sin clasificar explícito", () => {
+  const m = C.methodology(f7Training(), f7Info);
+  assert.equal(m.total, 50);
+  assert.equal(m.pauses, 5);
+  assert.equal(m.active, 45);
+  // Áreas: cada minuto una sola vez; la actividad propia queda sin clasificar.
+  assert.deepEqual(m.areas, [{ label: "Pase y recepción", minutes: 20 }, { label: "Ventajas", minutes: 15 }]);
+  assert.equal(m.areaNone, 10);
+  assert.equal(m.areas.reduce((s, a) => s + a.minutes, 0) + m.areaNone, m.active);
+  assert.deepEqual(m.work, { individual: 20, colectivo: 15, none: 10 });
+  assert.deepEqual(m.opposition, { con: 15, sin: 20, none: 10 });
+  assert.deepEqual(m.decision, { si: 15, no: 20, none: 10 });
+  assert.deepEqual(m.tipos, [{ id: "analitico", minutes: 20 }, { id: "juego-reducido", minutes: 15 }]);
+  assert.equal(m.tipoNone, 10);
+  // Presencia: "Pase picado" aparece en las dos (35 min), el área principal no se repite como secundario.
+  const picado = m.presence.find((p) => p.label === "Pase picado");
+  assert.deepEqual([picado.minutes, picado.count], [35, 2]);
+  assert.ok(!m.presence.some((p) => p.label === "Pase y recepción"));
+  // El bloque de pausa no aparece en la distribución por bloques.
+  assert.equal(m.blocks.reduce((s, b) => s + b.minutes, 0), 45);
+});
+
+test("análisis: un ejercicio sin tipo ni oposición cargados queda sin clasificar, no se inventa", () => {
+  const m = C.methodology(f7Training(), (b) => (b.academy_ref ? { source: "otros", topic: null, works: [] } : null));
+  assert.equal(m.opposition.none, 45);
+  assert.equal(m.tipoNone, 45);
+  assert.equal(m.areaNone, 45);
+  assert.equal(m.work.none, 45);
+  assert.deepEqual(m.decision, { si: 0, no: 35, none: 10 });
+});
+
+test("historial ampliado: filtro por objetivo, continuidad, resultados, pendientes y tendencia", () => {
+  const a = f7Training({ id: 1, fecha: "2026-11-03", evaluacion: { objetivos: [{ texto: "Mejorar el pase", resultado: "parcial" }, { texto: "Defensa del balón", resultado: "no_observado" }], retomar: "Pase picado" }, ejecucion: { estado: "finalizada", items: { "1": { estado: "realizado", ms: 600000 } } } });
+  const b = f7Training({ id: 2, fecha: "2026-11-10", objetivos: { principal: "mejorar el PASE" } });
+  const c = f7Training({ id: 3, fecha: "2026-11-11", objetivos: { principal: "Tiro" }, estado: "cancelado" });
+  const items = C.historyList([a, b, c], new Date(2026, 11, 1), { objetivo: "pase" });
+  assert.deepEqual(items.map((t) => t.id), [2, 1]);
+  const cont = C.objectiveContinuity([a, b, c]);
+  assert.equal(cont.length, 1);
+  assert.equal(cont[0].sesiones.length, 2);
+  // La sesión sin evaluación queda como no evaluada (null), nunca como "no logrado".
+  assert.deepEqual(cont[0].sesiones.map((s) => s.resultado).sort(), ["parcial", null].sort());
+  const r = C.objectiveResults([a, b, c]);
+  assert.deepEqual([r.parcial, r.no_observado, r.no_logrado, r.evaluated, r.notEvaluated], [1, 1, 0, 1, 1]);
+  assert.deepEqual(C.pendingContents([a, b]).map((p) => p.texto), ["Pase picado"]);
+  const w = C.weeklyTrend([a, b, c]);
+  assert.equal(w.length, 2);
+  assert.deepEqual([w[0].planned, w[0].real, w[0].realKnown], [50, 10, 1]);
+  assert.deepEqual([w[1].planned, w[1].realKnown], [50, 0]);
+  // Continuidad en el editor: lo pendiente de la sesión anterior evaluada.
+  const next = f7Training({ id: 9, fecha: "2026-11-20", estado: "planificado" });
+  assert.equal(C.previousPending([a, b, next], next).texto, "Pase picado");
+  assert.equal(C.previousPending([a, b, next], a), null);
+});
+
+test("continuidad de objetivos: un objetivo repetido dentro de la misma sesión cuenta una vez", () => {
+  const a = f7Training({ id: 1, objetivos: { principal: "Defensa", secundarios: ["defensa"] } });
+  const b = f7Training({ id: 2, objetivos: { principal: "Defensa" } });
+  const c = C.objectiveContinuity([a, b]);
+  assert.equal(c[0].sesiones.length, 2);
+  assert.equal(C.objectiveContinuity([a]).length, 0);
+});
