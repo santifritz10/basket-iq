@@ -157,8 +157,25 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Diseño A4:** logo oficial (PNG incrustado, el mismo de los correos), naranja sobre fondo blanco, sin fondos oscuros, encabezado de ejercicio que no queda solo al final de la hoja, fotogramas que no se cortan, numeración "Página X de Y" y nombre del entrenamiento al pie (márgenes de página de Chrome/Edge; Safari y Firefox no los muestran y queda el pie de documento al final).
 - La variante elegida usa su pizarra propia cuando la tiene (la misma lógica de antes).
 
+### Fase 6 · Modo cancha y evaluación posterior
+- **Entrada:** botón "Modo cancha" en el editor y en los menús de Mis entrenamientos, calendario y editor (ruta `trlab_cancha__<id>`). "Evaluar sesión" en el editor, la lista y el historial.
+- **Pantalla (pensada para el celular):** encabezado con nombre, equipo, ejercicios hechos (n de N, con barra) y tiempo de la sesión. Un ejercicio por vez: bloque, nombre, cronómetro grande "de X min" con lo que queda o lo que se pasó, objetivo, hasta 3 consignas (las propias primero), organización, a corregir (errores → corrección de la ficha), observaciones propias, pizarra (paso inicial, con "Ver los N pasos") y "Ver ficha completa y simulación". Abajo: el ejercicio siguiente con sus minutos y materiales, la lista de todos los ejercicios (para saltar a cualquiera) y "Terminar sesión".
+- **Controles:** Iniciar, Pausar, Reanudar, Reiniciar, −1/+1 min, Anterior, Siguiente, Hecho (pasa al siguiente pendiente), Omitir y Deshacer. No hay editor dentro del modo cancha.
+- **Cronómetro:** guarda marcas de tiempo (`desde` + milisegundos acumulados por ejercicio), no cuenta segundos en memoria. Si la pantalla se apaga, se cambia de app o se recarga la página, al volver muestra el tiempo correcto (probado recargando con 9 minutos simulados). Mientras corre pide mantener la pantalla encendida (Wake Lock, si el navegador lo permite) y vibra una vez al cumplirse el tiempo (si el teléfono lo permite). **No se promete** que el navegador ejecute nada en segundo plano: el tiempo se recalcula al volver.
+- **Planificado vs. real:** lo que pasa en la cancha se guarda aparte en `ejecucion` (estado, inicio/fin, ejercicio actual, y por ejercicio: estado realizado/omitido/pendiente, ms y minutos agregados). Los bloques, minutos y orden planificados **no cambian** (probado). Abrir el modo cancha y mirar no guarda nada: se registra con la primera acción. Terminar pasa el entrenamiento a "Realizado".
+- **Evaluación posterior** (`evaluacion`, siempre opcional): rápida (valoración general de 5 niveles, resultado por objetivo y duración real) o con más detalle (dificultades, aspectos positivos, contenidos a retomar, observaciones personales). Lo que no se marca queda **"No observado", nunca "No logrado"**. La duración real sale del cronómetro o se carga a mano; si no hay ninguna, queda "sin registrar". Se puede editar después.
+- **Historial:** minutos reales cuando existen (KPI "real: X min en N sesiones registradas"), sesiones evaluadas, chip "Evaluado · Buena" (abre la evaluación) o botón "Evaluar".
+- **Descargar:** el informe técnico usa la duración real, los ejercicios realizados y omitidos, la valoración, los objetivos con su resultado, dificultades, positivos y contenidos a retomar. Sin datos sigue diciendo "Sin registrar"/"Pendiente". El formato completo suma esas secciones al final solo si la sesión fue evaluada (opción "Evaluación posterior", que solo aparece en ese caso).
+- Copias y plantillas no heredan `ejecucion` ni `evaluacion`. Los entrenamientos del planificador anterior funcionan en el modo cancha sin que se les agreguen secciones.
+- **Offline (punto 33 del pedido):** no está hecho. Sin conexión, lo que se guarda queda en el dispositivo y se sincroniza como el resto de la app cuando vuelve la conexión, pero no hay un modo offline completo (eso es la fase 8).
+
 ## 5. Pruebas
 
+- Fase 6:
+  - `node --test tests/*.test.mjs`: **274 de 274 OK** (7 nuevas: cronómetro con pausa/reanudar/reiniciar por marcas de tiempo, hecho/omitir/tiempo sin tocar lo planificado, anterior/ir a/deshacer, evaluación con "no observado" por defecto y duración sin inventar, minutos reales en el historial, copias y plantillas sin ejecución, informe con evaluación).
+  - Navegador (Chromium emulando celular de 390 px): sesión U15 de 90 min con 7 ejercicios reales → Modo cancha desde el editor, Iniciar, recarga con 9 min simulados (el cronómetro siguió en 09:03 y corriendo), +1 min, Pausar (el tiempo queda quieto), Hecho, Omitir, lista, Anterior, Deshacer, pizarra con 8 pasos, ficha completa, Terminar y evaluar, historial y vista previa del informe. Lo planificado quedó idéntico. Entrenamiento del planificador anterior: abre en el modo cancha y no gana secciones. Sin desborde horizontal a 390 px. Pruebas de fases anteriores repetidas: OK.
+  - Capturas: `/mnt/project-files/training-lab/capturas/fase6-*.png`.
+  - **No verificado:** un teléfono real (pantalla apagada de verdad, Wake Lock y vibración), Safari iOS y la sincronización con Supabase.
 - Fase 5:
   - `node --test tests/*.test.mjs`: **267 de 267 OK** (8 nuevas en `tests/training-pdf.test.mjs`: lectura del texto guardado, formato completo, opciones apagadas que sacan contenido, resumen, informe sin datos inventados, opciones por formato, entrenamiento anterior sin Core, escape de texto).
   - Navegador: sesión U15 de 90 min con 7 ejercicios reales → los 3 formatos en vista previa y PDF (Chromium): completo 15 hojas, resumen 2, informe 2. Opciones apagadas sacan pizarras y correcciones. "Descargar" abre el documento y cierra el diálogo. Entrenamiento del planificador anterior: fecha correcta (24/11/2026), "Pizarras" deshabilitado. Ningún texto "PDF" visible en Training Lab. Diálogo sin desborde a 390 px. Pruebas de fases 1–4 repetidas: OK.
@@ -197,6 +214,7 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Descarga:** depende del diálogo de impresión del navegador y de que permita ventanas emergentes. No hay archivo .pdf generado en el servidor.
 - **Historial:** filtra por período, equipo y contenido; el filtro por objetivo queda para la fase 7 (los objetivos son texto libre y no hay todavía una clasificación confiable).
 - **Arrastrar en el calendario:** usa arrastre nativo del navegador, que en pantallas táctiles no siempre funciona. Para eso está "Cambiar fecha".
+- **Modo cancha:** el tiempo en segundo plano depende del navegador; el cronómetro se recalcula al volver pero no avisa con la pantalla apagada. Wake Lock y vibración no existen en todos los navegadores (Safari iOS no vibra). Sin modo offline completo.
 - **Miniaturas:** se generan en el navegador la primera vez (después quedan en memoria). En equipos lentos la primera carga de la biblioteca puede tardar un poco.
 
 ## 7. Próximas fases (pendientes, no implementadas)
@@ -205,7 +223,6 @@ Según el orden del pedido original:
 
 | Fase | Contenido |
 | --- | --- |
-| 6 · Modo cancha | Interfaz móvil, cronómetro, navegación entre ejercicios, pizarras, registro de ejecución, duración real y evaluación posterior |
 | 7 · Análisis | Distribución temporal, contenidos, características metodológicas, historial ampliado, continuidad de objetivos |
 | 8 · Integraciones | Asistente (solo sobre una sesión armada, nunca para cálculos), Shooting Lab, Seguimiento de jugadores, offline, modelo de juego |
 

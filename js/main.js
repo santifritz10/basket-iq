@@ -920,6 +920,7 @@ function trainingLabRoute(sectionId) {
     if (sectionId === "trlab_historial") return "historial";
     if (sectionId.indexOf("trlab_plantilla__") === 0) return "editor:" + sectionId.slice("trlab_plantilla__".length) + ":plantilla";
     if (sectionId.indexOf("trlab_editor__") === 0) return "editor:" + sectionId.slice("trlab_editor__".length);
+    if (sectionId.indexOf("trlab_cancha__") === 0) return "cancha:" + sectionId.slice("trlab_cancha__".length);
     return null;
 }
 
@@ -5267,6 +5268,7 @@ function getTrainingLabHost(mode) {
         isFavorite: exHost.isFavorite,
         setFavorite: exHost.setFavorite,
         renderBoardThumb: exHost.renderBoardThumb,
+        boardFrames: function (b, max, width) { try { return academyBoardFrames(b, max, width); } catch (e) { return null; } },
         categories: exHost.teams,
         ciclos: getAllCiclos,
         plays: function () {

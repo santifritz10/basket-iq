@@ -1179,8 +1179,12 @@
         var unclassified = 0;
         var cancelled = items.filter(function (t) { return t.estado === "cancelado"; }).length;
         items = items.filter(function (t) { return t.estado !== "cancelado"; });
+        var realMinutes = 0, realKnown = 0, evaluated = 0;
         items.forEach(function (t) {
             minutes += totalMinutes(t);
+            var rm = realMinutesOf(t);
+            if (rm != null) { realMinutes += rm; realKnown++; }
+            if (t.evaluacion) evaluated++;
             if (parseLocalDate(t.fecha)) weeks[weekRange(parseLocalDate(t.fecha)).start] = (weeks[weekRange(parseLocalDate(t.fecha)).start] || 0) + 1;
             (t.bloques || []).forEach(function (b) {
                 if (isPause(b)) return;
@@ -1203,7 +1207,10 @@
             done: items.filter(function (t) { return t.estado === "realizado"; }).length,
             topics: Object.keys(topics).map(function (k) { return { topic: k, minutes: topics[k] }; }).sort(function (x, y) { return y.minutes - x.minutes || x.topic.localeCompare(y.topic); }),
             unclassified: unclassified,
-            cancelled: cancelled
+            cancelled: cancelled,
+            realMinutes: realMinutes,
+            realKnown: realKnown,
+            evaluated: evaluated
         };
     }
 
@@ -1217,6 +1224,261 @@
         var next = same.filter(function (x) { return sortKey(x) > me; }).sort(function (a, b) { return sortKey(a).localeCompare(sortKey(b)); })[0] || null;
         return { prev: prev, next: next };
     }
+
+    // ------------------------------------------------------------------
+    // Modo cancha: ejecución real y evaluación posterior
+    // ------------------------------------------------------------------
+    /*
+     * La ejecución se guarda aparte de lo planificado, en el mismo registro (aditivo):
+     *   ejecucion = {
+     *     estado: "en_curso" | "finalizada",
+     *     iniciada_at, finalizada_at,          (ISO)
+     *     actual: id de la actividad en pantalla,
+     *     corriendo: bool, desde: epoch ms     (cuándo arrancó el tramo actual del cronómetro)
+     *     items: { [id]: { estado: "pendiente"|"realizado"|"omitido", ms, extra_min } }
+     *   }
+     * El cronómetro no cuenta intervalos: guarda marcas de tiempo y reconstruye lo transcurrido
+     * (sirve si la pantalla se apaga o el navegador pausa la pestaña). Nada de esto cambia
+     * bloques, minutos ni orden del entrenamiento.
+     */
+    function courtItems(t) {
+        var out = [];
+        timeline(normalize(t)).sections.forEach(function (s) {
+            s.items.forEach(function (x) { out.push({ item: x.item, section: s.section, start: x.start, end: x.end }); });
+        });
+        return out;
+    }
+
+    function execOf(t) { return t && t.ejecucion && typeof t.ejecucion === "object" ? t.ejecucion : null; }
+
+    function itemState(ex, id) {
+        var r = ex && ex.items && ex.items[String(id)];
+        return { estado: r && r.estado || "pendiente", ms: Math.max(0, num(r && r.ms)), extra_min: num(r && r.extra_min) };
+    }
+
+    /** Milisegundos de la actividad en pantalla, incluido el tramo que está corriendo. */
+    function currentElapsed(ex, nowMs) {
+        if (!ex || ex.actual == null) return 0;
+        var base = itemState(ex, ex.actual).ms;
+        return base + (ex.corriendo && ex.desde != null ? Math.max(0, nowMs - num(ex.desde)) : 0);
+    }
+
+    function elapsedOf(ex, id, nowMs) {
+        if (!ex) return 0;
+        return String(ex.actual) === String(id) ? currentElapsed(ex, nowMs) : itemState(ex, id).ms;
+    }
+
+    /** Arranca (o retoma) la ejecución. No pone a correr el cronómetro: eso lo decide el entrenador. */
+    function startExecution(t, nowMs) {
+        var c = clone(t);
+        var items = courtItems(t);
+        var ex = execOf(c);
+        if (!ex || ex.estado === "finalizada") {
+            ex = { estado: "en_curso", iniciada_at: new Date(nowMs).toISOString(), finalizada_at: null, actual: items.length ? items[0].item.id : null, corriendo: false, desde: null, items: {} };
+        }
+        if (ex.actual == null || !items.some(function (x) { return String(x.item.id) === String(ex.actual); })) {
+            var firstPending = items.filter(function (x) { return itemState(ex, x.item.id).estado === "pendiente"; })[0] || items[0];
+            ex.actual = firstPending ? firstPending.item.id : null;
+        }
+        c.ejecucion = ex;
+        if (c.estado !== "realizado") c.estado = "en_curso";
+        return c;
+    }
+
+    /** Cierra el tramo que está corriendo dentro de la actividad actual (sin pararlo si sigue). */
+    function settle(ex, nowMs, keepRunning) {
+        if (ex.actual == null) return;
+        var key = String(ex.actual);
+        var r = Object.assign({ estado: "pendiente", ms: 0, extra_min: 0 }, ex.items[key] || {});
+        if (ex.corriendo && ex.desde != null) r.ms = Math.max(0, num(r.ms)) + Math.max(0, nowMs - num(ex.desde));
+        ex.items[key] = r;
+        ex.desde = keepRunning && ex.corriendo ? nowMs : null;
+        if (!keepRunning) ex.corriendo = false;
+    }
+
+    /*
+     * Acciones del modo cancha (función pura: devuelve el entrenamiento nuevo).
+     *   start | pause | resume | reset | time(+/-min) | next | prev | goto(id) | done | skip | undo(id) | finish
+     */
+    function courtAction(t, action, nowMs, arg) {
+        var c = clone(t);
+        var ex = execOf(c);
+        if (!ex) { c = startExecution(c, nowMs); ex = c.ejecucion; }
+        ex.items = ex.items || {};
+        var items = courtItems(c);
+        var idx = items.findIndex(function (x) { return String(x.item.id) === String(ex.actual); });
+        function moveTo(i) {
+            if (i < 0 || i >= items.length) return;
+            settle(ex, nowMs, true);
+            ex.actual = items[i].item.id;
+            if (ex.corriendo) ex.desde = nowMs;
+        }
+        function nextPendingFrom(i) {
+            for (var k = i + 1; k < items.length; k++) if (itemState(ex, items[k].item.id).estado === "pendiente") return k;
+            return -1;
+        }
+        function mark(estado) {
+            if (idx < 0) return;
+            settle(ex, nowMs, true);
+            ex.items[String(ex.actual)].estado = estado;
+            var n = nextPendingFrom(idx);
+            if (n >= 0) moveTo(n);
+            else { ex.corriendo = false; ex.desde = null; }
+        }
+        switch (action) {
+            case "start":
+            case "resume":
+                if (ex.actual != null && !ex.corriendo) { ex.corriendo = true; ex.desde = nowMs; }
+                break;
+            case "pause":
+                settle(ex, nowMs, false);
+                break;
+            case "reset":
+                if (ex.actual != null) {
+                    var r0 = Object.assign({ estado: "pendiente", ms: 0, extra_min: 0 }, ex.items[String(ex.actual)] || {});
+                    r0.ms = 0;
+                    ex.items[String(ex.actual)] = r0;
+                    if (ex.corriendo) ex.desde = nowMs;
+                }
+                break;
+            case "time":
+                if (ex.actual != null) {
+                    var r1 = Object.assign({ estado: "pendiente", ms: 0, extra_min: 0 }, ex.items[String(ex.actual)] || {});
+                    var plan = num((items[idx] || {}).item && items[idx].item.duracion_minutos);
+                    r1.extra_min = Math.max(-plan, Math.min(120, num(r1.extra_min) + num(arg)));
+                    ex.items[String(ex.actual)] = r1;
+                }
+                break;
+            case "next": moveTo(idx + 1); break;
+            case "prev": moveTo(idx - 1); break;
+            case "goto":
+                moveTo(items.findIndex(function (x) { return String(x.item.id) === String(arg); }));
+                break;
+            case "done": mark("realizado"); break;
+            case "skip": mark("omitido"); break;
+            case "undo":
+                var key = String(arg != null ? arg : ex.actual);
+                if (ex.items[key]) ex.items[key].estado = "pendiente";
+                break;
+            case "finish":
+                settle(ex, nowMs, false);
+                ex.estado = "finalizada";
+                ex.finalizada_at = new Date(nowMs).toISOString();
+                c.estado = "realizado";
+                break;
+        }
+        return c;
+    }
+
+    /** Resumen de lo realizado frente a lo planificado. Minutos reales solo si se usó el cronómetro. */
+    function executionSummary(t, nowMs) {
+        var ex = execOf(t);
+        var items = courtItems(t);
+        var rows = items.map(function (x, i) {
+            var st = itemState(ex, x.item.id);
+            var ms = elapsedOf(ex, x.item.id, nowMs || 0);
+            return {
+                index: i, id: x.item.id, item: x.item, section: x.section,
+                pause: isPause(x.item),
+                planned: num(x.item.duracion_minutos),
+                target: Math.max(0, num(x.item.duracion_minutos) + st.extra_min),
+                extra: st.extra_min,
+                ms: ms,
+                estado: st.estado
+            };
+        });
+        var realMs = rows.reduce(function (s, r) { return s + r.ms; }, 0);
+        var work = rows.filter(function (r) { return !r.pause; });
+        return {
+            started: !!ex,
+            finished: !!ex && ex.estado === "finalizada",
+            current: ex ? rows.findIndex(function (r) { return String(r.id) === String(ex.actual); }) : -1,
+            running: !!(ex && ex.corriendo),
+            rows: rows,
+            planned: rows.reduce(function (s, r) { return s + r.planned; }, 0),
+            realMs: realMs,
+            realMin: realMs > 0 ? Math.round(realMs / 60000) : null,
+            done: work.filter(function (r) { return r.estado === "realizado"; }),
+            skipped: work.filter(function (r) { return r.estado === "omitido"; }),
+            pending: work.filter(function (r) { return r.estado === "pendiente"; }),
+            total: work.length
+        };
+    }
+
+    function fmtElapsed(ms) {
+        var sec = Math.max(0, Math.floor(num(ms) / 1000));
+        var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+        return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(s).padStart(2, "0");
+    }
+
+    var OBJECTIVE_RESULTS = [
+        ["logrado", "Logrado"],
+        ["parcial", "Parcialmente logrado"],
+        ["no_logrado", "No logrado"],
+        ["no_observado", "No observado"]
+    ];
+    var RATINGS = [[1, "Muy floja"], [2, "Floja"], [3, "Regular"], [4, "Buena"], [5, "Muy buena"]];
+
+    function trainingObjectives(t) {
+        var o = t && t.objetivos || {};
+        return [o.principal].concat(Array.isArray(o.secundarios) ? o.secundarios : []).map(function (x) { return String(x || "").trim(); }).filter(Boolean);
+    }
+
+    /*
+     * Evaluación posterior (opcional, rápida o detallada). Lo que no se marca queda "no_observado":
+     * nunca se interpreta como no logrado. La duración real sale del cronómetro si se usó;
+     * si no, la que escriba el entrenador; si no, queda sin registrar (null).
+     */
+    function buildEvaluation(t, data, nowMs) {
+        data = data || {};
+        var sum = executionSummary(t, nowMs);
+        var given = data.objetivos || {};
+        var valid = OBJECTIVE_RESULTS.map(function (r) { return r[0]; });
+        var manual = num(data.duracion_real_min);
+        var rating = Math.round(num(data.valoracion));
+        var text = function (v) { return String(v || "").trim().slice(0, 2000); };
+        return {
+            modo: data.modo === "detallada" ? "detallada" : "rapida",
+            fecha: new Date(nowMs).toISOString(),
+            valoracion: rating >= 1 && rating <= 5 ? rating : null,
+            objetivos: trainingObjectives(t).map(function (txt, i) {
+                var r = given[i];
+                return { texto: txt, resultado: valid.indexOf(r) >= 0 ? r : "no_observado" };
+            }),
+            duracion_real_min: manual > 0 ? Math.round(manual) : sum.realMin,
+            duracion_real_origen: manual > 0 ? "manual" : sum.realMin != null ? "cronometro" : null,
+            realizados: sum.started ? sum.done.map(function (r) { return r.id; }) : null,
+            omitidos: sum.started ? sum.skipped.map(function (r) { return r.id; }) : null,
+            dificultades: text(data.dificultades),
+            positivos: text(data.positivos),
+            retomar: text(data.retomar),
+            observaciones: text(data.observaciones)
+        };
+    }
+
+    function applyEvaluation(t, evaluation) {
+        var c = clone(t);
+        c.evaluacion = evaluation;
+        if (c.estado !== "cancelado") c.estado = "realizado";
+        return c;
+    }
+
+    function ratingLabel(v) {
+        var r = RATINGS.filter(function (x) { return x[0] === v; })[0];
+        return r ? r[1] : "";
+    }
+
+    /** Duración real conocida: la de la evaluación, o la del cronómetro si la sesión terminó. */
+    function realMinutesOf(t) {
+        if (t && t.evaluacion && num(t.evaluacion.duracion_real_min) > 0) return Math.round(num(t.evaluacion.duracion_real_min));
+        var ex = execOf(t);
+        if (ex && ex.estado === "finalizada") {
+            var s = executionSummary(t, 0);
+            return s.realMin;
+        }
+        return null;
+    }
+
 
     return {
         STATUSES: STATUSES,
@@ -1297,6 +1559,19 @@
         filterTemplates: filterTemplates,
         historyList: historyList,
         historySummary: historySummary,
-        neighbors: neighbors
+        neighbors: neighbors,
+        courtItems: courtItems,
+        startExecution: startExecution,
+        courtAction: courtAction,
+        currentElapsed: currentElapsed,
+        executionSummary: executionSummary,
+        fmtElapsed: fmtElapsed,
+        OBJECTIVE_RESULTS: OBJECTIVE_RESULTS,
+        RATINGS: RATINGS,
+        trainingObjectives: trainingObjectives,
+        buildEvaluation: buildEvaluation,
+        applyEvaluation: applyEvaluation,
+        ratingLabel: ratingLabel,
+        realMinutesOf: realMinutesOf
     };
 });

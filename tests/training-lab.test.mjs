@@ -300,3 +300,121 @@ test("historial: las sesiones canceladas se listan pero no suman al resumen", ()
   assert.equal(s.minutes, 60);
   assert.equal(s.cancelled, 1);
 });
+
+// ---------------- Fase 6: modo cancha ----------------
+function courtTraining() {
+  return {
+    id: 50, nombre: "Cancha", fecha: "2026-12-01", categoria: "U15", estado: "preparado",
+    objetivos: { principal: "Pase", secundarios: ["Defensa"] },
+    bloques: [
+      { id: 1, tipo_bloque: "calentamiento", titulo: "A", duracion_minutos: 10, orden: 0 },
+      { id: 2, tipo_bloque: "pausa", titulo: "Agua", duracion_minutos: 2, orden: 1 },
+      { id: 3, tipo_bloque: "ejercicio", titulo: "B", duracion_minutos: 15, orden: 2 },
+      { id: 4, tipo_bloque: "juego", titulo: "C", duracion_minutos: 20, orden: 3 }
+    ]
+  };
+}
+const MIN = 60000;
+
+test("modo cancha: el cronómetro se reconstruye con marcas de tiempo, con pausas", () => {
+  const T0 = 1_800_000_000_000;
+  let t = C.startExecution(courtTraining(), T0);
+  assert.equal(t.estado, "en_curso");
+  assert.equal(t.ejecucion.actual, 1);
+  assert.equal(t.ejecucion.corriendo, false);
+  t = C.courtAction(t, "start", T0);
+  // La pestaña "se duerme" 3 minutos: al volver, el tiempo sale de la marca, no de intervalos.
+  assert.equal(C.currentElapsed(t.ejecucion, T0 + 3 * MIN), 3 * MIN);
+  t = C.courtAction(t, "pause", T0 + 3 * MIN);
+  assert.equal(C.currentElapsed(t.ejecucion, T0 + 10 * MIN), 3 * MIN, "en pausa no corre");
+  t = C.courtAction(t, "resume", T0 + 10 * MIN);
+  assert.equal(C.currentElapsed(t.ejecucion, T0 + 11 * MIN), 4 * MIN);
+  t = C.courtAction(t, "reset", T0 + 11 * MIN);
+  assert.equal(C.currentElapsed(t.ejecucion, T0 + 12 * MIN), 1 * MIN);
+});
+
+test("modo cancha: hecho, omitir, siguiente y tiempo extra no tocan lo planificado", () => {
+  const T0 = 1_800_000_000_000;
+  const orig = courtTraining();
+  let t = C.courtAction(C.startExecution(orig, T0), "start", T0);
+  t = C.courtAction(t, "time", T0, 5);
+  t = C.courtAction(t, "done", T0 + 12 * MIN);
+  assert.equal(t.ejecucion.actual, 2, "pasa a la siguiente pendiente");
+  assert.equal(t.ejecucion.corriendo, true);
+  t = C.courtAction(t, "done", T0 + 14 * MIN);
+  t = C.courtAction(t, "skip", T0 + 14 * MIN);
+  assert.equal(t.ejecucion.actual, 4);
+  t = C.courtAction(t, "done", T0 + 30 * MIN);
+  const s = C.executionSummary(t, T0 + 30 * MIN);
+  assert.equal(s.rows[0].ms, 12 * MIN);
+  assert.equal(s.rows[0].target, 15);
+  assert.equal(s.rows[2].estado, "omitido");
+  assert.equal(s.done.length, 2);
+  assert.equal(s.skipped.length, 1);
+  assert.equal(s.total, 3, "la pausa no cuenta como ejercicio");
+  assert.equal(s.realMin, 30);
+  assert.equal(s.planned, 47);
+  // Lo planificado queda igual.
+  assert.deepEqual(t.bloques, orig.bloques);
+  t = C.courtAction(t, "finish", T0 + 31 * MIN);
+  assert.equal(t.estado, "realizado");
+  assert.equal(t.ejecucion.estado, "finalizada");
+  assert.equal(C.realMinutesOf(t), 30);
+});
+
+test("modo cancha: anterior, ir a y deshacer", () => {
+  const T0 = 1_800_000_000_000;
+  let t = C.startExecution(courtTraining(), T0);
+  t = C.courtAction(t, "next", T0);
+  t = C.courtAction(t, "next", T0);
+  assert.equal(t.ejecucion.actual, 3);
+  t = C.courtAction(t, "prev", T0);
+  assert.equal(t.ejecucion.actual, 2);
+  t = C.courtAction(t, "goto", T0, 4);
+  t = C.courtAction(t, "skip", T0);
+  assert.equal(C.executionSummary(t, T0).rows[3].estado, "omitido");
+  t = C.courtAction(t, "undo", T0, 4);
+  assert.equal(C.executionSummary(t, T0).rows[3].estado, "pendiente");
+  // Retomar una ejecución en curso no la reinicia.
+  const again = C.startExecution(t, T0 + MIN);
+  assert.equal(again.ejecucion.actual, t.ejecucion.actual);
+});
+
+test("evaluación: lo no marcado queda no observado y la duración real no se inventa", () => {
+  const T0 = 1_800_000_000_000;
+  const plain = courtTraining();
+  const quick = C.buildEvaluation(plain, { valoracion: 4, objetivos: { 0: "logrado" } }, T0);
+  assert.equal(quick.modo, "rapida");
+  assert.deepEqual(quick.objetivos.map((o) => o.resultado), ["logrado", "no_observado"]);
+  assert.equal(quick.duracion_real_min, null, "sin cronómetro ni dato manual queda sin registrar");
+  assert.equal(quick.realizados, null);
+  const manual = C.buildEvaluation(plain, { duracion_real_min: 70, objetivos: { 1: "cualquiera" } }, T0);
+  assert.equal(manual.duracion_real_min, 70);
+  assert.equal(manual.duracion_real_origen, "manual");
+  assert.equal(manual.objetivos[1].resultado, "no_observado");
+  const done = C.applyEvaluation(plain, quick);
+  assert.equal(done.estado, "realizado");
+  assert.deepEqual(done.bloques, plain.bloques);
+  assert.equal(C.ratingLabel(4), "Buena");
+});
+
+test("historial: minutos reales solo de sesiones que los registraron", () => {
+  const a = C.applyEvaluation(courtTraining(), { duracion_real_min: 50, objetivos: [] });
+  const b = Object.assign(courtTraining(), { id: 51 });
+  const s = C.historySummary([a, b]);
+  assert.equal(s.realMinutes, 50);
+  assert.equal(s.realKnown, 1);
+  assert.equal(s.evaluated, 1);
+});
+
+test("copias y plantillas no heredan la ejecución ni la evaluación", () => {
+  const T0 = 1_800_000_000_000;
+  let t = C.courtAction(C.startExecution(courtTraining(), T0), "finish", T0);
+  t = C.applyEvaluation(t, C.buildEvaluation(t, {}, T0));
+  const dup = C.duplicateTraining(t, { newId: 99, now: "x" });
+  assert.equal(dup.ejecucion, undefined);
+  assert.equal(dup.evaluacion, undefined);
+  const tpl = C.templateFromTraining(t, { newId: 98 });
+  assert.equal(tpl.ejecucion, undefined);
+  assert.equal(tpl.evaluacion, undefined);
+});
