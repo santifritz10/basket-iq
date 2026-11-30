@@ -5445,6 +5445,7 @@ function getSeasonLabHost() {
         },
         openTraining: function (id) { loadContent("trlab_editor__" + id); },
         printTraining: function (t) { printEntrenamientoRecord(t, {}); },
+        coach: function () { var u = getCurrentUser(); return u && (u.name || u.username) ? u.name || u.username : ""; },
         navigate: function (route) { loadContent(route); }
     };
 }
