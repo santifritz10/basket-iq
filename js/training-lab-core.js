@@ -658,6 +658,7 @@
         copy.created_at = now;
         copy.updated_at = now;
         delete copy.archivado_at;
+        delete copy.season_ref; // la copia no ocupa el espacio de la temporada del original
         delete copy.ejecucion;
         delete copy.evaluacion;
         copy.secciones = copy.secciones.map(function (s) { var n = uid("sec"); idMap[s.id] = n; return Object.assign({}, s, { id: n }); });

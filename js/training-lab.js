@@ -1412,7 +1412,7 @@
             '<label class="tb-field"><span>Trabajado anteriormente</span><textarea rows="2" data-field="contexto.trabajado">' + esc(ctx.trabajado || "") + "</textarea></label>" +
             '<label class="tb-field"><span>Necesidades particulares</span><textarea rows="2" data-field="contexto.necesidades">' + esc(ctx.necesidades || "") + "</textarea></label>" +
             '<label class="tb-field trl-span2"><span>Notas generales</span><textarea rows="2" data-field="notas_generales">' + esc(t.notas_generales || "") + "</textarea></label>" +
-            (ciclos.length ? '<label class="tb-field"><span>Ciclo (planificación anual)</span><select data-field="ciclo_id" data-num><option value="">Sin ciclo</option>' + ciclos.map(function (x) {
+            (ciclos.length ? '<label class="tb-field"><span>Ciclo (planificación anual)</span><select data-field="ciclo_id" data-idval><option value="">Sin ciclo</option>' + ciclos.map(function (x) {
                 return '<option value="' + esc(x.ciclo.id) + '"' + (t.ciclo_id != null && String(t.ciclo_id) === String(x.ciclo.id) ? " selected" : "") + ">" + esc(x.planificacionNombre + " · " + x.ciclo.nombre) + "</option>";
             }).join("") + "</select></label>" : "") +
             "</div></details>" +
@@ -2313,6 +2313,8 @@
     function readField(el) {
         var v = el.type === "checkbox" ? el.checked : el.value;
         if (el.hasAttribute("data-lines")) return lines(v);
+        // Identificadores de ciclo: numéricos (planificaciones anteriores) o de texto (Season Lab).
+        if (el.hasAttribute("data-idval")) return v === "" ? null : /^\d+$/.test(v) ? Number(v) : v;
         if (el.hasAttribute("data-num") || el.type === "number") return v === "" ? null : Number(v);
         return v;
     }
@@ -2324,6 +2326,13 @@
         if (field === "duracion_objetivo") v = v ? Math.max(0, Math.round(v)) : null;
         if (field === "estado" && !v) return;
         setPath(t, field, v);
+        if (field === "ciclo_id" && t.season_ref) {
+            // Vínculo con Season Lab: si el ciclo elegido es de la misma temporada se actualiza;
+            // si es de otra planificación, el entrenamiento deja de ocupar el espacio de la anterior.
+            var own = v == null || (host.ciclos ? host.ciclos() : []).some(function (x) { return String(x.ciclo.id) === String(v) && String(x.planificacionId) === String(t.season_ref.plan_id); });
+            if (own) t.season_ref = Object.assign({}, t.season_ref, { ciclo_id: v });
+            else delete t.season_ref;
+        }
         var structural = field === "duracion_objetivo" || field.indexOf("condiciones.") === 0;
         commit(t, { plan: false, top: field !== "nombre", lib: isChange && field.indexOf("condiciones.") === 0, insp: isChange && field.indexOf("condiciones.") === 0 && !!ed.selected });
         if (structural && isChange) {

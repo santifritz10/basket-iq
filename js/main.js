@@ -659,13 +659,23 @@ function savePlaysToStorage() {
 
 let entrenamientos = [];
 
-function getPlanificacionesAnuales() {
+/** Lista guardada completa, incluidas las marcas de borrado { id, deleted, deleted_at, updated_at }. */
+function getPlanificacionesAnualesRaw() {
     const parsed = getLocalDataByType(APP_DATA_TYPES.annualPlans);
     return Array.isArray(parsed) ? parsed : [];
 }
 
+/** Planificaciones visibles (sin marcas de borrado, que solo sirven para sincronizar). */
+function getPlanificacionesAnuales() {
+    return getPlanificacionesAnualesRaw().filter(function (p) { return p && p.id != null && !p.deleted && !p.deleted_at; });
+}
+
 function savePlanificacionesAnuales(list) {
-    setLocalDataByType(APP_DATA_TYPES.annualPlans, list);
+    // Conserva las marcas de borrado para que otro dispositivo no "resucite" una planificación eliminada.
+    var ids = {};
+    (list || []).forEach(function (p) { if (p && p.id != null) ids[String(p.id)] = true; });
+    var tomb = getPlanificacionesAnualesRaw().filter(function (p) { return p && (p.deleted || p.deleted_at) && !ids[String(p.id)]; });
+    setLocalDataByType(APP_DATA_TYPES.annualPlans, (list || []).concat(tomb));
     markDataTypeDirty(APP_DATA_TYPES.annualPlans);
 }
 
@@ -1353,9 +1363,7 @@ function cerrarModalPlanificacionAnual() {
 
 function deletePlanificacionAnual(id) {
     if (!confirm("¿Borrar esta planificación anual y sus ciclos? Los entrenamientos no se borran, solo se desvincula el ciclo.")) return;
-    var list = getPlanificacionesAnuales().filter(function (p) { return p.id !== id; });
-    savePlanificacionesAnuales(list);
-    renderPlanificacionAnualView();
+    removeSeasonPlan(id).then(function () { renderPlanificacionAnualView(); });
 }
 
 function renderPlanificacionAnualDetalleView(planificacionId) {
@@ -2960,7 +2968,7 @@ var FUNDAMENTOS_CATEGORY_VIEWS = {
         items: [
             { id: "planificacion", label: "Training Lab" },
             { id: "biblioteca_ejercicios", label: "Biblioteca de ejercicios" },
-            { id: "planificacion_anual", label: "Planificación anual" }
+            { id: "planificacion_anual", label: "Season Lab · Planificación de temporada" }
         ]
     },
     player_tracking_hub: {
@@ -3253,13 +3261,9 @@ function loadContent(sectionId) {
         return;
     }
 
-    if (sectionId === "planificacion_anual") {
-        renderPlanificacionAnualView();
-        return;
-    }
-    if (sectionId.indexOf("planificacion_anual_") === 0) {
-        var planId = parseInt(sectionId.replace("planificacion_anual_", ""), 10);
-        if (!isNaN(planId)) renderPlanificacionAnualDetalleView(planId);
+    var seasonRoute = seasonLabRoute(sectionId);
+    if (seasonRoute) {
+        renderSeasonLabSection(seasonRoute, sectionId);
         return;
     }
 
@@ -4068,7 +4072,7 @@ function resolveDashboardSearchTarget(query) {
         { keys: ["fundamentos", "dribbling", "pase", "tiro", "defensa", "rebote"], action: "content", value: "fundamentos", label: "Fundamentos" },
         { keys: ["laboratorio", "tactic", "táctic", "zona", "pick and roll", "sistema", "ataque", "presion", "presión", "transicion", "transición"], action: "content", value: "tactical_lab", label: "Laboratorio táctico" },
         { keys: ["entrenamiento", "entrenamientos", "planificacion", "planificar"], action: "content", value: "planificacion", label: "Planificación de entrenamientos" },
-        { keys: ["anual", "temporada", "ciclos", "bimestral"], action: "content", value: "planificacion_anual", label: "Planificación anual" },
+        { keys: ["anual", "temporada", "ciclos", "bimestral", "season", "periodizacion", "periodización", "mesociclo", "microciclo", "macrociclo"], action: "content", value: "planificacion_anual", label: "Season Lab · Planificación de temporada" },
         { keys: ["jugadas", "biblioteca", "playbook"], action: "content", value: "plays_library", label: "Biblioteca de jugadas" },
         { keys: ["jugadores", "seguimiento", "player"], action: "content", value: "player_tracking", label: "Seguimiento de jugadores" },
         { keys: ["pizarra", "dibujar", "diagramar"], action: "board", value: "pizarra", label: "Pizarra virtual" },
@@ -5344,6 +5348,101 @@ function getTrainingLabHost(mode) {
             pendingPlannerFocusBlock = null;
             return id;
         },
+        navigate: function (route) { loadContent(route); }
+    };
+}
+
+// ===============================
+// SEASON LAB (js/season-lab.js + js/season-lab-core.js)
+// ===============================
+// Los datos siguen en user_app_data "annual_plans" (sin migración): campos nuevos aditivos y
+// planificaciones anteriores legibles tal cual. Los borrados usan marcas { id, deleted }.
+
+function seasonLabRoute(sectionId) {
+    if (sectionId === "planificacion_anual") return "inicio";
+    if (sectionId.indexOf("planificacion_anual_") === 0) return "plan:" + sectionId.slice("planificacion_anual_".length);
+    if (sectionId.indexOf("season_asistente__") === 0) {
+        var a = sectionId.slice("season_asistente__".length).split("__");
+        return "asistente:" + a[0] + (a[1] ? ":" + a[1] : "");
+    }
+    if (sectionId.indexOf("season__") === 0) {
+        var p = sectionId.slice("season__".length).split("__");
+        if (p[1] === "ciclo") return "plan:" + p[0] + ":ciclo:" + p[2] + (p[3] ? ":" + p[3] : "");
+        return "plan:" + p[0] + (p[1] ? ":" + p[1] : "");
+    }
+    return null;
+}
+
+function renderSeasonLabSection(route, sectionId) {
+    var contentDiv = document.getElementById("content");
+    if (!contentDiv) return;
+    if (!window.BasketSeasonLab || !window.BasketSeasonLabCore || !window.BasketModal) {
+        // Si el módulo nuevo no cargó, se muestra la vista anterior: las planificaciones siguen accesibles.
+        if (route === "inicio") renderPlanificacionAnualView();
+        else if (/^plan:\d+$/.test(route)) renderPlanificacionAnualDetalleView(parseInt(route.slice(5), 10));
+        else renderPlanificacionAnualView();
+        return;
+    }
+    entrenamientos = getEntrenamientos();
+    window.BasketSeasonLab.render(contentDiv, route, getSeasonLabHost());
+    if (contentDiv.scrollTo && sectionId !== lastSeasonSection) contentDiv.scrollTo(0, 0);
+    lastSeasonSection = sectionId;
+}
+var lastSeasonSection = null;
+
+/** Guarda una planificación (copia local y, si hay sesión, la cuenta). Devuelve { sync, error, local }. */
+function saveSeasonPlan(plan) {
+    var raw = getPlanificacionesAnualesRaw();
+    var copy = JSON.parse(JSON.stringify(plan));
+    var i = raw.findIndex(function (p) { return p && String(p.id) === String(copy.id); });
+    if (i >= 0) raw[i] = copy; else raw.push(copy);
+    var stored = setLocalDataByType(APP_DATA_TYPES.annualPlans, raw);
+    var user = getCurrentUser();
+    if (stored === false && !(user && user.id)) {
+        return Promise.resolve({ local: false, sync: "error", error: "El almacenamiento del navegador está lleno o bloqueado: los cambios quedan solo mientras esta pestaña siga abierta." });
+    }
+    return syncListItemRemote(APP_DATA_TYPES.annualPlans, copy, null);
+}
+
+/** Elimina una planificación con marca de borrado. Los entrenamientos vinculados no se tocan. */
+function removeSeasonPlan(id) {
+    var now = new Date().toISOString();
+    var tomb = { id: id, deleted: true, deleted_at: now, updated_at: now };
+    var raw = getPlanificacionesAnualesRaw();
+    var i = raw.findIndex(function (p) { return p && String(p.id) === String(id); });
+    if (i >= 0) raw[i] = tomb; else raw.push(tomb);
+    setLocalDataByType(APP_DATA_TYPES.annualPlans, raw);
+    return syncListItemRemote(APP_DATA_TYPES.annualPlans, tomb, null);
+}
+
+function getSeasonLabHost() {
+    var exHost = getExercisesHost();
+    return {
+        plans: getPlanificacionesAnuales,
+        getPlan: function (id) {
+            return getPlanificacionesAnuales().find(function (p) { return String(p.id) === String(id); }) || null;
+        },
+        savePlan: saveSeasonPlan,
+        deletePlan: removeSeasonPlan,
+        trainings: getEntrenamientos,
+        saveTraining: function (t) {
+            var r = saveTrainingLocal(t);
+            syncTrainingRemote(r.training, null);
+            return r;
+        },
+        TL: window.BasketTrainingLabCore,
+        articles: exHost.articles,
+        renderBoardThumb: exHost.renderBoardThumb,
+        categories: getCoachCategories,
+        heroImage: function () { return null; },
+        openExercise: function (key) { openExerciseFicha(key); },
+        addExercise: function (key) {
+            var Ex = window.BasketExercises;
+            var it = Ex && Ex.find(exHost.articles(), key);
+            if (it) Ex.openAddModal(it, exHost, {});
+        },
+        openTraining: function (id) { loadContent("trlab_editor__" + id); },
+        printTraining: function (t) { printEntrenamientoRecord(t, {}); },
         navigate: function (route) { loadContent(route); }
     };
 }

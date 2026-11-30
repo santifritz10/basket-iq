@@ -1,0 +1,1995 @@
+/* ==========================================================================
+   Basket Lab · Season Lab (planificación de temporada)
+   Se apoya en los tokens y componentes de Training Lab (.trl, css/training-lab.css)
+   y en los botones .tb-btn (css/tactical-board.css). Prefijo propio: .ssl-
+   ========================================================================== */
+
+.ssl {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+.ssl .ac-muted,
+.ssl-foot {
+    color: var(--trl-muted);
+}
+
+.ssl p {
+    margin: 0;
+    line-height: 1.45;
+}
+
+.ssl-grow {
+    flex: 1;
+}
+
+.ssl-sub {
+    margin: 16px 0 8px !important;
+    font-size: 0.95rem;
+    color: var(--trl-accent-soft) !important;
+}
+
+.ssl-foot {
+    font-size: 0.85rem;
+}
+
+/* ---------- Píldoras y estados ---------- */
+.ssl-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 22px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--trl-line-2);
+    background: var(--trl-card-2);
+    color: #c9d4ea;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ssl-pill--activa,
+.ssl-pill--alta { color: #ffcf9f; border-color: rgba(255, 139, 43, 0.45); background: rgba(255, 139, 43, 0.12); }
+.ssl-pill--borrador { color: #c9d4ea; border-style: dashed; }
+.ssl-pill--finalizada { color: #6fe0b2; border-color: rgba(52, 195, 143, 0.4); }
+.ssl-pill--archivada { color: var(--trl-muted); }
+
+.ssl-save {
+    font-size: 0.82rem;
+    color: var(--trl-muted);
+    min-height: 1.2em;
+}
+
+.ssl-save--saving { color: var(--trl-muted); }
+.ssl-save--ok { color: #6fe0b2; }
+.ssl-save--local { color: var(--trl-warn); }
+.ssl-save--error { color: #ff9aa5; font-weight: 600; }
+
+.ssl-werr {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 107, 122, 0.45);
+    background: rgba(255, 107, 122, 0.08);
+    color: #ffc2c9 !important;
+}
+
+.ssl-werr[hidden] {
+    display: none;
+}
+
+.ssl-note {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 197, 66, 0.35);
+    background: rgba(245, 197, 66, 0.07);
+    color: #f3dea0 !important;
+    margin: 8px 0 !important;
+}
+
+.ssl-ok {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #6fe0b2 !important;
+}
+
+.ssl-legacy {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(79, 140, 255, 0.4);
+    background: rgba(79, 140, 255, 0.08);
+    color: #cfe0ff;
+}
+
+/* ---------- Inicio ---------- */
+.ssl-hero {
+    min-height: 260px;
+}
+
+.ssl-kpis {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ssl-kpis--5 {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.ssl-kpis .trl-kpi {
+    min-width: 0;
+}
+
+.ssl-kpi-value {
+    font-size: 1.2rem !important;
+    overflow-wrap: anywhere;
+}
+
+.ssl-kpi--warn .trl-kpi-value {
+    color: #ff9aa5;
+}
+
+.ssl-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+}
+
+.ssl-card {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    padding: 16px;
+    border-radius: var(--trl-radius);
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+}
+
+.ssl-card:hover {
+    border-color: rgba(255, 139, 43, 0.45);
+    background: var(--trl-card-2);
+}
+
+.ssl-card h3 {
+    font-size: 1.1rem;
+}
+
+.ssl-card h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.ssl-card h3 a:focus-visible {
+    outline: 2px solid var(--trl-accent);
+    outline-offset: 2px;
+}
+
+.ssl-card-top {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.ssl-card-meta,
+.ssl-card-note {
+    font-size: 0.86rem;
+    color: var(--trl-muted);
+}
+
+.ssl-card-stats,
+.ssl-ccard-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin: 4px 0 0;
+}
+
+.ssl-ccard-stats {
+    grid-template-columns: repeat(4, 1fr);
+}
+
+.ssl-card-stats div,
+.ssl-ccard-stats div {
+    min-width: 0;
+}
+
+.ssl-card-stats dt,
+.ssl-ccard-stats dt {
+    font-size: 0.72rem;
+    color: var(--trl-muted);
+}
+
+.ssl-card-stats dd,
+.ssl-ccard-stats dd {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1.02rem;
+}
+
+.ssl-progress {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--trl-card-2);
+    overflow: hidden;
+}
+
+.ssl-progress span {
+    display: block;
+    height: 100%;
+    background: linear-gradient(90deg, var(--trl-accent), #ffc36b);
+}
+
+.ssl-card-now {
+    font-size: 0.88rem;
+}
+
+.ssl-card-goals {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.86rem;
+    color: #d6deef;
+}
+
+.ssl-card-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    margin-top: 4px;
+}
+
+/* ---------- Asistente ---------- */
+.ssl-steps {
+    display: flex;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: thin;
+}
+
+.ssl-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 12px 0 6px;
+    border-radius: 999px;
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+    color: var(--trl-muted);
+    font: inherit;
+    font-size: 0.86rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ssl-step span {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--trl-card-2);
+    font-weight: 700;
+    font-size: 0.8rem;
+}
+
+.ssl-step.is-done {
+    color: #d6deef;
+}
+
+.ssl-step.is-done span {
+    background: rgba(52, 195, 143, 0.2);
+    color: #6fe0b2;
+}
+
+.ssl-step.is-active {
+    color: #fff;
+    border-color: var(--trl-accent);
+    background: rgba(255, 139, 43, 0.12);
+}
+
+.ssl-step.is-active span {
+    background: var(--trl-accent);
+    color: #1a0f05;
+}
+
+.ssl-wbody {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
+    border-radius: var(--trl-radius);
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+    min-width: 0;
+}
+
+.ssl-wtitle {
+    font-size: 1.2rem;
+}
+
+.ssl-wgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 12px;
+}
+
+.ssl-span2 {
+    grid-column: span 2;
+}
+
+.ssl .tb-field,
+.bl-modal .ssl-wgrid .tb-field {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.ssl .tb-field > span,
+.bl-modal .ssl-wgrid .tb-field > span {
+    font-size: 0.8rem;
+    color: var(--trl-muted, #a4b2cf);
+}
+
+.ssl input:not([type="checkbox"]):not([type="radio"]),
+.ssl select,
+.ssl textarea,
+.bl-modal .ssl-wgrid input,
+.bl-modal .ssl-wgrid select,
+.bl-modal .ssl-wgrid textarea,
+.bl-modal .ssl-minidays input {
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(0, 0, 0, 0.22);
+    color: #e8eefb;
+    font: inherit;
+    font-size: 0.92rem;
+}
+
+.ssl select[multiple] {
+    min-height: 70px;
+}
+
+.ssl input:disabled,
+.ssl select:disabled {
+    opacity: 0.45;
+}
+
+.ssl-hint {
+    font-size: 0.76rem;
+    color: var(--trl-muted, #a4b2cf);
+}
+
+.ssl-wfoot {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.ssl-wfoot > span {
+    flex: 1;
+}
+
+.ssl-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line, rgba(255, 255, 255, 0.08));
+}
+
+.ssl-checks legend {
+    padding: 0 6px;
+    font-size: 0.85rem;
+    color: var(--trl-muted, #a4b2cf);
+}
+
+.ssl-checks label,
+.ssl-checkline {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.ssl-checkline {
+    margin: 6px 0;
+}
+
+.ssl-details summary {
+    cursor: pointer;
+    color: var(--trl-accent-soft, #ffb067);
+    font-weight: 600;
+    margin-bottom: 8px;
+}
+
+.ssl-days {
+    display: grid;
+    gap: 8px;
+}
+
+.ssl-dayrow {
+    display: grid;
+    grid-template-columns: 150px 120px 110px minmax(140px, 1fr) minmax(140px, 1fr);
+    gap: 10px;
+    align-items: end;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line);
+    opacity: 0.7;
+}
+
+.ssl-dayrow.is-on {
+    opacity: 1;
+    border-color: rgba(255, 139, 43, 0.4);
+    background: rgba(255, 139, 43, 0.05);
+}
+
+.ssl-daycheck {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    cursor: pointer;
+}
+
+.ssl-avail {
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+    background: rgba(0, 0, 0, 0.15);
+}
+
+.ssl-avail h4 {
+    margin-bottom: 10px !important;
+}
+
+.ssl-avail dl,
+.ssl-review {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+    margin: 0 0 10px;
+}
+
+.ssl-avail dt,
+.ssl-review dt {
+    font-size: 0.75rem;
+    color: var(--trl-muted);
+}
+
+.ssl-avail dd,
+.ssl-review dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.ssl-avail p {
+    font-size: 0.82rem;
+}
+
+.ssl-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ssl-val {
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(245, 197, 66, 0.35);
+    background: rgba(245, 197, 66, 0.06);
+    margin-top: 8px;
+}
+
+.ssl-val--err {
+    border-color: rgba(255, 107, 122, 0.45);
+    background: rgba(255, 107, 122, 0.07);
+}
+
+.ssl-val h4 {
+    font-size: 0.92rem;
+    margin-bottom: 6px !important;
+}
+
+.ssl-val ul {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.88rem;
+}
+
+/* Modelos */
+.ssl-models {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 10px;
+}
+
+.ssl-model {
+    position: relative;
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+    cursor: pointer;
+}
+
+.ssl-model input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.ssl-model:focus-within {
+    outline: 2px solid var(--trl-accent);
+    outline-offset: 2px;
+}
+
+.ssl-model.is-on {
+    border-color: var(--trl-accent);
+    background: rgba(255, 139, 43, 0.1);
+}
+
+.ssl-model-head {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.ssl-model-sum {
+    font-size: 0.85rem;
+    color: #c9d4ea;
+}
+
+.ssl-evid {
+    justify-self: start;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    background: var(--trl-card-2);
+    color: #c9d4ea;
+}
+
+.ssl-evid--revision { color: #6fe0b2; background: rgba(52, 195, 143, 0.12); }
+.ssl-evid--modelo { color: #7fb2ff; background: rgba(79, 140, 255, 0.12); }
+.ssl-evid--practica { color: #f3dea0; background: rgba(245, 197, 66, 0.1); }
+.ssl-evid--basketlab { color: #d7c2ff; background: rgba(166, 120, 255, 0.12); }
+
+.ssl-minfo {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line-2);
+    background: rgba(0, 0, 0, 0.18);
+    font-size: 0.92rem;
+}
+
+.ssl-minfo h4 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.ssl-minfo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.ssl-minfo ul {
+    margin: 4px 0 0;
+    padding-left: 18px;
+}
+
+.ssl-src {
+    font-size: 0.82rem;
+    color: var(--trl-muted) !important;
+}
+
+.ssl-src a {
+    color: var(--trl-accent-soft);
+}
+
+/* Diagnóstico */
+.ssl-diag {
+    margin: 0;
+    padding: 12px;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line);
+    display: grid;
+    gap: 6px;
+}
+
+.ssl-diag legend {
+    padding: 0 6px;
+    font-weight: 700;
+}
+
+.ssl-diag-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 1.2fr) minmax(160px, 1fr) minmax(160px, 1.4fr);
+    gap: 8px;
+    align-items: center;
+}
+
+/* Propuesta */
+.ssl-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line);
+}
+
+.ssl-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.ssl-table th,
+.ssl-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--trl-line);
+    text-align: left;
+    vertical-align: middle;
+}
+
+.ssl-table thead th {
+    font-size: 0.76rem;
+    color: var(--trl-muted);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ssl-table tbody th {
+    font-weight: 600;
+}
+
+.ssl-table input,
+.ssl-table select {
+    min-height: 34px !important;
+    padding: 4px 8px !important;
+}
+
+.ssl-table td:nth-child(1) input {
+    min-width: 160px;
+}
+
+.ssl-plist {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-plist li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.ssl-plist input {
+    max-width: 240px;
+}
+
+.ssl-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    flex: none;
+}
+
+/* ---------- Eventos ---------- */
+.ssl-evs {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-ev {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--trl-card, rgba(255, 255, 255, 0.035));
+    border: 1px solid var(--trl-line, rgba(255, 255, 255, 0.08));
+    font-size: 0.88rem;
+}
+
+.ssl-ev-tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--c);
+    background: color-mix(in srgb, var(--c) 16%, transparent);
+    border: 1px solid color-mix(in srgb, var(--c) 40%, transparent);
+}
+
+.ssl-ev-date {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ssl-ev-title {
+    flex: 1;
+    min-width: 120px;
+}
+
+.ssl-ev-act {
+    display: flex;
+    gap: 4px;
+}
+
+/* ---------- Objetivos ---------- */
+.ssl-objlist {
+    display: grid;
+    gap: 10px;
+}
+
+.ssl-obj {
+    display: grid;
+    gap: 6px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+    margin-bottom: 8px;
+}
+
+.ssl-obj-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+}
+
+.ssl-obj-head h4 {
+    flex: 1 1 100%;
+    font-size: 1rem;
+}
+
+.ssl-obj-path {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    font-size: 0.86rem;
+}
+
+.ssl-obj-ind {
+    margin: 0;
+    padding-left: 18px;
+    font-size: 0.88rem;
+}
+
+.ssl-obj-act {
+    display: flex;
+    gap: 8px;
+}
+
+.ssl-obj p.ac-muted {
+    font-size: 0.82rem;
+}
+
+/* ---------- Temporada ---------- */
+.ssl-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.ssl-head-meta {
+    color: var(--trl-muted);
+    font-size: 0.9rem;
+    margin-top: 4px !important;
+}
+
+.ssl-head-side {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.ssl-crumb {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-transform: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.ssl-body {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+}
+
+.ssl-sum-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.ssl-where {
+    font-size: 0.95rem;
+}
+
+.ssl-now-cycle {
+    display: grid;
+    gap: 4px;
+    margin-top: 10px;
+}
+
+.ssl-linkcard {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line);
+    border-left: 4px solid var(--c, var(--trl-accent));
+    background: var(--trl-card);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ssl-linkcard:hover {
+    background: var(--trl-card-2);
+}
+
+.ssl-linkcard span {
+    font-size: 0.85rem;
+    color: var(--trl-muted);
+}
+
+/* ---------- Mapa (Gantt) ---------- */
+.ssl-maptools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.ssl-maptools > p {
+    flex: 1 1 300px;
+    font-size: 0.88rem;
+}
+
+.ssl-seg {
+    display: inline-flex;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line-2);
+    overflow: hidden;
+    margin-right: auto;
+}
+
+.ssl-seg button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
+    color: var(--trl-muted);
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+}
+
+.ssl-seg button + button {
+    border-left: 1px solid var(--trl-line-2);
+}
+
+.ssl-seg button.is-on {
+    background: rgba(255, 139, 43, 0.16);
+    color: #fff;
+    font-weight: 700;
+}
+
+.ssl-gantt-wrap {
+    overflow-x: auto;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+    background: rgba(0, 0, 0, 0.14);
+}
+
+.ssl-gantt-wrap:focus-visible,
+.ssl-matrix-wrap:focus-visible {
+    outline: 2px solid var(--trl-accent);
+}
+
+.ssl-gantt {
+    position: relative;
+    min-width: 760px;
+    padding: 6px 0;
+}
+
+.ssl-lane {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    align-items: center;
+    min-height: 34px;
+    border-bottom: 1px solid var(--trl-line);
+}
+
+.ssl-lane:last-of-type {
+    border-bottom: 0;
+}
+
+.ssl-lane-label {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 0 10px;
+    background: #111a2b;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--trl-muted);
+}
+
+.ssl-lane-track {
+    position: relative;
+    height: 100%;
+    min-height: 34px;
+    margin-right: 10px;
+}
+
+.ssl-lane--cycles .ssl-lane-track {
+    min-height: 46px;
+}
+
+.ssl-lane-empty {
+    position: absolute;
+    left: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.78rem;
+    color: var(--trl-muted);
+}
+
+.ssl-month,
+.ssl-week,
+.ssl-bar,
+.ssl-focus,
+.ssl-rest {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+}
+
+.ssl-month {
+    display: flex;
+    align-items: center;
+    padding-left: 6px;
+    border-left: 1px solid var(--trl-line-2);
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.ssl-week {
+    display: grid;
+    place-items: center;
+    border-left: 1px solid var(--trl-line);
+    font-size: 0.7rem;
+    color: #c9d4ea;
+    overflow: hidden;
+}
+
+.ssl-week.is-off {
+    color: var(--trl-muted);
+    background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.04) 4px 8px);
+}
+
+.ssl-week--key {
+    position: static;
+    display: inline-grid;
+    width: 22px;
+    height: 18px;
+    border: 1px solid var(--trl-line-2);
+    border-radius: 4px;
+}
+
+.ssl-bar {
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    border-radius: 7px;
+    border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
+    background: color-mix(in srgb, var(--c) 26%, #0e1524);
+    color: #fff;
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    text-align: left;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.ssl-bar span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ssl-bar:hover,
+.ssl-bar:focus-visible {
+    z-index: 3;
+    background: color-mix(in srgb, var(--c) 42%, #0e1524);
+}
+
+.ssl-bar--cycle {
+    top: 6px;
+    bottom: 6px;
+}
+
+.ssl-bar.is-overlap,
+.ssl-bar--key.is-overlap {
+    outline: 2px dashed #ff6b7a;
+    outline-offset: -2px;
+}
+
+.ssl-bar--key {
+    display: inline-block;
+    width: 22px;
+    height: 12px;
+    border-radius: 4px;
+}
+
+.ssl-focus {
+    display: flex;
+    align-items: center;
+    padding: 0 6px;
+    font-size: 0.72rem;
+    color: #d6deef;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-left: 1px solid var(--trl-line-2);
+}
+
+.ssl-rest {
+    border-radius: 5px;
+    background: repeating-linear-gradient(135deg, rgba(138, 151, 177, 0.5) 0 4px, rgba(138, 151, 177, 0.18) 4px 8px);
+    min-width: 3px;
+}
+
+.ssl-rest--key {
+    position: static;
+    display: inline-block;
+    width: 22px;
+    height: 12px;
+}
+
+.ssl-mark {
+    position: absolute;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    transform: translateY(-50%) rotate(45deg);
+    border-radius: 2px;
+}
+
+.ssl-mark--comp {
+    background: #ff8b2b;
+}
+
+.ssl-mark--comp.is-tent {
+    background: transparent;
+    border: 2px solid #ff8b2b;
+}
+
+.ssl-mark--eval {
+    background: #4fc3f7;
+    border-radius: 50%;
+    transform: translateY(-50%);
+}
+
+.ssl-legend .ssl-mark {
+    position: static;
+    display: inline-block;
+    margin: 0 2px;
+    transform: rotate(45deg);
+}
+
+.ssl-legend .ssl-mark--eval {
+    transform: none;
+}
+
+.ssl-today-layer {
+    position: absolute;
+    inset: 0 10px 0 120px;
+    pointer-events: none;
+}
+
+.ssl-today {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 0;
+    border-left: 2px solid #ff6b7a;
+}
+
+.ssl-today span {
+    position: absolute;
+    top: 2px;
+    left: 4px;
+    padding: 0 5px;
+    border-radius: 4px;
+    background: #ff6b7a;
+    color: #1a0508;
+    font-size: 0.68rem;
+    font-weight: 800;
+}
+
+.ssl-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.8rem;
+    color: var(--trl-muted);
+}
+
+.ssl-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.ssl-chrono {
+    display: none;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-chrono li.is-now .ssl-linkcard {
+    border-color: var(--trl-accent);
+    background: rgba(255, 139, 43, 0.08);
+}
+
+/* ---------- Ciclos ---------- */
+.ssl-pgroup {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: var(--trl-radius);
+    border: 1px solid var(--trl-line);
+    border-top: 4px solid var(--c, var(--trl-line-2));
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.ssl-pgroup-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: space-between;
+    align-items: flex-start;
+}
+
+.ssl-pgroup-head h3 {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 1.05rem;
+}
+
+.ssl-pgroup-head p {
+    font-size: 0.85rem;
+    margin-top: 2px;
+}
+
+.ssl-ccards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 10px;
+}
+
+.ssl-ccard {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+    border-left: 4px solid var(--c, var(--trl-accent));
+    background: var(--trl-card);
+}
+
+.ssl-ccard.is-now {
+    border-color: rgba(255, 139, 43, 0.55);
+    background: rgba(255, 139, 43, 0.07);
+}
+
+.ssl-ccard-main {
+    display: grid;
+    gap: 3px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ssl-ccard-main strong {
+    font-size: 1rem;
+}
+
+.ssl-ccard-main:hover strong {
+    color: var(--trl-accent-soft);
+}
+
+.ssl-ccard-dates,
+.ssl-ccard-cont {
+    font-size: 0.78rem;
+    color: var(--trl-muted);
+}
+
+.ssl-ccard-focus {
+    font-size: 0.87rem;
+    color: #d6deef;
+}
+
+.ssl-minidays {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.ssl-miniday {
+    display: grid;
+    gap: 4px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 0.85rem;
+}
+
+.ssl-miniday input[type="number"],
+.ssl-miniday input[type="time"] {
+    min-height: 32px !important;
+    padding: 4px 6px !important;
+}
+
+/* Ficha del ciclo */
+.ssl-chead {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 16px;
+    border-radius: var(--trl-radius);
+    border: 1px solid var(--trl-line);
+    border-left: 5px solid var(--c, var(--trl-accent));
+    background: var(--trl-card);
+}
+
+.ssl-chead h3 {
+    font-size: 1.35rem;
+}
+
+.ssl-chead-focus {
+    margin-top: 6px !important;
+    font-size: 1rem;
+    color: var(--trl-accent-soft);
+}
+
+.ssl-cform {
+    display: grid;
+    gap: 14px;
+}
+
+.ssl-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.ssl-table--cont th[scope="row"] {
+    min-width: 180px;
+}
+
+.ssl-spiral {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-spiral ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-spiral ol li {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--trl-line);
+    font-size: 0.82rem;
+}
+
+.ssl-spiral ol li.is-cur {
+    border-color: var(--trl-accent);
+}
+
+.ssl-phase {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 4px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--c) 30%, transparent);
+    border: 1px solid var(--c);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+}
+
+.ssl-phase--inh {
+    --c: #8a97b1;
+    background: transparent;
+    border-style: dashed;
+}
+
+/* Semanas */
+.ssl-wk {
+    display: grid;
+    gap: 10px;
+    padding: 14px;
+    border-radius: var(--trl-radius);
+    border: 1px solid var(--trl-line);
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.ssl-wk-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+}
+
+.ssl-wk-head h4 {
+    font-size: 1rem;
+}
+
+.ssl-wk-stats {
+    flex: 1;
+    font-size: 0.84rem;
+    color: var(--trl-muted);
+}
+
+.ssl-wk-fields {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.ssl-days7 {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.ssl-day {
+    display: grid;
+    gap: 6px;
+    align-content: start;
+    min-width: 0;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+    font-size: 0.82rem;
+}
+
+.ssl-day.is-rest {
+    opacity: 0.55;
+}
+
+.ssl-day-h {
+    font-size: 0.82rem;
+}
+
+.ssl-day-ev {
+    padding: 3px 6px;
+    border-radius: 6px;
+    border-left: 3px solid var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    font-size: 0.76rem;
+    overflow-wrap: anywhere;
+}
+
+.ssl-day-focus input {
+    min-height: 30px !important;
+    padding: 4px 6px !important;
+    font-size: 0.78rem !important;
+}
+
+.ssl-slot {
+    display: grid;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 8px;
+    border: 1px dashed var(--trl-line-2);
+}
+
+.ssl-slot.is-linked {
+    border-style: solid;
+    border-color: rgba(255, 139, 43, 0.5);
+    background: rgba(255, 139, 43, 0.06);
+}
+
+.ssl-slot.is-off {
+    opacity: 0.7;
+    background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.04) 4px 8px);
+}
+
+.ssl-slot-h {
+    font-size: 0.74rem;
+    color: var(--trl-muted);
+}
+
+.ssl-slot-t {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.ssl-slot-act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    align-items: center;
+}
+
+.ssl-slot .trl-icon-btn {
+    width: 30px;
+    height: 30px;
+}
+
+.ssl-prev {
+    max-height: 240px;
+    overflow: auto;
+    margin: 8px 0;
+    padding-left: 18px;
+    font-size: 0.9rem;
+}
+
+.ssl-pick-t {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+}
+
+.ssl-pick-t span {
+    display: grid;
+}
+
+.ssl-pick-t small {
+    color: #a4b2cf;
+}
+
+/* Ejercicios */
+.ssl-ex {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+}
+
+.ssl-ex h5 {
+    font-size: 0.95rem;
+}
+
+.ssl-ex-obj {
+    font-size: 0.84rem;
+    margin-top: 2px !important;
+}
+
+.ssl-ex-act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: flex-end;
+}
+
+.ssl-prog {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-left: 20px;
+}
+
+.ssl-prog li {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid var(--trl-line);
+}
+
+.ssl-prog li .tb-btn {
+    justify-self: start;
+}
+
+/* Tiempo */
+.ssl-budget-head {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.ssl-bbar {
+    display: flex;
+    height: 16px;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--trl-card-2);
+}
+
+.ssl-bbar span {
+    min-width: 2px;
+}
+
+.ssl-bbar-rest {
+    background: repeating-linear-gradient(135deg, transparent 0 4px, rgba(255, 255, 255, 0.06) 4px 8px);
+}
+
+.ssl-table input[type="number"] {
+    max-width: 110px;
+}
+
+/* ---------- Calendario ---------- */
+.ssl-calnav {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.ssl-calnav strong {
+    min-width: 140px;
+    text-align: center;
+}
+
+.ssl-cal {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+}
+
+.ssl-cal-h {
+    padding: 4px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--trl-muted);
+    text-align: center;
+}
+
+.ssl-cal-day {
+    display: grid;
+    gap: 3px;
+    align-content: start;
+    min-width: 0;
+    min-height: 96px;
+    padding: 4px;
+    border-radius: 8px;
+    border: 1px solid var(--trl-line);
+    background: var(--trl-card);
+}
+
+.ssl-cal-day.is-out {
+    opacity: 0.45;
+}
+
+.ssl-cal-day.is-off {
+    background: transparent;
+}
+
+.ssl-cal-day.is-today {
+    border-color: #ff6b7a;
+}
+
+.ssl-cal-num {
+    justify-self: start;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.ssl-cal-num:hover {
+    background: var(--trl-card-2);
+}
+
+.ssl-cal-ev,
+.ssl-cal-slot {
+    display: block;
+    width: 100%;
+    padding: 2px 5px;
+    border-radius: 5px;
+    font-size: 0.7rem;
+    line-height: 1.3;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ssl-cal-ev {
+    border-left: 3px solid var(--c);
+    background: color-mix(in srgb, var(--c) 16%, transparent);
+}
+
+.ssl-cal-ev.is-tent {
+    border-left-style: dashed;
+}
+
+.ssl-cal-slot {
+    border: 1px dashed var(--trl-line-2);
+    color: #c9d4ea;
+    background: none;
+    font-family: inherit;
+}
+
+button.ssl-cal-slot {
+    cursor: pointer;
+}
+
+.ssl-cal-slot.is-linked {
+    border: 1px solid rgba(255, 139, 43, 0.55);
+    background: rgba(255, 139, 43, 0.12);
+    color: #ffd7b0;
+    font-weight: 600;
+}
+
+.ssl-cal-slot.is-moved {
+    border-style: dotted;
+}
+
+.ssl-cal-slot.is-off {
+    color: var(--trl-muted);
+    text-decoration: line-through;
+}
+
+.ssl-key {
+    display: inline-block;
+    width: auto;
+}
+
+.ssl-agenda {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ssl-agenda li {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--trl-card);
+    font-size: 0.88rem;
+}
+
+.ssl-agenda-d {
+    font-weight: 700;
+}
+
+/* ---------- Matriz ---------- */
+.ssl-matrix-wrap {
+    overflow: auto;
+    max-height: 72vh;
+    border-radius: 12px;
+    border: 1px solid var(--trl-line);
+}
+
+.ssl-matrix {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.8rem;
+}
+
+.ssl-matrix th,
+.ssl-matrix td {
+    border-bottom: 1px solid var(--trl-line);
+    border-right: 1px solid var(--trl-line);
+    padding: 0;
+}
+
+.ssl-matrix thead th {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 8px 6px;
+    background: #121b2c;
+    font-weight: 600;
+    white-space: nowrap;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ssl-mx-rowh {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    min-width: 220px;
+    max-width: 260px;
+    padding: 6px 10px !important;
+    background: #111a2b;
+    text-align: left;
+    font-weight: 600;
+}
+
+.ssl-matrix thead .ssl-mx-rowh {
+    z-index: 4;
+}
+
+.ssl-mx-l2 .ssl-mx-rowh {
+    padding-left: 28px !important;
+    font-weight: 400;
+    color: #c9d4ea;
+}
+
+.ssl-mx-group th {
+    position: sticky;
+    left: 0;
+    padding: 0 !important;
+    background: #18233a;
+    text-align: left;
+}
+
+.ssl-mx-group button {
+    width: 100%;
+    min-height: 32px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--trl-accent-soft);
+    font: inherit;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.ssl-mx-tg {
+    margin-right: 4px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    color: var(--trl-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.ssl-mx-cell {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-width: 44px;
+    height: 30px;
+    border: 0;
+    background: color-mix(in srgb, var(--c, transparent) 34%, transparent);
+    color: #fff;
+    font: inherit;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.ssl-mx-cell sup {
+    font-size: 0.62rem;
+    color: #ffd36b;
+}
+
+.ssl-mx-cell.is-inh {
+    background: color-mix(in srgb, var(--c, transparent) 12%, transparent);
+    color: var(--trl-muted);
+}
+
+.ssl-mx-cell.is-empty {
+    background: transparent;
+}
+
+.ssl-mx-cell:hover,
+.ssl-mx-cell:focus-visible {
+    outline: 2px solid var(--trl-accent);
+    outline-offset: -2px;
+}
+
+.ssl-prio-key {
+    color: #ffd36b;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1360px) {
+    .ssl-kpis {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 1100px) {
+    .ssl-sum-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ssl-days7 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .ssl-wk-fields {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ssl-dayrow {
+        grid-template-columns: 1fr 1fr 1fr;
+    }
+
+    .ssl-daycheck {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 760px) {
+    .ssl-kpis,
+    .ssl-kpis--5 {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ssl-budget-head {
+        grid-template-columns: 1fr;
+    }
+
+    .ssl-span2 {
+        grid-column: auto;
+    }
+
+    .ssl-wbody {
+        padding: 14px;
+    }
+
+    .ssl-wgrid,
+    .ssl-picker,
+    .ssl-minfo-grid,
+    .ssl-wk-fields {
+        grid-template-columns: 1fr;
+    }
+
+    .ssl-dayrow {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .ssl-diag-row {
+        grid-template-columns: 1fr;
+    }
+
+    .ssl-days7 {
+        grid-template-columns: 1fr;
+    }
+
+    .ssl-day.is-rest {
+        display: none;
+    }
+
+    /* En el celular, el mapa se lee como cronología vertical. */
+    .ssl-gantt-wrap,
+    .ssl-gantt-wrap + .ssl-legend,
+    .ssl-seg--zoom {
+        display: none;
+    }
+
+    .ssl-chrono {
+        display: grid;
+    }
+
+    .ssl-cal-day {
+        min-height: 64px;
+    }
+
+    .ssl-cal-ev,
+    .ssl-cal-slot {
+        font-size: 0;
+        height: 6px;
+        padding: 0;
+    }
+
+    .ssl-ex {
+        grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    .ssl-ex-act {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+
+    .ssl-agenda li {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+
+    .ssl-mx-rowh {
+        min-width: 150px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ssl-card,
+    .ssl-bar {
+        transition: none;
+    }
+}

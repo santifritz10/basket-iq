@@ -423,7 +423,7 @@
      * cond = { players, court: "half"|"full", hoops, materials: [] }  (campos vacíos = no informado)
      * Devuelve { ok, issues: [{ code, text, soft }], unknown: [texto], alternatives: [adaptation] }
      */
-    function checkCompatibility(ex, cond, adaptationId) {
+    function checkCompatibility(ex, cond, adaptationId, noAlternatives) {
         cond = cond || {};
         var req = requirements(ex, adaptationId);
         var issues = [];
@@ -447,10 +447,12 @@
         }
         var hard = issues.filter(function (i) { return !i.soft; });
         var alternatives = [];
-        if (hard.length) {
+        // Las alternativas se buscan un solo nivel: antes, dos adaptaciones incompatibles entre sí
+        // se llamaban una a la otra sin fin (desborde de pila al abrir el entrenamiento).
+        if (hard.length && !noAlternatives) {
             (ex.adaptations || []).forEach(function (ad) {
                 if (ad.id === adaptationId) return;
-                var r = checkCompatibility(ex, cond, ad.id);
+                var r = checkCompatibility(ex, cond, ad.id, true);
                 if (!r.issues.filter(function (i) { return !i.soft; }).length) alternatives.push(ad);
             });
         }
