@@ -1,11 +1,12 @@
 # Season Lab · Planificación de temporada
 
-Hoja de ruta e informe de la primera intervención (fases 0, 1, 2 y la parte esencial de la 3).
+Hoja de ruta e informe. Primera intervención (PR #39, fusionado): fases 0, 1, 2 y la parte esencial de la 3.
+Segunda intervención: resto de la fase 3 y fase 4.
 Season Lab **transforma** el módulo «Planificación anual»: no hay un segundo planificador. Usa los mismos datos
 (`user_app_data`, tipo `annual_plans`), el mismo editor de entrenamientos (Training Lab) y los mismos catálogos
 (Academia, Fundamentos, Tactical Lab, biblioteca de ejercicios).
 
-Rama: `claude/project-thread-rk3j4u` · Estado: PR abierto, sin merge ni deploy.
+Rama: `claude/project-thread-rk3j4u` · Estado de la segunda intervención: PR abierto, sin merge ni deploy.
 
 ## 1. Visión
 
@@ -110,21 +111,40 @@ desvincular, abrir y descargar; borradores por semana o ciclo con vista previa y
 y progresión por etapas con criterio para avanzar; ejercicios recomendados desde la biblioteca real, con filtro de
 compatibilidad; presupuesto de tiempo por área sin doble conteo.
 
+Resto de fase 3: contenidos propios por semana (editor en la pestaña Semanas del ciclo).
+
+Fase 4:
+
+- **Evaluación de cada ciclo** (pestaña Evaluación del ciclo): sesiones previstas, vinculadas, realizadas,
+  canceladas y sin registro; minutos planificados y reales (solo de sesiones con duración real cargada);
+  contenidos planificados vs practicados (solo entrenamientos marcados como realizados, sin bloques omitidos);
+  aprendizaje observado por contenido (logrado, en proceso, no logrado, no evaluado), estado de cada objetivo con
+  historial por ciclo, decisión (avanzar, consolidar, ajustar, repetir) y cierre del ciclo. Todo calculado sin IA.
+- **Matriz con capas**: planificado, practicado y observado.
+- **Balance de temporada** (pestaña Balance): planificado vs realizado por ciclo, objetivos con su historial,
+  cierre de temporada (estado finalizada + versión «Cierre de temporada») y reapertura.
+- **Versiones**: guardar una versión con nombre (hasta 10), ver diferencias y restaurar; antes de restaurar se
+  guarda una copia del estado actual.
+- **Plantillas de temporada**: guardar una temporada como plantilla (fechas relativas; sin eventos, diagnóstico,
+  evaluaciones ni entrenamientos vinculados) y crear una temporada nueva desde una plantilla, con fechas nuevas y
+  ciclos ajustados. Las plantillas no aparecen en el selector de ciclos de Training Lab ni en el asistente.
+
 ## 7. Pruebas
 
-- `npm test`: 306 pruebas, 0 fallas (20 de Season Lab).
+- `npm test`: 313 pruebas, 0 fallas (27 de Season Lab).
 - Prueba de punta a punta con Playwright contra la app local (Supabase simulado, datos de prueba): inicio,
   propuesta del asistente, mapa, ciclos, contenidos, ejercicios, tiempo, borradores (3 creados = vista previa, sin
   duplicados al repetir), apertura en Training Lab, suspensión con vista de impacto y cancelación sin tocar
   entrenamientos, matriz, objetivo cualitativo, plan anterior, error de guardado visible, borrado con marca y
   entrenamientos conservados, celular sin desplazamiento horizontal. Sin errores en consola.
+- Fase 4 (Playwright): contenidos por semana, evaluación de ciclo con decisión y cierre, capas de la matriz,
+  balance, versiones (guardar y restaurar), cierre y reapertura de temporada, plantilla y temporada nueva desde
+  plantilla, celular. Sin errores en consola.
 - No se ejecutó `next build` (sin dependencias instaladas en este entorno): lo valida Vercel en el PR.
 
 ## 8. Pendiente (fases siguientes)
 
-- Fase 4: evaluación de ciclos y cierre de temporada, versiones de la planificación, planificado vs realizado
-  completo (aprendizaje observado por contenido).
-- Fase 5: descargas de la temporada (documento, CSV, calendario ICS), plantillas de temporada.
+- Fase 5: descargas de la temporada (documento, CSV, calendario ICS).
 - Fase 6: Gemini (solo sugerencias, sin datos sensibles de menores), carga y RPE de sesión, seguimiento individual,
   Mi libro de juego.
 - Foto de portada `public/images/season-lab/season-lab-hero.webp` (infraestructura lista, hoy se usa un gráfico
@@ -133,6 +153,6 @@ compatibilidad; presupuesto de tiempo por área sin doble conteo.
 ## 9. Riesgos y limitaciones
 
 - La página `/annual-plans` de Next sobrescribe la lista completa: conviene retirarla o adaptarla.
-- Contenidos semanales propios (`semanas[].contenidos`) existen en el modelo pero todavía no tienen editor.
-- La matriz muestra **exposición planificada**; la práctica real y el aprendizaje observado llegan en la fase 4.
+- «Practicado» depende de que el entrenamiento esté marcado como realizado en Training Lab.
+- Las versiones guardan hasta 10 copias dentro del mismo plan (las más viejas se descartan).
 - La propuesta automática es un punto de partida orientativo, no una prescripción.
