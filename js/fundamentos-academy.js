@@ -22,6 +22,7 @@
     function Vid() { return root.BasketVideos; }
     function Med() { return root.BasketFundMedia; }
     function Acad() { return root.BasketAcademy; }
+    function Ex() { return root.BasketExercises; }
 
     function esc(s) {
         return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
@@ -184,7 +185,8 @@
         var ex = it.ex;
         var fav = host && host.isExerciseFavorite ? host.isExerciseFavorite(it.article.id, ex.id) : null;
         var canOpen = host && host.openExercise;
-        return '<article class="fa-ex' + (canOpen ? " bl-card" : "") + '">' +
+        var thumb = ex.board && host && host.renderBoardThumb && Ex() ? Ex().thumbImg(it.article.id, ex.board, "fa-ex-thumb") : "";
+        return '<article class="fa-ex' + (canOpen ? " bl-card" : "") + (thumb ? " fa-ex--thumb" : "") + '">' + thumb +
             '<p class="fa-ex-from">' + esc(it.article.title) + (ex.solo ? " · se puede practicar solo" : "") + "</p>" +
             (canOpen ? '<h4><a class="bl-card-link" href="#" data-open-ex="' + esc(it.article.id) + '" data-ex="' + esc(ex.id) + '">' + esc(ex.name) + "</a></h4>" : "<h4>" + esc(ex.name) + "</h4>") +
             '<p class="fa-ex-obj">' + esc(String(ex.objective || "").replace(/\*\*/g, "")) + "</p>" +
@@ -208,6 +210,111 @@
                 (c ? '<button type="button" class="fa-link fa-video-concept" data-concept="' + esc(c.id) + '">Ir a la ficha de ' + esc(c.name) + " →</button>" : "") +
                 "</div>";
         }).join("");
+    }
+
+    /** Después de pintar: miniaturas diferidas y franja del entrenamiento activo. */
+    function afterPaint(scope, host) {
+        var E = Ex();
+        if (!E || !scope || !host) return;
+        E.lazyThumbs(scope, host);
+        scope.querySelectorAll(".fa-active-slot").forEach(function (slot) {
+            if (slot.getAttribute("data-mounted")) return;
+            slot.setAttribute("data-mounted", "1");
+            E.mountActiveStrip(slot, host);
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Filtros de la vista «Ejercicios» (los mismos criterios que la biblioteca de ejercicios)
+    // ------------------------------------------------------------------
+    var EXF_KEY = "basketLab_fa_exfilters";
+    var exf = (function () {
+        try { return JSON.parse(sessionStorage.getItem(EXF_KEY) || "null") || {}; } catch (e) { return {}; }
+    })();
+    function saveExf() { try { sessionStorage.setItem(EXF_KEY, JSON.stringify(exf)); } catch (e) { /* sin almacenamiento */ } }
+
+    function fundItems() {
+        var E = Ex();
+        var A = Acad();
+        if (!E || !A) return [];
+        return E.collect(A.list().filter(function (a) { return a.conceptId || a.libraryArea; }));
+    }
+
+    function exFiltersHtml(items) {
+        var E = Ex();
+        var C = Cat();
+        var facets = E.facetValues(items);
+        function opt(v, label, cur) { return '<option value="' + esc(v) + '"' + (v === (cur || "") ? " selected" : "") + ">" + esc(label) + "</option>"; }
+        return '<form class="fa-exfilters" aria-label="Filtrar ejercicios" onsubmit="return false">' +
+            '<label class="fa-exf fa-exf--q"><span>Buscar</span><input type="search" name="q" value="' + esc(exf.q || "") + '" placeholder="Nombre, objetivo o contenido"></label>' +
+            '<label class="fa-exf"><span>Área</span><select name="area">' + opt("", "Todas", exf.area) + C.AREAS.map(function (a) { return opt(a.id, a.name, exf.area); }).join("") + "</select></label>" +
+            (facets.subarea && facets.subarea.length ? '<label class="fa-exf"><span>Subárea</span><select name="subarea">' + E.subareaOptionsHtml(facets.subarea, exf.subarea, "Todas") + "</select></label>" : "") +
+            '<label class="fa-exf"><span>Nivel</span><select name="nivel">' + opt("", "Todos", exf.nivel) + facets.nivel.map(function (l) { return opt(l, l, exf.nivel); }).join("") + "</select></label>" +
+            '<label class="fa-exf"><span>Etapa</span><select name="etapa">' + opt("", "Todas", exf.etapa) + facets.etapa.map(function (x) { return opt(x, E.stageLabel(x), exf.etapa); }).join("") + "</select></label>" +
+            '<label class="fa-exf"><span>Tipo de tarea</span><select name="tipo">' + opt("", "Todos", exf.tipo) + facets.tipo.map(function (x) { return opt(x, E.taskTypeLabel(x), exf.tipo); }).join("") + "</select></label>" +
+            '<label class="fa-exf"><span>Oposición</span><select name="oposicion">' + opt("", "Con y sin", exf.oposicion) + opt("con", "Con oposición", exf.oposicion) + opt("sin", "Sin oposición", exf.oposicion) + "</select></label>" +
+            '<label class="fa-exf"><span>Jugadores</span><input type="number" min="1" max="40" name="jugadores" value="' + esc(exf.jugadores || "") + '" placeholder="Ej: 10"></label>' +
+            '<label class="fa-exf"><span>Duración máx. (min)</span><input type="number" min="1" max="120" name="duracion" value="' + esc(exf.duracion || "") + '" placeholder="Ej: 10"></label>' +
+            '<label class="fa-exf"><span>Espacio</span><select name="cancha">' + opt("", "Cualquiera", exf.cancha) + opt("half", "Tengo media cancha", exf.cancha) + opt("full", "Solo de cancha completa", exf.cancha) + "</select></label>" +
+            '<fieldset class="fa-exf fa-exf--mat"><legend>Materiales disponibles</legend>' + facets.materiales.map(function (m) {
+                var on = (exf.materiales || []).indexOf(m) >= 0;
+                return '<label class="fa-check"><input type="checkbox" name="materiales" value="' + esc(m) + '"' + (on ? " checked" : "") + "> " + esc(m) + "</label>";
+            }).join("") + "</fieldset>" +
+            '<button type="button" class="fa-link" data-exf-clear>Limpiar filtros</button>' +
+            "</form>";
+    }
+
+    function readExf(form) {
+        var fd = new FormData(form);
+        exf = {
+            q: fd.get("q") || "", area: fd.get("area") || "", subarea: fd.get("subarea") || "", nivel: fd.get("nivel") || "", etapa: fd.get("etapa") || "",
+            tipo: fd.get("tipo") || "", oposicion: fd.get("oposicion") || "", jugadores: fd.get("jugadores") || "",
+            duracion: fd.get("duracion") || "", cancha: fd.get("cancha") || "", materiales: fd.getAll("materiales")
+        };
+        saveExf();
+    }
+
+    /** Vista «Ejercicios»: franja del entrenamiento activo, filtros y lista filtrada. */
+    function paintExerciseView(view, host) {
+        var E = Ex();
+        var items = fundItems();
+        if (!E) {
+            view.innerHTML = '<header class="fa-viewhead"><h2>Ejercicios</h2></header><div class="fa-exgrid">' + allExercises().map(function (it) { return exerciseCard(it, host); }).join("") + "</div>";
+            return;
+        }
+        view.innerHTML = '<header class="fa-viewhead"><h2>Ejercicios</h2><p>Ejercicios de las clases completas y de las bibliotecas de cada área, listos para sumar a un entrenamiento. Filtrá por lo que tenés disponible.</p></header>' +
+            '<div class="fa-active-slot"></div>' +
+            exFiltersHtml(items) +
+            '<p class="fa-count fa-excount" aria-live="polite"></p>' +
+            '<div class="fa-exgrid fa-exgrid--filtered"></div>';
+        var form = view.querySelector(".fa-exfilters");
+        var grid = view.querySelector(".fa-exgrid--filtered");
+        if (E.syncSubareaSelect) E.syncSubareaSelect(form);
+        function draw() {
+            var shown = E.filterList(items, exf);
+            view.querySelector(".fa-excount").textContent = shown.length + " de " + items.length + " ejercicios";
+            grid.innerHTML = shown.length ? shown.map(function (it) { return exerciseCard(it, host); }).join("") :
+                '<div class="fa-empty"><p><strong>Ningún ejercicio cumple esos filtros.</strong></p><p>Probá quitar alguno.</p></div>';
+            E.lazyThumbs(grid, host);
+        }
+        var t = null;
+        function onChange(e) {
+            e.stopPropagation(); // no son los filtros de fichas de la portada
+            if (e.target.name === "area" && E.syncSubareaSelect) E.syncSubareaSelect(form);
+            readExf(form);
+            if (t) clearTimeout(t);
+            t = setTimeout(draw, e.target.name === "q" ? 140 : 0);
+        }
+        form.addEventListener("input", onChange);
+        form.addEventListener("change", onChange);
+        form.addEventListener("click", function (e) {
+            if (!e.target.closest("[data-exf-clear]")) return;
+            exf = {};
+            saveExf();
+            paintExerciseView(view, host);
+        });
+        draw();
+        afterPaint(view, host);
     }
 
     function crumbs(items) {
@@ -301,6 +408,10 @@
         var fa = target.querySelector(".fa");
 
         function paint() {
+            paintView();
+            afterPaint(view, host);
+        }
+        function paintView() {
             target.querySelectorAll("[data-view]").forEach(function (b) {
                 b.setAttribute("aria-pressed", !searching() && b.getAttribute("data-view") === state.view ? "true" : "false");
             });
@@ -314,9 +425,8 @@
                 return;
             }
             if (state.view === "ejercicios") {
-                var exs = allExercises();
-                view.innerHTML = '<header class="fa-viewhead"><h2>Ejercicios</h2><p>Ejercicios de las clases completas, listos para sumar a un entrenamiento.</p></header>' +
-                    (exs.length ? '<div class="fa-exgrid">' + exs.map(function (it) { return exerciseCard(it, host); }).join("") + "</div>" : '<p class="fa-empty">Todavía no hay ejercicios.</p>');
+                if (!allExercises().length) { view.innerHTML = '<header class="fa-viewhead"><h2>Ejercicios</h2></header><p class="fa-empty">Todavía no hay ejercicios.</p>'; return; }
+                paintExerciseView(view, host);
                 return;
             }
             if (state.view === "favoritos") {
@@ -470,6 +580,7 @@
             });
         });
         wireNav(fa, host, "area:" + areaId);
+        afterPaint(fa, host);
         if (subId) {
             var el = fa.querySelector("#fa-fam-" + subId);
             if (el) setTimeout(function () { el.scrollIntoView({ block: "start" }); }, 30);
@@ -547,7 +658,7 @@
             '<p class="fa-notice">' + (exs.length
                 ? "La explicación técnica de esta ficha todavía no se renovó (contenido anterior, sin evaluación ni fuentes verificadas). Los ejercicios de abajo sí están completos, con pizarra y listos para el entrenamiento."
                 : "Esta ficha todavía no se renovó: muestra el contenido anterior de Basket Lab ordenado en el modelo nuevo, sin ejercicios, evaluación ni fuentes verificadas.") + "</p>" +
-            (exs.length ? '<section class="fa-family" id="fa-c-ejercicios"><header class="fa-family-head"><h2>Ejercicios para entrenar este fundamento</h2><span class="fa-count">' + exs.length + (exs.length === 1 ? " ejercicio" : " ejercicios") + '</span></header><p class="fa-ex-intro">Ordenados de la iniciación a la transferencia al juego. No es un orden obligatorio: elegí según lo que necesita tu equipo.</p><div class="fa-exgrid">' + byStage(exs).map(function (it) { return exerciseCard(it, host); }).join("") + "</div></section>" : "") +
+            (exs.length ? '<section class="fa-family" id="fa-c-ejercicios"><header class="fa-family-head"><h2>Ejercicios para entrenar este fundamento</h2><span class="fa-count">' + exs.length + (exs.length === 1 ? " ejercicio" : " ejercicios") + '</span></header><p class="fa-ex-intro">Ordenados de la iniciación a la transferencia al juego. No es un orden obligatorio: elegí según lo que necesita tu equipo.</p><div class="fa-active-slot"></div><div class="fa-exgrid">' + byStage(exs).map(function (it) { return exerciseCard(it, host); }).join("") + "</div></section>" : "") +
             (facts.length ? '<dl class="fa-facts">' + facts.map(function (f) { return "<div><dt>" + f[0] + "</dt><dd>" + f[1] + "</dd></div>"; }).join("") + "</dl>" : "") +
             (c.merge ? '<aside class="fa-aside"><strong>Cómo se reorganizó.</strong> ' + esc(c.merge) + "</aside>" : "") +
             (c.pending ? '<aside class="fa-aside fa-aside--warn"><strong>Pendiente de validar.</strong> ' + esc(c.pending) + "</aside>" : "") +
@@ -572,6 +683,7 @@
             });
         });
         wireNav(fa, host, "concept:" + c.id);
+        afterPaint(fa, host);
         if (variantId) {
             var el = fa.querySelector("#fa-var-" + variantId);
             if (el) setTimeout(function () { el.scrollIntoView({ block: "start" }); el.classList.add("is-flash"); }, 30);

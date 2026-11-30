@@ -2645,3 +2645,29 @@ body.app-body > .tb-modal,
         justify-content: center;
     }
 }
+
+/* ---------- Entrenamiento activo (biblioteca y Fundamentos) ---------- */
+.exl-active {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    margin: 0 0 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(249, 115, 22, 0.45);
+    background: rgba(249, 115, 22, 0.1);
+    font-size: 14px;
+}
+.exl-active p { margin: 0; min-width: 0; }
+.exl-active-label {
+    display: inline-block;
+    margin-right: 4px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #fb923c;
+}
+.exl-thumb.is-empty { visibility: hidden; }
