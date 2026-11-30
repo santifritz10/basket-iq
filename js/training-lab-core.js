@@ -1641,6 +1641,14 @@
         return prev ? { id: prev.id, fecha: prev.fecha, nombre: prev.nombre || "", texto: String(prev.evaluacion.retomar).trim() } : null;
     }
 
+    /** Nombres de las zonas de Shooting Lab (mismos ids y textos que lib/shooting/model.js; un test lo verifica). */
+    var SHOT_ZONE_LABELS = {
+        rim: "Cerca del aro", paint: "Pintura", mid_l: "Media distancia izquierda", mid_c: "Media distancia centro", mid_r: "Media distancia derecha",
+        t3_corner_l: "Triple esquina izquierda", t3_left45: "Triple 45° izquierda", t3_front: "Triple frontal", t3_right45: "Triple 45° derecha",
+        t3_corner_r: "Triple esquina derecha", ft: "Tiro libre"
+    };
+    function shotZoneLabel(id) { return SHOT_ZONE_LABELS[id] || ""; }
+
     return {
         STATUSES: STATUSES,
         COLORS: COLORS,
@@ -1741,6 +1749,8 @@
         buildEvaluation: buildEvaluation,
         applyEvaluation: applyEvaluation,
         ratingLabel: ratingLabel,
-        realMinutesOf: realMinutesOf
+        realMinutesOf: realMinutesOf,
+        SHOT_ZONE_LABELS: SHOT_ZONE_LABELS,
+        shotZoneLabel: shotZoneLabel
     };
 });
