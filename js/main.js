@@ -5279,6 +5279,13 @@ function getTrainingLabHost(mode) {
             return savedPlays.slice();
         },
         print: function (t, opts) { printEntrenamientoRecord(t, opts || {}); },
+        buildHtml: function (t, opts) { return buildEntrenamientoPrintHtml(t, opts || {}); },
+        // Pedidos al servidor de la app (cookies de sesión). Devuelve { ok, status, data }.
+        api: function (url, opts) {
+            return fetch(url, Object.assign({ credentials: "same-origin" }, opts || {})).then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) { return { ok: res.ok && data && data.ok !== false, status: res.status, data: data }; });
+            });
+        },
         openExercisePage: function (key) { openExerciseFicha(key); },
         openLibraryPage: function (opts) {
             if (window.BasketExercises && window.BasketExercises.setLibraryFilters) window.BasketExercises.setLibraryFilters(opts && opts.favoritos ? { favoritos: true } : {});

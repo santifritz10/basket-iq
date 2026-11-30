@@ -191,7 +191,25 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Descargar:** la sección de análisis (informe y completo con análisis) suma las características metodológicas.
 - **Límite de los datos:** 39 de los 210 ejercicios de la Academia no tienen `meta.tipo` ni `meta.opposition` cargados. La oposición se resuelve con su pizarra, pero el tipo de tarea queda "Sin clasificar" hasta completar esas fichas (trabajo de contenido, no de código).
 
+### Fase 8 · Integraciones (asistente, Shooting Lab, Seguimiento, sin conexión)
+
+- **Asistente (Gemini, la misma infraestructura):** nueva ruta `POST /api/assistant/training-plan` que reutiliza `generateAssistantReply`, el límite de uso (6 por minuto, 100 por día), la autenticación y las claves del servidor. Dos modos:
+  - **Propuesta:** el entrenador escribe qué quiere trabajar y sus condiciones. La app elige por código hasta 45 ejercicios **reales** compatibles (filtro de compatibilidad + coincidencia de palabras) y Gemini solo elige entre ellos, con respuesta JSON por esquema. El servidor y el navegador descartan cualquier id que no esté en la lista (se informa cuántos), los minutos se limitan y **el total lo suma la app**. La propuesta se muestra para revisar y se aplica con "Agregar al entrenamiento" (bloques nuevos al final, el objetivo solo si estaba vacío, con Deshacer) o "Crear entrenamiento con esta propuesta" (borrador nuevo). Nunca pisa una sesión sola.
+  - **Reflexión:** desde el historial, un resumen de las sesiones filtradas (objetivos, minutos, evaluaciones, contenidos, a retomar; hasta 20) para que el asistente marque lo que se repite y lo pendiente.
+  - No se envían datos de jugadores. Sumar minutos, filtrar, ordenar, materiales, pizarras, estadísticas y la descarga siguen siendo código.
+- **Seguimiento y Shooting Lab (objetivos):** `GET /api/player-dev/training-needs?categoria=` devuelve solo **conteos agregados** de objetivos activos de los jugadores que el usuario puede ver (mismo `accessMap` de Seguimiento), traducidos a temas de búsqueda (mano débil, tiro libre, triple, lanzamiento, defensa…). Los objetivos manuales o de partido no se traducen (no hay diagnóstico automático). Aparecen como chips en la biblioteca y en el asistente; solo orientan la búsqueda, es de solo lectura y no cambia evaluaciones ni objetivos.
+- **Rutinas de tiro:** "Agregar una rutina" (menú ⋯ del editor) lista las rutinas de Shooting Lab (`/api/player-dev/planning`, sin cambios) y copia sus ítems al bloque elegido: los ejercicios del catálogo como ejercicios, los demás como actividad propia con zona y cantidad de lanzamientos. Queda la referencia `rutina_ref`; la rutina original no cambia y las estadísticas de tiro no se mezclan con la evaluación de la sesión.
+- **Sin conexión:** no existe service worker ni PWA en el proyecto, y montar uno ahora excede la fase. "Descargar copia sin conexión" genera un archivo HTML autocontenido (formato completo, pizarras como imágenes incrustadas, sin pedidos a la red, sin impresión automática) que se abre en el celular sin internet. La copia avisa que no se actualiza. La descarga para imprimir sigue igual.
+- **Modelo de juego:** no se construyó. Los bloques ya guardan referencias (`academy_ref`, `rutina_ref`, `origen_asistente`) a las que se podrá sumar una del modelo de juego sin migrar.
+- Corrección de fase 7: los enlaces a sesiones dentro de "Para retomar" y de la continuidad de objetivos tapaban todo el panel (y el botón del historial). Ahora el área de toque es solo el enlace.
+
 ## 5. Pruebas
+
+- Fase 8:
+  - `node --test tests/*.test.mjs`: **285 de 285 OK** (6 nuevas en `tests/training-integrations.test.mjs`: validación del pedido sin datos de jugadores, ids inventados descartados y minutos sumados por código, reflexión, traducción y agregado de objetivos, lectura de objetivos aislada por usuario y sin escrituras, nombres de zonas iguales a Shooting Lab).
+  - Navegador: sesión U15 con el servidor simulado (la validación es la real, la respuesta de Gemini es fija) → chips de objetivos en la biblioteca, propuesta con un id inventado descartado, agregar y deshacer, crear entrenamiento desde la propuesta, agregar una rutina, reflexión sobre 5 sesiones y copia sin conexión abierta con la red cortada (29 pizarras incrustadas, sin pedidos externos). Sin desborde a 390 px.
+  - Capturas: `/mnt/project-files/training-lab/capturas/fase8-*.png`.
+  - **No verificado:** una llamada real a Gemini (no hay clave en el entorno) ni las rutas contra Supabase real (las de Seguimiento requieren el modo relacional).
 
 - Fase 7:
   - `node --test tests/*.test.mjs`: **279 de 279 OK** (5 nuevas: minutos exclusivos sin doble conteo y presencia aparte, sin clasificar cuando falta el dato, historial con filtro por objetivo, continuidad, resultados, pendientes y tendencia, objetivo repetido en la misma sesión, análisis en la descarga).
@@ -240,7 +258,10 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Descarga:** depende del diálogo de impresión del navegador y de que permita ventanas emergentes. No hay archivo .pdf generado en el servidor.
 - **Historial:** filtra por período, equipo y contenido; el filtro por objetivo queda para la fase 7 (los objetivos son texto libre y no hay todavía una clasificación confiable).
 - **Arrastrar en el calendario:** usa arrastre nativo del navegador, que en pantallas táctiles no siempre funciona. Para eso está "Cambiar fecha".
-- **Modo cancha:** el tiempo en segundo plano depende del navegador; el cronómetro se recalcula al volver pero no avisa con la pantalla apagada. Wake Lock y vibración no existen en todos los navegadores (Safari iOS no vibra). Sin modo offline completo.
+- **Modo cancha:** el tiempo en segundo plano depende del navegador; el cronómetro se recalcula al volver pero no avisa con la pantalla apagada. Wake Lock y vibración no existen en todos los navegadores (Safari iOS no vibra). Sin modo offline completo (ver la copia sin conexión de la fase 8).
+- **Asistente:** la calidad depende de Gemini y del pedido; con el plan gratuito puede responder lento o agotar el límite diario. Si responde mal, la app lo descarta y avisa en vez de inventar.
+- **Copia sin conexión:** es una foto del momento (unos 3 MB con pizarras); no se sincroniza ni registra el modo cancha.
+- **Objetivos de jugadores:** solo se traducen los que tienen métrica conocida; el resto se cuenta como "sin tema" y no orienta la búsqueda.
 - **Miniaturas:** se generan en el navegador la primera vez (después quedan en memoria). En equipos lentos la primera carga de la biblioteca puede tardar un poco.
 
 ## 7. Próximas fases (pendientes, no implementadas)
@@ -249,7 +270,8 @@ Según el orden del pedido original:
 
 | Fase | Contenido |
 | --- | --- |
-| 8 · Integraciones | Asistente (solo sobre una sesión armada, nunca para cálculos), Shooting Lab, Seguimiento de jugadores, offline, modelo de juego |
+| Modelo de juego | Definirlo y vincularlo a los bloques (la estructura ya lo admite) |
+| Sin conexión completo | Service worker con auditoría previa; hoy está la copia descargable |
 
 También queda pendiente, sin fase asignada: tabla `trainings` por fila (guardado por entrenamiento) y vínculo del calendario con la planificación anual.
 

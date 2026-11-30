@@ -438,12 +438,12 @@
         var footerLeft = cssString("Basket Lab · " + (ent.nombre || "Entrenamiento"));
         return "<!doctype html>\n<html lang=\"es\">\n<head>\n<meta charset=\"utf-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n" +
             "<title>" + esc(docTitle) + "</title>\n<style>" + css(footerLeft) + "</style>\n</head>\n<body class=\"fmt-" + format + "\">\n" +
-            (opts.preview ? '<div class="preview-bar"><span>Vista previa · ' + esc(FORMATS[format].label) + '</span><button type="button" onclick="window.print()">Descargar</button></div>' : "") +
+            (opts.offline ? '<div class="preview-bar"><span>Copia para usar sin conexión · ' + esc(env.generatedAt || "") + '</span><button type="button" onclick="window.print()">Imprimir</button></div>' : opts.preview ? '<div class="preview-bar"><span>Vista previa · ' + esc(FORMATS[format].label) + '</span><button type="button" onclick="window.print()">Descargar</button></div>' : "") +
             '<div class="page">' + header() + main +
             '<footer class="doc-foot"><span>Basket Lab · By Coach Fritz</span><span>Generado: ' + esc(env.generatedAt || "") + "</span></footer>" +
-            '<p class="hint">Se abre el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>.</p>' +
+            (opts.offline ? '<p class="hint">Copia guardada en este dispositivo: se abre sin internet. Los cambios que hagas en Basket Lab no se actualizan acá; descargá una copia nueva si cambiás la sesión.</p>' : '<p class="hint">Se abre el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>.</p>') +
             "</div>\n" +
-            (opts.preview ? "" : "<script>window.addEventListener('load', function () { setTimeout(function () { window.focus(); window.print(); }, 150); });<\/script>") +
+            (opts.preview || opts.offline ? "" : "<script>window.addEventListener('load', function () { setTimeout(function () { window.focus(); window.print(); }, 150); });<\/script>") +
             "\n</body>\n</html>";
     }
 

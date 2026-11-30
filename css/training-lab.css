@@ -4147,7 +4147,16 @@
     color: var(--trl-muted);
     font-size: 12px;
     text-decoration: none;
+    position: relative;
 }
+
+/* Enlaces dentro de texto o chips: su área de toque no se extiende a todo el panel. */
+.trl-chip-s.trl-card-link::after,
+.trl-inline-link::after {
+    content: none;
+}
+
+.trl-inline-link { text-decoration: underline; text-underline-offset: 2px; }
 
 .trl-chip-s.is-logrado { border-style: solid; border-color: rgba(52, 195, 143, 0.5); color: #7ff0c4; }
 .trl-chip-s.is-parcial { border-style: solid; border-color: rgba(245, 197, 66, 0.5); color: #f8dc8a; }
@@ -4175,6 +4184,162 @@
 }
 
 .trl-analysis .trl-pagehead h2 {
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Fase 8 · Asistente, objetivos de jugadores, rutinas y copia sin conexión
+   ========================================================================== */
+.trl-needs {
+    display: grid;
+    gap: 6px;
+    margin: 8px 0;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.trl-needs-head {
+    margin: 0;
+    font-size: 13px;
+}
+
+.trl-needs-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.trl-needs .trl-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 139, 43, 0.45);
+    background: rgba(255, 139, 43, 0.08);
+    color: #ffd1a6;
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.trl-needs .trl-chip small {
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #e8eefb;
+    font-size: 11px;
+}
+
+.trl-needs .trl-note {
+    margin: 0;
+    font-size: 12px;
+}
+
+.trl-ai-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 8px;
+}
+
+.trl-ai .trl-note {
+    margin: 0;
+    font-size: 12px;
+}
+
+.trl-ai-err {
+    margin: 0;
+    padding: 8px 12px;
+    border-left: 3px solid #ff6b7a;
+    background: rgba(255, 107, 122, 0.08);
+    border-radius: 0 8px 8px 0;
+}
+
+.trl-ai-prop {
+    display: grid;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.trl-ai-prop p {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.trl-ai-block h4 {
+    margin: 0 0 4px;
+    font-size: 14px;
+}
+
+.trl-ai-block ul {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding-left: 18px;
+    font-size: 14px;
+}
+
+.trl-ai-block small {
+    color: #a4b2cf;
+}
+
+.trl-ai-notes {
+    padding: 8px 12px;
+    border-left: 3px solid #4d8fe8;
+    background: rgba(77, 143, 232, 0.08);
+    border-radius: 0 8px 8px 0;
+    font-size: 13px;
+    white-space: pre-line;
+}
+
+.trl-ai-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+
+.trl-ai-actions span {
+    font-size: 12px;
+}
+
+.trl-ai-md {
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.trl-ai-md h1,
+.trl-ai-md h2,
+.trl-ai-md h3 {
+    margin: 10px 0 4px;
+    font-size: 15px;
+}
+
+.trl-routine-list {
+    display: grid;
+    gap: 8px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.trl-routine-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.trl-routine-list li > div {
+    min-width: 0;
     overflow-wrap: anywhere;
 }
 

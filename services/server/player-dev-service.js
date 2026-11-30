@@ -8,6 +8,7 @@ import * as planCore from "@/lib/player-dev/plan-core";
 import * as reportsCore from "@/lib/player-dev/reports-core";
 import * as mediaCore from "@/lib/player-dev/media-core";
 import * as inviteCore from "@/lib/player-dev/invitations-core";
+import { loadTrainingNeeds } from "@/lib/player-dev/training-needs";
 import { libraryList } from "@/lib/player-dev/plan";
 import { ACADEMY_ARTICLES } from "@/lib/server/assistant/academy-registry";
 import { generateAssistantReply } from "@/lib/server/assistant/gemini";
@@ -177,6 +178,12 @@ function planDeps(userId) {
 export async function getPlanning(userId) {
   requireRelationalMode();
   return planCore.loadPlanning(db(), userId, { articles: ACADEMY_ARTICLES });
+}
+
+/** Training Lab: resumen agregado de objetivos activos por foco (sin datos individuales). */
+export async function getTrainingNeeds(userId, categoria) {
+  requireRelationalMode();
+  return loadTrainingNeeds(db(), userId, { categoria });
 }
 
 export async function addRoutine(userId, body) {

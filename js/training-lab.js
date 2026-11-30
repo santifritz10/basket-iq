@@ -78,6 +78,8 @@
         download: '<path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/>',
         play: '<path d="M7 4.5v15l13-7.5z"/>',
         chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+        spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+        offline: '<path d="M12 4v10"/><path d="M8 10l4 4 4-4"/><path d="M4 18h16"/><path d="M3 3l18 18"/>',
         pause: '<path d="M8 5v14M16 5v14"/>'
     };
     function icon(name, cls) {
@@ -235,6 +237,7 @@
             if (n) { host.navigate(n.getAttribute("data-nav")); return; }
             if (e.target.closest("[data-lib-page]")) { host.openLibraryPage({}); return; }
             if (e.target.closest("[data-new]")) { openNewModal({}); return; }
+            if (e.target.closest("[data-ai-new]")) { openAssistantModal(null); return; }
             var o = e.target.closest("[data-open]");
             if (o && !e.target.closest("[data-act]")) { host.navigate("trlab_editor__" + o.getAttribute("data-open")); }
         });
@@ -318,6 +321,7 @@
             '<p class="trl-lead">Planificá, organizá y desarrollá tus sesiones de entrenamiento.</p>' +
             '<p class="trl-quote">Cada entrenamiento tiene un propósito.</p>' +
             '<div class="trl-hero-actions"><button type="button" class="tb-btn tb-btn--accent trl-btn-lg" data-new>' + icon("plus") + "Nuevo entrenamiento</button>" +
+            (host.api ? '<button type="button" class="tb-btn trl-btn-lg" data-ai-new>' + icon("spark") + "Pedir propuesta al asistente</button>" : "") +
             '<button type="button" class="tb-btn trl-btn-lg" data-nav="trlab_calendario">' + icon("calendar") + "Ver calendario</button></div>" +
             "</div></header>" +
             subnav("inicio") +
@@ -438,10 +442,11 @@
             var act = a.getAttribute("data-act");
             if (act === "menu") {
                 var arch = C().isArchived(t);
-                popMenu(a, [["open", "Abrir", "note"], ["court", "Modo cancha", "play"], ["analysis", "Análisis", "chart"], ["eval", t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
+                popMenu(a, [["open", "Abrir", "note"], ["court", "Modo cancha", "play"], ["analysis", "Análisis", "chart"], ["offline", "Copia sin conexión", "offline"], ["eval", t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["preview", "Vista previa", "eye"], ["pdf", "Descargar", "download"], ["dup", "Duplicar", "copy"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["tpl", "Guardar como plantilla", "layers"], ["archive", arch ? "Desarchivar" : "Archivar", "archive"], ["delete", "Eliminar", "trash", true]], function (m) {
                     if (m === "open") host.navigate("trlab_editor__" + t.id);
                     else if (m === "court") host.navigate("trlab_cancha__" + t.id);
                     else if (m === "analysis") host.navigate("trlab_analisis__" + t.id);
+                    else if (m === "offline") downloadOffline(t);
                     else if (m === "eval") openEvaluationModal(t, function () { draw(); });
                     else if (m === "preview") previewTraining(t);
                     else if (m === "dupdate") duplicateToDate(t);
@@ -793,7 +798,7 @@
         var opt = function (v, label, sel) { return '<option value="' + esc(v) + '"' + (sel === v ? " selected" : "") + ">" + esc(label) + "</option>"; };
         container.innerHTML =
             '<section class="trl trl-hist">' +
-            '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Historial</h2></div></header>' +
+            '<header class="trl-pagehead"><div><p class="trl-kicker">Training Lab</p><h2>Historial</h2></div>' + (host.api ? '<div class="trl-pagehead-actions"><button type="button" class="tb-btn" data-reflect>' + icon("spark") + "Reflexionar con el asistente</button></div>" : "") + "</header>" +
             subnav("historial") +
             '<p class="trl-intro ac-muted">Sesiones con fecha anterior a hoy o marcadas como realizadas. Si usaste el modo cancha o evaluaste la sesión, se muestra la duración real; si no, la planificada.</p>' +
             '<form class="trl-filters" aria-label="Filtrar historial">' +
@@ -857,6 +862,14 @@
         hf.elements.objetivo.addEventListener("input", function (e) { histState.objetivo = e.target.value; root.clearTimeout(objTimer); objTimer = root.setTimeout(draw, 250); });
         sec.addEventListener("click", function (e) {
             if (e.target.closest(".trl-card-link")) e.preventDefault();
+            if (e.target.closest("[data-reflect]")) {
+                var hf2 = { categoria: histState.categoria, tema: histState.tema, objetivo: histState.objetivo };
+                if (histState.periodo) hf2.desde = C().addDays(today(), -Number(histState.periodo));
+                var its = C().historyList(host.list(), new Date(), hf2, topicOfBlock);
+                if (!its.length) { toast("No hay sesiones con estos filtros."); return; }
+                openReflectionModal(its);
+                return;
+            }
             var ev = e.target.closest("[data-eval]");
             if (ev) { e.stopPropagation(); var tr = host.get(ev.getAttribute("data-eval")); if (tr) openEvaluationModal(tr, draw); }
         }, true);
@@ -1538,10 +1551,13 @@
             });
             return;
         }
-        popMenu(btn, [["court", "Modo cancha", "play"], ["analysis", "Análisis de la sesión", "chart"], ["eval", ed.t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
+        popMenu(btn, [["court", "Modo cancha", "play"], ["ai", "Pedir propuesta al asistente", "spark"], ["routine", "Agregar una rutina", "plus"], ["analysis", "Análisis de la sesión", "chart"], ["offline", "Descargar copia sin conexión", "offline"], ["eval", ed.t.evaluacion ? "Editar evaluación" : "Evaluar sesión", "check"], ["tpl", "Guardar como plantilla", "layers"], ["dupdate", "Duplicar en otra fecha", "calendar"], ["cal", "Ver en el calendario", "calendar"]], function (m) {
             flush();
             if (m === "court") host.navigate("trlab_cancha__" + ed.t.id);
             else if (m === "analysis") host.navigate("trlab_analisis__" + ed.t.id);
+            else if (m === "ai") openAssistantModal(ed.t);
+            else if (m === "routine") openRoutinesModal();
+            else if (m === "offline") downloadOffline(ed.t);
             else if (m === "eval") openEvaluationModal(host.get(ed.t.id) || ed.t, function (nt) { if (ed) ed.baseUpdatedAt = nt && nt.updated_at || ed.baseUpdatedAt; host.navigate("trlab_editor__" + nt.id); });
             else if (m === "tpl") saveAsTemplate(ed.t);
             else if (m === "dupdate") duplicateToDate(ed.t);
@@ -1612,6 +1628,7 @@
             '<label class="trl-f"><span>Etapa</span>' + sel("etapa", E ? E.STAGES : [], function (v) { return v[1]; }, "Todas") + "</label>" +
             "</div></details>" +
             "</form>" +
+            '<div class="trl-lib-needs"></div>' +
             '<div class="trl-lib-target"></div>' +
             '<p class="trl-lib-count ac-muted" aria-live="polite"></p>' +
             '<ul class="trl-lib-list"></ul>';
@@ -1632,8 +1649,16 @@
         });
         form.addEventListener("change", function (e) { if (e.target.name === "q") return; read(); drawLibList(); });
         form.addEventListener("submit", function (e) { e.preventDefault(); });
+        lib.querySelector(".trl-lib-needs").addEventListener("click", function (e) {
+            var b = e.target.closest("[data-need-q]");
+            if (!b) return;
+            form.elements.q.value = b.getAttribute("data-need-q");
+            read();
+            drawLibList();
+        });
         drawLibTarget();
         drawLibList();
+        drawLibNeeds();
     }
 
     function drawLibTarget() {
@@ -2944,7 +2969,7 @@
         var cont = C().objectiveContinuity(items);
         var res = C().objectiveResults(items);
         var pend = C().pendingContents(items);
-        var linkTo = function (id, txt) { return '<a href="#" class="trl-card-link" data-open="' + esc(id) + '">' + esc(txt) + "</a>"; };
+        var linkTo = function (id, txt) { return '<a href="#" class="trl-card-link trl-inline-link" data-open="' + esc(id) + '">' + esc(txt) + "</a>"; };
         var dateTxt = function (f) { return f ? fmtDate({ fecha: f }) : "Sin fecha"; };
         var totalObj = res.logrado + res.parcial + res.no_logrado + res.no_observado;
         return '<div class="trl-hist-grid trl-hist-grid--extra">' +
@@ -2964,6 +2989,349 @@
                 }).join("") + "</div></li>";
             }).join("") + "</ul>" : '<p class="ac-muted">Ningún objetivo se repite en este período.</p>') +
             "</section></div>";
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 8 · Integraciones: asistente (Gemini), Seguimiento, Shooting Lab, sin conexión
+    // ------------------------------------------------------------------
+    var STOP = { para: 1, con: 1, una: 1, unos: 1, unas: 1, los: 1, las: 1, del: 1, que: 1, quiero: 1, trabajar: 1, tengo: 1, minutos: 1, jugadores: 1, media: 1, cancha: 1, aro: 1, aros: 1, sesion: 1, entrenamiento: 1, mas: 1, menos: 1, sobre: 1, como: 1, este: 1, esta: 1, entre: 1, desde: 1, hasta: 1, muy: 1, todo: 1, todos: 1 };
+    function words(s) {
+        return C().normText ? C().normText(s).split(/[^a-z0-9ñ]+/).filter(function (w) { return w.length >= 4 && !STOP[w]; }).map(function (w) { return w.replace(/(es|s)$/, ""); }) : [];
+    }
+
+    /**
+     * Candidatos deterministas para el asistente: compatibles con las condiciones (sin IA) y
+     * ordenados por coincidencia con el pedido. Solo datos de ficha, sin nada de jugadores.
+     */
+    function assistantCandidates(pedido, cond) {
+        var cat = catalog();
+        var E = Ex();
+        var w = words(pedido);
+        var pseudo = { condiciones: { jugadores: cond.jugadores || null, espacio: cond.espacio || "", aros: cond.aros != null && cond.aros !== "" ? cond.aros : null, materiales: cond.materiales || [] } };
+        var hasCond = E && E.hasConditions && E.hasConditions(pseudo);
+        var cobj = hasCond ? E.conditionsOf(pseudo) : null;
+        var rows = [];
+        cat.items.forEach(function (it, i) {
+            var row = cat.index[i];
+            var st = hasCond ? C().compatState(E.checkCompatibility(it.ex, cobj, null)) : null;
+            if (st && st.id === "adaptar" && st.hard && !(st.alternatives || []).length) return;
+            var score = 0;
+            w.forEach(function (x) { if (row.head.indexOf(x) >= 0) score += 3; else if (row.hay.indexOf(x) >= 0) score += 1; });
+            rows.push({ i: i, score: score, ok: !st || st.id === "compatible" || st.id === "insuficiente" });
+        });
+        rows.sort(function (a, b) { return b.score - a.score || a.i - b.i; });
+        var top = rows.filter(function (r) { return r.score > 0; }).slice(0, 45);
+        if (top.length < 15) {
+            // Pocos resultados: se suman ejercicios de áreas distintas para que haya con qué armar la sesión.
+            var areas = {};
+            top.forEach(function (r) { areas[cat.index[r.i].area] = true; });
+            rows.forEach(function (r) { if (top.length < 30 && r.score === 0 && !areas[cat.index[r.i].area]) { areas[cat.index[r.i].area] = true; top.push(r); } });
+        }
+        return top.map(function (r) {
+            var it = cat.items[r.i], m = it.ex.meta || {}, row = cat.index[r.i];
+            return {
+                key: it.key, nombre: it.ex.name, area: row.topic || "", objetivo: m.objetivo || "",
+                minutos: Array.isArray(m.minutes) ? m.minutes : [], tipo: m.tipo || "", oposicion: typeof m.opposition === "boolean" ? m.opposition : null,
+                jugadores: [m.minPlayers || 1, m.maxPlayers || m.minPlayers || 1], nivel: m.level || "", compatible: r.ok
+            };
+        });
+    }
+
+    var needsCache = {};
+    /** Resumen agregado de objetivos de los jugadores (Seguimiento). null si no está disponible. */
+    function loadNeeds(categoria, cb) {
+        var k = String(categoria || "");
+        var hit = needsCache[k];
+        if (hit && Date.now() - hit.at < 300000) { cb(hit.v); return; }
+        if (!host.api) { cb(null); return; }
+        host.api("/api/player-dev/training-needs?categoria=" + encodeURIComponent(k)).then(function (r) {
+            var v = r.ok && r.data && r.data.installed !== false && r.data.focuses && r.data.focuses.length ? r.data : null;
+            // Solo se guarda una respuesta válida del servidor (5 minutos); un error no queda guardado.
+            if (r.ok && r.data && r.data.ok === true) needsCache[k] = { at: Date.now(), v: v };
+            cb(v);
+        }).catch(function () { cb(null); });
+    }
+
+    function needsChipsHtml(n, attr) {
+        if (!n) return "";
+        return '<div class="trl-needs"><p class="trl-needs-head"><strong>Según los objetivos de tus jugadores</strong> <span class="ac-muted">' +
+            esc(n.scope === "categoria" ? n.categoria : "todas las categorías") + " · " + n.players + (n.players === 1 ? " jugador" : " jugadores") + "</span></p>" +
+            '<div class="trl-needs-chips">' + n.focuses.slice(0, 8).map(function (f) {
+                return '<button type="button" class="trl-chip" ' + attr + '="' + esc(f.q) + '" title="Buscar ejercicios de ' + esc(f.label) + '">' + esc(f.label) + " <small>" + f.players + "</small></button>";
+            }).join("") + "</div>" +
+            '<p class="ac-muted trl-note">Cuántos jugadores tienen un objetivo activo de cada tema (de Seguimiento y Shooting Lab). Solo orienta la búsqueda: no es un diagnóstico y planificar no cambia sus objetivos.</p></div>';
+    }
+
+    function drawLibNeeds() {
+        if (!ed || ed.mode !== "training") return;
+        var box = ed.root.querySelector(".trl-lib-needs");
+        if (!box) return;
+        loadNeeds(ed.t.categoria, function (n) {
+            if (!ed || !box.isConnected) return;
+            box.innerHTML = needsChipsHtml(n, "data-need-q");
+        });
+    }
+
+    var SPACE_TXT = { half: "Media cancha", full: "Cancha completa" };
+
+    function openAssistantModal(t) {
+        var M = Modal();
+        if (!M || !host.api) { toast("El asistente no está disponible en este momento."); return; }
+        var inEditor = !!(t && ed && String(ed.t.id) === String(t.id));
+        var c = (t && t.condiciones) || {};
+        var m = M.open({
+            title: "Pedir una propuesta al asistente",
+            body: '<form class="trl-newform trl-ai" novalidate>' +
+                '<p class="ac-muted">El asistente elige entre ejercicios reales de la Academia que encajan con tus condiciones. Vas a ver la propuesta antes de aplicarla y nada se cambia solo.</p>' +
+                '<div class="tb-field"><span>¿Qué querés trabajar?</span><textarea name="pedido" rows="3" maxlength="1500" placeholder="Ej.: finalizaciones con la mano menos hábil y defensa individual. Quiero terminar con un juego reducido.">' + esc(t && t.objetivos && t.objetivos.principal || "") + "</textarea></div>" +
+                '<div class="trl-ai-needs"></div>' +
+                '<div class="trl-ai-grid">' +
+                '<label class="tb-field"><span>Categoría</span><input name="categoria" maxlength="60" value="' + esc(t && t.categoria || "") + '" placeholder="Ej.: U15"></label>' +
+                '<label class="tb-field"><span>Jugadores</span><input name="jugadores" type="number" min="1" max="60" inputmode="numeric" value="' + esc(c.jugadores || "") + '"></label>' +
+                '<label class="tb-field"><span>Espacio</span><select name="espacio"><option value="">Sin indicar</option><option value="half"' + (c.espacio === "half" ? " selected" : "") + '>Media cancha</option><option value="full"' + (c.espacio === "full" ? " selected" : "") + ">Cancha completa</option></select></label>" +
+                '<label class="tb-field"><span>Aros</span><input name="aros" type="number" min="0" max="12" inputmode="numeric" value="' + esc(c.aros != null ? c.aros : "") + '"></label>' +
+                '<label class="tb-field"><span>Minutos</span><input name="duracion" type="number" min="10" max="300" inputmode="numeric" value="' + esc(t && t.duracion_objetivo || "") + '"></label>' +
+                "</div>" +
+                '<p class="ac-muted trl-note">Se envía tu pedido, estas condiciones y la lista de ejercicios candidatos. No se envían datos de jugadores.</p>' +
+                '<div class="trl-ai-out" aria-live="polite"></div></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cerrar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>' + icon("spark") + "Pedir propuesta</button>",
+            className: "trl-modal trl-modal--ai"
+        });
+        var form = m.el.querySelector("form");
+        var out = form.querySelector(".trl-ai-out");
+        var okBtn = m.footer.querySelector("[data-ok]");
+        loadNeeds(t && t.categoria, function (n) {
+            var box = form.querySelector(".trl-ai-needs");
+            if (box && n) box.innerHTML = needsChipsHtml(n, "data-ai-need");
+        });
+        form.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-ai-need]");
+            if (b) {
+                var ta = form.elements.pedido;
+                ta.value = (ta.value.trim() ? ta.value.trim() + ". " : "") + b.textContent.replace(/\s*\d+$/, "").trim().toLowerCase();
+                ta.focus();
+            }
+        });
+        var current = null;
+        function cond() {
+            var f = form.elements;
+            return { categoria: f.categoria.value.trim(), jugadores: Number(f.jugadores.value) || null, espacio: f.espacio.value, aros: f.aros.value === "" ? null : Number(f.aros.value), duracion: Number(f.duracion.value) || null, materiales: (c.materiales || []).slice() };
+        }
+        function ask() {
+            var pedido = form.elements.pedido.value.trim();
+            if (pedido.length < 8) { out.innerHTML = '<p class="trl-ai-err">Contá qué querés trabajar (contenidos, edad, tiempo).</p>'; form.elements.pedido.focus(); return; }
+            var k = cond();
+            var cands = assistantCandidates(pedido + " " + k.categoria, k);
+            if (!cands.length) { out.innerHTML = '<p class="trl-ai-err">No hay ejercicios de la Academia que encajen con esas condiciones.</p>'; return; }
+            var body = { mode: "propuesta", pedido: pedido, condiciones: k, candidatos: cands };
+            if (inEditor) body.actual = { nombre: ed.t.nombre, objetivo: (ed.t.objetivos || {}).principal || "", bloques: C().courtItems(ed.t).map(function (x) { return { titulo: x.item.titulo, minutos: x.item.duracion_minutos, seccion: x.section.nombre }; }) };
+            okBtn.disabled = true;
+            out.innerHTML = '<p class="ac-muted">Pensando la propuesta con ' + cands.length + " ejercicios candidatos…</p>";
+            host.api("/api/assistant/training-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
+                okBtn.disabled = false;
+                if (!r.ok) { out.innerHTML = '<p class="trl-ai-err">' + esc(r.data && r.data.error || "No se pudo obtener la propuesta. Probá de nuevo.") + "</p>"; return; }
+                current = proposalFromServer(r.data.proposal, k);
+                drawProposal();
+                if (out.scrollIntoView) out.scrollIntoView({ block: "start", behavior: "smooth" });
+            }).catch(function () {
+                okBtn.disabled = false;
+                out.innerHTML = '<p class="trl-ai-err">Sin conexión con el asistente. Revisá internet y probá de nuevo.</p>';
+            });
+        }
+        function drawProposal() {
+            var p = current;
+            var diff = p.objetivo_min ? p.total - p.objetivo_min : 0;
+            out.innerHTML = '<section class="trl-ai-prop"><h3>Propuesta</h3>' +
+                (p.objetivo_principal ? '<p><strong>Objetivo:</strong> ' + esc(p.objetivo_principal) + "</p>" : "") +
+                (p.objetivos_secundarios.length ? '<p class="ac-muted">También: ' + esc(p.objetivos_secundarios.join(" · ")) + "</p>" : "") +
+                p.bloques.map(function (b) {
+                    return '<div class="trl-ai-block"><h4>' + esc(b.nombre) + ' <span class="ac-muted">' + b.ejercicios.reduce(function (s, e) { return s + e.minutos; }, 0) + " min</span></h4><ul>" + b.ejercicios.map(function (e) {
+                        return '<li><strong>' + esc(e.item.ex.name) + '</strong> <span class="ac-muted">· ' + e.minutos + " min · " + esc(e.topic || "") + "</span>" + (e.motivo ? "<br><small>" + esc(e.motivo) + "</small>" : "") + "</li>";
+                    }).join("") + "</ul></div>";
+                }).join("") +
+                '<p class="trl-ai-total"><strong>' + p.total + " min</strong> sumados por la app" + (p.objetivo_min ? (diff < 0 ? " · faltan " + (-diff) + " min para llegar a " + p.objetivo_min : diff > 0 ? " · se pasa " + diff + " min de " + p.objetivo_min : " · justo " + p.objetivo_min) : "") + "</p>" +
+                (p.descartados ? '<p class="ac-muted trl-note">Se descartaron ' + p.descartados + (p.descartados === 1 ? " ejercicio que no estaba" : " ejercicios que no estaban") + " en la biblioteca.</p>" : "") +
+                (p.notas ? '<div class="trl-ai-notes"><strong>Notas del asistente</strong><p>' + esc(p.notas) + "</p></div>" : "") +
+                '<div class="trl-ai-actions">' + (inEditor
+                    ? '<button type="button" class="tb-btn tb-btn--accent" data-ai-apply>Agregar al entrenamiento</button><span class="ac-muted">Se suma al final, en bloques nuevos. No se borra nada.</span>'
+                    : '<button type="button" class="tb-btn tb-btn--accent" data-ai-create>Crear entrenamiento con esta propuesta</button><span class="ac-muted">Se crea como borrador nuevo para que lo revises.</span>') +
+                "</div></section>";
+        }
+        out.addEventListener("click", function (e) {
+            if (e.target.closest("[data-ai-apply]")) { m.close("ok"); applyProposal(current); }
+            if (e.target.closest("[data-ai-create]")) { m.close("ok"); createFromProposal(current, cond()); }
+        });
+        okBtn.addEventListener("click", ask);
+        form.addEventListener("submit", function (e) { e.preventDefault(); ask(); });
+    }
+
+    /** Segunda validación en el navegador: cada clave tiene que existir en el catálogo real. */
+    function proposalFromServer(p, cond) {
+        var cat = catalog();
+        var dropped = (p.descartados || []).length;
+        var bloques = (p.bloques || []).map(function (b) {
+            var ej = (b.ejercicios || []).map(function (e) {
+                var hit = cat.byKey[e.key];
+                if (!hit) { dropped++; return null; }
+                return { key: e.key, minutos: e.minutos, motivo: e.motivo || "", item: hit.item, topic: hit.row.topic };
+            }).filter(Boolean);
+            return { nombre: b.nombre, tipo: b.tipo, ejercicios: ej };
+        }).filter(function (b) { return b.ejercicios.length; });
+        var total = bloques.reduce(function (s, b) { return s + b.ejercicios.reduce(function (t, e) { return t + e.minutos; }, 0); }, 0);
+        return { objetivo_principal: p.objetivo_principal || "", objetivos_secundarios: p.objetivos_secundarios || [], bloques: bloques, notas: p.notas || "", descartados: dropped, total: total, objetivo_min: cond.duracion || null };
+    }
+
+    var TYPE_COLOR = { calentamiento: "amarillo", fundamentos: "naranja", ejercicio: "celeste", tiro: "naranja", tactica: "azul", juego: "verde", vuelta_calma: "gris" };
+
+    function proposalInto(t, p) {
+        p.bloques.forEach(function (b) {
+            var r = C().addSection(t, { nombre: b.nombre, tipo: b.tipo, color: TYPE_COLOR[b.tipo] || null });
+            t = r.training;
+            b.ejercicios.forEach(function (e) {
+                var block = Ex().buildBlock(e.item, { minutes: e.minutos, notes: "", blockType: b.tipo });
+                block.added_at = new Date().toISOString();
+                block.play_ids = [];
+                block.origen_asistente = true;
+                t = C().addItem(t, block, r.section.id).training;
+            });
+        });
+        return t;
+    }
+
+    function applyProposal(p) {
+        if (!ed || !p) return;
+        var before = C().clone(ed.t);
+        var next = proposalInto(C().clone(ed.t), p);
+        var o = next.objetivos || (next.objetivos = {});
+        if (!String(o.principal || "").trim() && p.objetivo_principal) o.principal = p.objetivo_principal;
+        commit(next, { lib: true });
+        toast("Propuesta agregada: " + p.bloques.length + (p.bloques.length === 1 ? " bloque nuevo" : " bloques nuevos") + ".", { label: "Deshacer", run: function () { if (ed) commit(before, { lib: true }); } });
+    }
+
+    function createFromProposal(p, cond) {
+        if (!p) return;
+        var t = C().newTraining({
+            nombre: "Propuesta del asistente" + (cond.categoria ? " · " + cond.categoria : ""),
+            categoria: cond.categoria, duracion_objetivo: cond.duracion, objetivo: p.objetivo_principal,
+            condiciones: { jugadores: cond.jugadores, espacio: cond.espacio, aros: cond.aros, materiales: cond.materiales || [] }
+        }, { now: new Date().toISOString() });
+        t.objetivos.secundarios = p.objetivos_secundarios.slice(0, 3);
+        if (p.notas) t.notas_generales = "Notas del asistente: " + p.notas;
+        t = proposalInto(t, p);
+        host.saveLocal(t);
+        host.syncRemote(t, null);
+        toast("Borrador creado con la propuesta. Revisalo antes de usarlo.");
+        host.navigate("trlab_editor__" + t.id);
+    }
+
+    /** Reflexión sobre las sesiones del historial filtrado (datos de sesiones, sin jugadores). */
+    function openReflectionModal(items) {
+        var M = Modal();
+        if (!M || !host.api) return;
+        var R = { logrado: "logrado", parcial: "parcial", no_logrado: "no logrado", no_observado: "no observado" };
+        var hist = items.slice(0, 20).map(function (t) {
+            var ev = t.evaluacion;
+            return {
+                fecha: t.fecha || "", nombre: t.nombre || "", objetivo: (t.objetivos || {}).principal || "", minutos: C().totalMinutes(t), real: C().realMinutesOf(t),
+                valoracion: ev && ev.valoracion ? C().ratingLabel(ev.valoracion) : "",
+                resultados: ev ? (ev.objetivos || []).map(function (o) { return o.texto + ": " + (R[o.resultado] || "no observado"); }) : [],
+                retomar: ev && ev.retomar || "", temas: C().trainingTopics(t, topicOfBlock)
+            };
+        });
+        var m = M.open({
+            title: "Reflexionar con el asistente",
+            body: '<form class="trl-newform trl-ai" novalidate><p class="ac-muted">Se envía un resumen de las ' + hist.length + (hist.length === 1 ? " sesión" : " sesiones") + " filtradas (objetivos, minutos, evaluaciones y contenidos). No se envían datos de jugadores.</p>" +
+                '<div class="tb-field"><span>¿Algo en particular? (opcional)</span><textarea name="pedido" rows="2" maxlength="1500" placeholder="Ej.: ¿qué conviene priorizar el próximo mes?"></textarea></div>' +
+                '<div class="trl-ai-out" aria-live="polite"></div></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cerrar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>' + icon("spark") + "Pedir reflexión</button>",
+            className: "trl-modal trl-modal--ai"
+        });
+        var out = m.el.querySelector(".trl-ai-out");
+        var ok = m.footer.querySelector("[data-ok]");
+        function go() {
+            ok.disabled = true;
+            out.innerHTML = '<p class="ac-muted">Leyendo las sesiones…</p>';
+            host.api("/api/assistant/training-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "reflexion", pedido: m.el.querySelector("textarea").value, categoria: histState.categoria, historial: hist }) }).then(function (r) {
+                ok.disabled = false;
+                if (!r.ok) { out.innerHTML = '<p class="trl-ai-err">' + esc(r.data && r.data.error || "No se pudo obtener la respuesta.") + "</p>"; return; }
+                var B = root.BasketAssistantBridge;
+                out.innerHTML = '<div class="trl-ai-md">' + (B && B.renderMarkdown ? B.renderMarkdown(r.data.reply) : "<p>" + esc(r.data.reply) + "</p>") + "</div>";
+            }).catch(function () { ok.disabled = false; out.innerHTML = '<p class="trl-ai-err">Sin conexión con el asistente.</p>'; });
+        }
+        ok.addEventListener("click", go);
+        m.el.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); go(); });
+    }
+
+    // ---------------- Rutinas (Seguimiento · Shooting Lab) ----------------
+    function openRoutinesModal() {
+        var M = Modal();
+        if (!M || !host.api || !ed) return;
+        var m = M.open({ title: "Agregar una rutina", body: '<div class="trl-routines"><p class="ac-muted">Cargando tus rutinas…</p></div>', footer: '<button type="button" class="tb-btn" data-modal-close>Cerrar</button>', className: "trl-modal" });
+        var box = m.el.querySelector(".trl-routines");
+        host.api("/api/player-dev/planning").then(function (r) {
+            var list = r.ok && r.data && Array.isArray(r.data.routines) ? r.data.routines.filter(function (x) { return !x.archived_at; }) : null;
+            if (!list) { box.innerHTML = '<p class="ac-muted">No se pudieron leer las rutinas. Se crean en Jugadores Lab › Entrenamiento (necesita el modo de jugadores activo).</p>'; return; }
+            if (!list.length) { box.innerHTML = '<p class="ac-muted">Todavía no tenés rutinas. Se crean en Jugadores Lab › Entrenamiento, por ejemplo una rutina de lanzamiento por zonas.</p>'; return; }
+            box.innerHTML = '<p class="ac-muted">Se agrega una copia al bloque elegido. La rutina original y Shooting Lab no cambian, y los tiros que registres allá no se mezclan con la evaluación de esta sesión.</p><ul class="trl-routine-list">' + list.map(function (x, i) {
+                var items = Array.isArray(x.items) ? x.items : [];
+                var mins = items.reduce(function (s, it) { return s + (Number(it.minutes) || 0); }, 0);
+                return '<li><div><strong>' + esc(x.name) + "</strong>" + (x.focus ? ' <span class="ac-muted">· ' + esc(x.focus) + "</span>" : "") + '<br><small class="ac-muted">' + items.length + (items.length === 1 ? " ejercicio" : " ejercicios") + (mins ? " · " + mins + " min" : "") + "</small></div>" +
+                    '<button type="button" class="tb-btn tb-btn--small" data-routine="' + i + '">' + icon("plus") + "Agregar</button></li>";
+            }).join("") + "</ul>";
+            box.addEventListener("click", function (e) {
+                var b = e.target.closest("[data-routine]");
+                if (!b) return;
+                m.close("ok");
+                addRoutine(list[Number(b.getAttribute("data-routine"))]);
+            });
+        }).catch(function () { box.innerHTML = '<p class="ac-muted">Sin conexión: las rutinas se leen del servidor.</p>'; });
+    }
+
+    function addRoutine(rt) {
+        if (!ed || !rt) return;
+        var before = C().clone(ed.t);
+        var sec = C().findSection(ed.t, ed.targetSection) || (ed.t.secciones || [])[0] || null;
+        var t = ed.t;
+        var zoneTxt = function (it) { return [it.zone_id ? "Zona: " + (C().shotZoneLabel(it.zone_id) || it.zone_id) : "", it.attempts ? it.attempts + " lanzamientos" : ""].filter(Boolean).join(" · "); };
+        var n = 0;
+        (Array.isArray(rt.items) ? rt.items : []).forEach(function (it) {
+            var hit = it.exercise_key ? catalog().byKey[it.exercise_key] : null;
+            var block;
+            if (hit) {
+                block = Ex().buildBlock(hit.item, { minutes: it.minutes || (hit.item.ex.meta.minutes ? hit.item.ex.meta.minutes[1] : 10), notes: it.notes || "", blockType: (sec && sec.tipo) || "ejercicio" });
+                block.play_ids = [];
+            } else {
+                block = C().customItem({ titulo: it.title || "Ejercicio de la rutina", duracion_minutos: it.minutes || 10, tipo_bloque: (sec && sec.tipo) || "tiro", descripcion: [zoneTxt(it), it.notes || ""].filter(Boolean).join("\n") });
+            }
+            block.rutina_ref = { id: rt.id || null, nombre: String(rt.name || "").slice(0, 120) };
+            block.added_at = new Date().toISOString();
+            t = C().addItem(t, block, sec ? sec.id : null).training;
+            n++;
+        });
+        if (!n) { toast("Esa rutina no tiene ejercicios."); return; }
+        commit(t, { lib: true });
+        toast("Rutina «" + rt.name + "» agregada (" + n + (n === 1 ? " ejercicio" : " ejercicios") + ").", { label: "Deshacer", run: function () { if (ed) commit(before, { lib: true }); } });
+    }
+
+    // ---------------- Copia para usar sin conexión ----------------
+    function downloadOffline(t) {
+        if (!host.buildHtml) return;
+        var html = host.buildHtml(t, { formato: "completo", incluir: { pizarras: true, correcciones: true, variantes: true, observaciones: true, analisis: false, evaluacion: true }, offline: true, exerciseFor: itemForBlock, topicOf: topicOfBlock, methodInfo: methodInfo });
+        try {
+            var blob = new root.Blob([html], { type: "text/html;charset=utf-8" });
+            var url = root.URL.createObjectURL(blob);
+            var a = root.document.createElement("a");
+            var name = String(t.nombre || "entrenamiento").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 60) || "entrenamiento";
+            a.href = url;
+            a.download = name + (t.fecha ? "-" + t.fecha : "") + "-sin-conexion.html";
+            root.document.body.appendChild(a);
+            a.click();
+            a.remove();
+            root.setTimeout(function () { root.URL.revokeObjectURL(url); }, 4000);
+            toast("Copia descargada. Abrila desde el teléfono aunque no haya internet: tiene explicaciones, consignas, pizarras y la cronología.");
+        } catch (e) {
+            toast("No se pudo descargar la copia en este navegador. Usá Descargar › PDF como alternativa.");
+        }
     }
 
     return {
