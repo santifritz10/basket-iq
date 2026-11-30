@@ -56,6 +56,8 @@
         check: '<path d="M5 12l5 5 9-10"/>',
         warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
         clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
+        users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.6 3.2-6 6.5-6s6 2.4 6.5 6"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14c2 .7 3.3 2.9 3.5 6"/>',
         eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
         settings: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
         board: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/>'
@@ -981,14 +983,14 @@
     // ------------------------------------------------------------------
     // Temporada: encabezado y navegación interna (sección 39)
     // ------------------------------------------------------------------
-    var TABS = [["resumen", "Resumen"], ["mapa", "Mapa de temporada"], ["ciclos", "Ciclos"], ["calendario", "Calendario"], ["contenidos", "Contenidos"], ["objetivos", "Objetivos"], ["balance", "Balance"]];
+    var TABS = [["resumen", "Resumen"], ["mapa", "Mapa de temporada"], ["ciclos", "Ciclos"], ["calendario", "Calendario"], ["contenidos", "Contenidos"], ["objetivos", "Objetivos"], ["carga", "Carga"], ["balance", "Balance"]];
 
     function planHead(plan, current) {
         var m = S().MODEL_BY_ID[plan.modelo];
         var L = S().labels(plan);
         return '<header class="trl-pagehead ssl-head"><div><p class="trl-kicker"><button type="button" class="ssl-crumb" data-nav="planificacion_anual">Season Lab</button></p><h2>' + esc(plan.nombre) + "</h2>" +
             '<p class="ssl-head-meta">' + esc([plan.equipo, plan.categoria].filter(Boolean).join(" · ") || "Sin categoría") + " · " + esc(fdy(plan.fecha_inicio)) + " – " + esc(fdy(plan.fecha_fin)) + " · " + esc(m ? m.label : "Sin modelo") + "</p></div>" +
-            '<div class="ssl-head-side"><span class="ssl-save" data-ssl-save aria-live="polite"></span>' + (plan.estado === "finalizada" ? '<span class="ssl-pill ssl-pill--finalizada">Temporada cerrada</span>' : "") + '<button type="button" class="tb-btn" data-download="">' + icon("download") + 'Descargar</button><button type="button" class="tb-btn" data-versions>' + icon("clock") + 'Versiones</button><button type="button" class="tb-btn" data-nav="season_asistente__' + esc(plan.id) + '">' + icon("settings") + "Configuración</button></div></header>" +
+            '<div class="ssl-head-side"><span class="ssl-save" data-ssl-save aria-live="polite"></span>' + (plan.estado === "finalizada" ? '<span class="ssl-pill ssl-pill--finalizada">Temporada cerrada</span>' : "") + '<button type="button" class="tb-btn" data-ai>' + icon("spark") + 'Asistente</button><button type="button" class="tb-btn" data-download="">' + icon("download") + 'Descargar</button><button type="button" class="tb-btn" data-versions>' + icon("clock") + 'Versiones</button><button type="button" class="tb-btn" data-nav="season_asistente__' + esc(plan.id) + '">' + icon("settings") + "Configuración</button></div></header>" +
             '<nav class="trl-subnav" aria-label="Temporada">' + TABS.map(function (t) {
                 var label = t[0] === "ciclos" ? L.ciclos : t[1];
                 return '<button type="button" class="trl-subnav-btn' + (t[0] === current ? " is-active" : "") + '"' + (t[0] === current ? ' aria-current="page"' : "") + ' data-nav="season__' + esc(plan.id) + "__" + t[0] + '">' + esc(label) + "</button>";
@@ -1001,13 +1003,17 @@
             var nv = e.target.closest("[data-nav]");
             if (nv) { e.preventDefault(); host.navigate(nv.getAttribute("data-nav")); return; }
             if (plan && e.target.closest("[data-versions]")) versionsModal(loadPlan(plan.id) || plan);
+            if (plan && e.target.closest("[data-ai]")) { assistantModal(loadPlan(plan.id) || plan); return; }
+            var pl = e.target.closest("[data-player]");
+            if (pl && host.openPlayer) { host.openPlayer(pl.getAttribute("data-player")); return; }
+            if (e.target.closest("[data-players-all]") && host.openPlayers) { host.openPlayers(); return; }
             var dl = plan && e.target.closest("[data-download]");
             if (dl) downloadModal(loadPlan(plan.id) || plan, dl.getAttribute("data-download") || null);
         });
     }
 
     function renderPlan(plan, tab) {
-        var fn = { resumen: viewSummary, mapa: viewMap, ciclos: viewCycles, calendario: viewCalendar, contenidos: viewMatrix, objetivos: viewObjectives, balance: viewBalance }[tab] || viewSummary;
+        var fn = { resumen: viewSummary, mapa: viewMap, ciclos: viewCycles, calendario: viewCalendar, contenidos: viewMatrix, objetivos: viewObjectives, carga: viewLoad, balance: viewBalance }[tab] || viewSummary;
         container.innerHTML = '<section class="trl ssl ssl-plan">' + planHead(plan, tab) + '<div class="ssl-body"></div></section>';
         var sec = container.querySelector(".ssl-plan");
         bindNav(sec, plan);
@@ -1939,6 +1945,7 @@
                 return '<div class="ssl-eval-obj"><div><strong>' + esc(o.nombre) + "</strong>" + ((o.indicadores || []).length ? '<ul class="ssl-obj-ind">' + o.indicadores.map(function (i) { return "<li>" + esc(i) + "</li>"; }).join("") + "</ul>" : "") + "</div>" +
                     '<label class="tb-field"><span>Estado al cerrar este ciclo</span><select data-eobj="' + esc(o.id) + '">' + S().OBJECTIVE_STATES.map(function (x) { return opt(x[0], x[1], cur); }).join("") + "</select></label></div>";
             }).join("") : '<p class="ac-muted">Este ciclo no tiene objetivos asociados. Se asocian desde «General».</p>') + "</section>" +
+            playersPanel(plan) +
             '<section class="trl-panel"><div class="trl-panel-head"><h3>Conclusiones</h3></div><div class="ssl-wgrid">' +
             field("Fecha de la evaluación", '<input type="date" name="fecha" value="' + esc(ev.fecha || S().todayISO()) + '">') +
             field("Decisión", '<select name="decision">' + opt("", "Sin decidir", ev.decision || "") + S().CYCLE_DECISIONS.map(function (d) { return opt(d[0], d[1], ev.decision || ""); }).join("") + "</select>") +
@@ -1963,6 +1970,261 @@
             Object.assign(plan, np);
             commit(plan).then(function () { toast("Evaluación del ciclo guardada."); });
         });
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 6 · Seguimiento de jugadores (solo lectura, nunca se envía al asistente)
+    // ------------------------------------------------------------------
+    function normTxt(v) { return String(v || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim(); }
+    function playersOf(plan) {
+        var all = host.players ? host.players() : null;
+        if (all == null) return null;
+        var cat = normTxt(plan.categoria), team = normTxt(plan.equipo);
+        var mine = all.filter(function (p) { return (cat && normTxt(p.category) === cat) || (team && normTxt(p.team) === team); });
+        return { all: all, mine: mine };
+    }
+    function playersPanel(plan) {
+        var r = playersOf(plan);
+        var head = '<section class="trl-panel ssl-players"><div class="trl-panel-head"><h3>' + icon("users") + "Seguimiento de jugadores</h3></div>" +
+            '<p class="ac-muted">Season Lab no genera valoraciones individuales. Las metas y observaciones de cada jugador se cargan en Seguimiento de jugadores; acá solo se muestran para tenerlas a mano al evaluar.</p>';
+        if (r == null) return head + '<div class="ssl-row-actions"><button type="button" class="tb-btn" data-players-all>' + icon("open") + "Abrir Seguimiento de jugadores</button></div></section>";
+        if (!r.all.length) return head + '<p>Todavía no cargaste jugadores en Seguimiento.</p><div class="ssl-row-actions"><button type="button" class="tb-btn" data-players-all>' + icon("open") + "Ir a Seguimiento de jugadores</button></div></section>";
+        if (!r.mine.length) return head + "<p>No hay jugadores con la categoría «" + esc(plan.categoria || "—") + "»" + (plan.equipo ? " ni del equipo «" + esc(plan.equipo) + "»" : "") + ' en Seguimiento.</p><div class="ssl-row-actions"><button type="button" class="tb-btn" data-players-all>' + icon("open") + "Ver todos los jugadores</button></div></section>";
+        return head + '<ul class="ssl-players-list">' + r.mine.slice().sort(function (a, b) { return String(a.name).localeCompare(String(b.name), "es"); }).map(function (p) {
+            return '<li><button type="button" class="trl-link" data-player="' + esc(p.id) + '">' + esc(p.name || "Sin nombre") + '</button><span class="ac-muted">' +
+                (p.metasActivas || p.metasCompletadas ? esc(plural(p.metasActivas, "meta activa", "metas activas") + (p.metasCompletadas ? " · " + plural(p.metasCompletadas, "completada", "completadas") : "")) : "Sin metas cargadas") + "</span></li>";
+        }).join("") + "</ul></section>";
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 6 · Volumen y carga (secciones 27 y 28)
+    // ------------------------------------------------------------------
+    var LOAD_COLORS = { a: "#e8781c", b: "#4f8cff" };
+    var loadState = { escala: "semanal" };
+
+    /** Barras agrupadas (dos series, un solo eje). Cada barra lleva su valor en el título (al pasar el mouse). */
+    function groupedBars(rows, keyA, keyB, labelA, labelB, unit, title) {
+        var vals = [];
+        rows.forEach(function (r) { if (r[keyA] != null) vals.push(r[keyA]); if (r[keyB] != null) vals.push(r[keyB]); });
+        var max = Math.max.apply(null, vals.concat([1]));
+        var W = Math.max(320, rows.length * 22 + 50), H = 170, top = 12, bottom = 26, left = 44;
+        var plotH = H - top - bottom, step = (W - left - 6) / Math.max(1, rows.length), bw = Math.max(3, Math.min(10, step / 2 - 2));
+        var nice = Math.pow(10, Math.floor(Math.log10(max))); var tick = Math.ceil(max / nice / 4) * nice; var tickMax = tick * 4;
+        var y = function (v) { return top + plotH - (v / tickMax) * plotH; };
+        var grid = [0, 1, 2, 3, 4].map(function (i) { var v = tick * i; return '<line x1="' + left + '" x2="' + W + '" y1="' + y(v) + '" y2="' + y(v) + '" class="ssl-ch-grid"/><text x="' + (left - 6) + '" y="' + (y(v) + 4) + '" class="ssl-ch-ax" text-anchor="end">' + v + "</text>"; }).join("");
+        var bar = function (x, v, color, label, r) {
+            if (v == null) return "";
+            var h = Math.max(v > 0 ? 2 : 0, (v / tickMax) * plotH);
+            var yy = top + plotH - h, rr = Math.min(4, bw / 2, h);
+            var d = "M" + x + "," + (top + plotH) + "V" + (yy + rr) + "Q" + x + "," + yy + " " + (x + rr) + "," + yy + "H" + (x + bw - rr) + "Q" + (x + bw) + "," + yy + " " + (x + bw) + "," + (yy + rr) + "V" + (top + plotH) + "Z";
+            return '<path d="' + d + '" fill="' + color + '"><title>' + esc(r.etiqueta + " · " + label + ": " + v + " " + unit) + "</title></path>";
+        };
+        var bars = rows.map(function (r, i) {
+            var x0 = left + i * step + step / 2 - bw - 1;
+            var lab = rows.length <= 14 || i % Math.ceil(rows.length / 12) === 0 ? '<text x="' + (left + i * step + step / 2) + '" y="' + (H - 8) + '" class="ssl-ch-ax" text-anchor="middle">' + esc(r.corta) + "</text>" : "";
+            return bar(x0, r[keyA], LOAD_COLORS.a, labelA, r) + bar(x0 + bw + 2, r[keyB], LOAD_COLORS.b, labelB, r) + lab;
+        }).join("");
+        return '<figure class="ssl-chart"><figcaption><strong>' + esc(title) + '</strong><span class="ssl-legend"><span><i style="background:' + LOAD_COLORS.a + '"></i>' + esc(labelA) + '</span><span><i style="background:' + LOAD_COLORS.b + '"></i>' + esc(labelB) + "</span></span></figcaption>" +
+            '<div class="ssl-chart-scroll"><svg viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="' + esc(title + ": " + labelA + " y " + labelB + " por " + (loadState.escala === "mensual" ? "mes" : "semana") + ". El detalle está en la tabla.") + '">' + grid + '<line x1="' + left + '" x2="' + W + '" y1="' + (top + plotH) + '" y2="' + (top + plotH) + '" class="ssl-ch-base"/>' + bars + "</svg></div></figure>";
+    }
+
+    function viewLoad(plan, body) {
+        var a = availOf(plan);
+        var L = S().labels(plan);
+        if (!a.ok) { body.innerHTML = '<p class="ssl-dl-warn">' + esc(a.error || "Completá las fechas y los días de entrenamiento para calcular el volumen.") + "</p>"; return; }
+        var rep = S().loadReport(plan, a, host.trainings(), { TL: host.TL });
+        var t = rep.totales;
+        var monthly = loadState.escala === "mensual";
+        var rows = monthly ? rep.meses.map(function (m) {
+            var name = S().cap(S().MONTHS[+m.id.slice(5, 7) - 1]);
+            return Object.assign({}, m, { etiqueta: name + " " + m.id.slice(0, 4), corta: name.slice(0, 3), cargaPrevista: m.cargaPrevistaParcial && !m.cargaPrevista ? null : m.cargaPrevista, minutosReales: m.sesionesConDuracionReal ? m.minutosReales : null, cargaJugadores: m.sesionesRpeJugadores ? m.cargaJugadores : null, cargaEntrenador: m.sesionesRpeEntrenador ? m.cargaEntrenador : null });
+        }) : rep.semanas.map(function (w) { return Object.assign({}, w, { etiqueta: L.semana + " " + w.numero + " (" + fd(w.inicio) + ")", corta: String(w.numero) }); });
+        var anyReal = rows.some(function (r) { return r.minutosReales != null; });
+        var anyPlannedLoad = rows.some(function (r) { return r.cargaPrevista != null; });
+        var anyRpe = t.sesionesRpeJugadores + t.sesionesRpeEntrenador > 0;
+        var kp = [
+            ["Sesiones previstas", t.sesiones, hours(t.minutosPrevistos) + " h disponibles"],
+            ["Realizadas", t.realizadas, t.sesionesConDuracionReal ? hours(t.minutosReales) + " h reales en " + plural(t.sesionesConDuracionReal, "sesión", "sesiones") : "sin duraciones reales"],
+            ["Con RPE registrado", t.sesionesRpeJugadores + t.sesionesRpeEntrenador, t.sesionesRpeJugadores + " de jugadores · " + t.sesionesRpeEntrenador + " estimadas"],
+            [L.semanas + " con intensidad prevista", t.semanasConIntensidad + " de " + rep.semanas.length, "la cargás vos, abajo"]
+        ];
+        // Intensidad: por ciclo y por semana
+        var cyc = plan.ciclos.filter(function (c) { return S().isDate(c.fecha_inicio) && S().isDate(c.fecha_fin); });
+        var intOpts = function (cur, emptyLabel) { var o = opt("", emptyLabel, cur == null ? "" : cur); for (var i = 0; i <= 10; i++) o += opt(String(i), String(i), cur == null ? "" : cur); return o; };
+        var cell = function (v, sub) { return v == null ? '<span class="ac-muted">—</span>' : esc(v) + (sub ? '<small class="ac-muted"> ' + esc(sub) + "</small>" : ""); };
+        var weekRows = rep.semanas.map(function (w) {
+            var own = (plan.semanas || {})[w.id];
+            var ownV = own ? S().intensityValue(own.intensidad) : null;
+            var c = plan.ciclos.filter(function (x) { return String(x.id) === String((w.ciclos || [])[0]); })[0];
+            return "<tr><th scope=\"row\">" + esc(L.semana + " " + w.numero) + '<small class="ac-muted">' + esc(fd(w.inicio) + " – " + fd(w.fin)) + (c ? " · " + esc(c.nombre) : "") + "</small></th>" +
+                "<td>" + w.sesiones + "</td><td>" + w.minutosPrevistos + "</td><td>" + w.partidos + "</td><td>" + w.descanso + (w.dias < 7 ? '<small class="ac-muted"> de ' + w.dias + "</small>" : "") + "</td>" +
+                '<td><select data-wint="' + esc(w.id) + '" aria-label="Intensidad prevista de la ' + esc(L.semana.toLowerCase() + " " + w.numero) + '">' + intOpts(ownV, w.intensidadOrigen === "ciclo" ? "Del ciclo (" + String(w.intensidad).replace(".", ",") + ")" : "Sin definir") + "</select></td>" +
+                "<td>" + cell(w.cargaPrevista) + "</td><td>" + w.realizadas + "</td><td>" + cell(w.minutosReales) + "</td><td>" + cell(w.cargaJugadores, w.sesionesRpeJugadores ? "(" + w.sesionesRpeJugadores + ")" : "") + "</td><td>" + cell(w.cargaEntrenador, w.sesionesRpeEntrenador ? "(" + w.sesionesRpeEntrenador + ")" : "") + "</td>" +
+                "<td>" + (w.cambioMinutos == null ? '<span class="ac-muted">—</span>' : (w.cambioMinutos > 0 ? "+" : "") + w.cambioMinutos + " %") + "</td></tr>";
+        }).join("");
+        var monthRows = rep.meses.map(function (m) {
+            return "<tr><th scope=\"row\">" + esc(S().cap(S().MONTHS[+m.id.slice(5, 7) - 1]) + " " + m.id.slice(0, 4)) + "</th><td>" + m.sesiones + "</td><td>" + m.minutosPrevistos + "</td><td>" + m.partidos + "</td><td>" + (m.cargaPrevista ? m.cargaPrevista + (m.cargaPrevistaParcial ? '<small class="ac-muted"> (parcial)</small>' : "") : '<span class="ac-muted">—</span>') + "</td><td>" + m.realizadas + "</td><td>" + cell(m.sesionesConDuracionReal ? m.minutosReales : null) + "</td><td>" + cell(m.sesionesRpeJugadores ? m.cargaJugadores : null) + "</td><td>" + cell(m.sesionesRpeEntrenador ? m.cargaEntrenador : null) + "</td></tr>";
+        }).join("");
+        body.innerHTML = '<div class="ssl-kpis ssl-kpis--4">' + kp.map(function (k) { return '<div class="trl-kpi"><span class="trl-kpi-label">' + esc(k[0]) + '</span><strong class="trl-kpi-value">' + esc(k[1]) + '</strong><span class="trl-kpi-sub">' + esc(k[2]) + "</span></div>"; }).join("") + "</div>" +
+            '<details class="trl-panel ssl-load-help"><summary>Cómo se calcula y qué no hace</summary>' +
+            "<p><strong>Volumen</strong>: sesiones y minutos previstos salen de tus días de entrenamiento y del calendario real. <strong>Carga prevista</strong>: minutos previstos × la intensidad que definís para cada " + esc(L.semana.toLowerCase()) + " o " + esc(L.ciclo.toLowerCase()) + " (0 a 10). Es una estimación tuya, no un dato medido.</p>" +
+            "<p><strong>Carga registrada (session-RPE)</strong>: duración real × esfuerzo percibido de la sesión (0 a 10), en unidades arbitrarias (UA). Por ejemplo, 90 minutos con RPE 6 son 540 UA. Se carga al evaluar el entrenamiento en Training Lab y se separa lo que informaron los jugadores de la estimación del entrenador. Si falta la duración real o el RPE, la sesión no suma: nada se completa solo.</p>" +
+            "<p>Es una herramienta descriptiva para organizar la temporada. No mide carga externa, no establece umbrales de riesgo, no predice lesiones y no reemplaza la evaluación de un profesional de la salud. Los avisos son organizativos.</p>" +
+            '<p class="ac-muted">Fuente del método: Haddad M. y otros (2017). <em>Session-RPE Method for Training Load Monitoring: Validity, Ecological Usefulness, and Influencing Factors</em>. Frontiers in Neuroscience 11:612. doi:10.3389/fnins.2017.00612. El método original (Foster y otros, 2001) se cita a través de esa revisión.</p></details>' +
+            (rep.avisos.length ? '<section class="trl-panel ssl-load-warn"><div class="trl-panel-head"><h3>' + icon("warn") + "Avisos organizativos</h3></div><ul>" + rep.avisos.slice(0, 12).map(function (x) { return "<li>" + esc(String(x.texto).replace(/\d{4}-\d{2}-\d{2}/g, function (d) { return fdy(d); })) + "</li>"; }).join("") + (rep.avisos.length > 12 ? '<li class="ac-muted">Y ' + (rep.avisos.length - 12) + " más.</li>" : "") + '</ul><p class="ac-muted">El cambio de minutos se señala desde ' + S().LOAD_CHANGE_NOTICE + " % entre " + esc(L.semanas.toLowerCase()) + " completas. Son datos para revisar la organización, no indicadores de riesgo.</p></section>" : "") +
+            '<div class="ssl-load-bar"><div class="ssl-seg" role="group" aria-label="Escala">' + [["semanal", "Por " + L.semana.toLowerCase()], ["mensual", "Por mes"]].map(function (x) { return '<button type="button" class="ssl-seg-btn' + (loadState.escala === x[0] ? " is-on" : "") + '" aria-pressed="' + (loadState.escala === x[0]) + '" data-lscale="' + x[0] + '">' + esc(x[1]) + "</button>"; }).join("") + "</div></div>" +
+            '<div class="ssl-charts">' + groupedBars(rows, "minutosPrevistos", "minutosReales", "Previstos", "Reales", "min", "Minutos previstos y reales") +
+            (anyPlannedLoad || anyRpe ? groupedBars(rows, "cargaPrevista", "cargaJugadores", "Prevista (estimación)", "Registrada por jugadores", "UA", "Carga prevista y registrada (UA)") : '<p class="ac-muted ssl-chart-empty">Para ver la carga, definí la intensidad prevista en la tabla de abajo y cargá el RPE al evaluar los entrenamientos.</p>') +
+            (!anyReal ? '<p class="ac-muted ssl-chart-empty">Los minutos reales aparecen cuando evaluás entrenamientos con su duración real.</p>' : "") + "</div>" +
+            '<section class="trl-panel"><div class="trl-panel-head"><h3>Intensidad prevista por ' + esc(L.ciclo.toLowerCase()) + "</h3></div>" +
+            (cyc.length ? '<div class="ssl-int-cyc">' + cyc.map(function (c) { var v = S().intensityValue(c.intensidad); return '<label class="tb-field"><span>' + esc(c.nombre) + '</span><select data-cint="' + esc(c.id) + '">' + intOpts(v, "Sin definir") + "</select></label>"; }).join("") + '</div><p class="ac-muted">Vale para todas sus ' + esc(L.semanas.toLowerCase()) + "; una " + esc(L.semana.toLowerCase()) + " puede tener la suya en la tabla.</p>" : '<p class="ac-muted">Sin ciclos.</p>') + "</section>" +
+            (monthly ? '<section class="trl-panel"><div class="trl-panel-head"><h3>Por mes</h3></div><div class="ssl-table-wrap"><table class="ssl-table ssl-load-table"><thead><tr><th scope="col">Mes</th><th scope="col">Sesiones</th><th scope="col">Min. previstos</th><th scope="col">Partidos</th><th scope="col">Carga prevista (UA)</th><th scope="col">Realizadas</th><th scope="col">Min. reales</th><th scope="col">Carga jugadores (UA)</th><th scope="col">Carga estimada (UA)</th></tr></thead><tbody>' + monthRows + "</tbody></table></div></section>"
+                : '<section class="trl-panel"><div class="trl-panel-head"><h3>Por ' + esc(L.semana.toLowerCase()) + '</h3></div><div class="ssl-table-wrap"><table class="ssl-table ssl-load-table"><thead><tr><th scope="col">' + esc(L.semana) + '</th><th scope="col">Sesiones</th><th scope="col">Min. previstos</th><th scope="col">Partidos</th><th scope="col">Días sin actividad</th><th scope="col">Intensidad prevista</th><th scope="col">Carga prevista (UA)</th><th scope="col">Realizadas</th><th scope="col">Min. reales</th><th scope="col">Carga jugadores (UA)</th><th scope="col">Carga estimada (UA)</th><th scope="col">Cambio de minutos</th></tr></thead><tbody>' + weekRows + "</tbody></table></div></section>");
+        body.addEventListener("click", function (e) {
+            var b = e.target.closest("[data-lscale]");
+            if (b) { loadState.escala = b.getAttribute("data-lscale"); viewLoad(loadPlan(plan.id) || plan, body); }
+        });
+        body.addEventListener("change", function (e) {
+            var w = e.target.closest("[data-wint]"), c = e.target.closest("[data-cint]");
+            if (!w && !c) return;
+            var np = w ? S().setIntensity(plan, "semana", w.getAttribute("data-wint"), e.target.value) : S().setIntensity(plan, "ciclo", c.getAttribute("data-cint"), e.target.value);
+            Object.assign(plan, np);
+            commit(plan).then(function () { var nb = body.cloneNode(false); body.parentNode.replaceChild(nb, body); viewLoad(loadPlan(plan.id) || plan, nb); });
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Fase 6 · Asistente (Gemini): revisión y propuesta de focos. Nunca cambia nada sin aceptar.
+    // ------------------------------------------------------------------
+    /** Resumen de la temporada para el asistente: números calculados acá y ningún dato de jugadores. */
+    function assistantPayload(plan, mode, extra) {
+        var a = availOf(plan);
+        var model = S().MODEL_BY_ID[plan.modelo];
+        var objById = {};
+        plan.objetivos.forEach(function (o) { objById[String(o.id)] = o; });
+        var cs = plan.ciclos.filter(function (c) { return S().isDate(c.fecha_inicio) && S().isDate(c.fecha_fin); }).slice().sort(function (x, y) { return x.fecha_inicio < y.fecha_inicio ? -1 : 1; });
+        var dim = function (id) { var x = S().OBJECTIVE_DIMENSIONS.filter(function (d) { return d[0] === id; })[0]; return x ? x[1] : ""; };
+        var ost = function (id) { var x = S().OBJECTIVE_STATES.filter(function (d) { return d[0] === id; })[0]; return x ? x[1] : ""; };
+        var ctx = plan.contexto || {};
+        return Object.assign({
+            mode: mode,
+            temporada: {
+                nombre: plan.nombre, categoria: plan.categoria, nivel: plan.nivel_competitivo || "", modelo: model ? model.label : "",
+                inicio: plan.fecha_inicio, fin: plan.fecha_fin, jugadores: plan.jugadores || null,
+                dias: S().patternFor(plan, plan.fecha_inicio).dias.map(function (d) { return S().DOW_NAMES[d.dow] + (d.hora ? " " + d.hora : "") + " (" + d.minutos + " min)"; }),
+                sesiones: a.ok ? a.stats.disponibles : null, horas: a.ok ? a.stats.horas : null, competencias: a.ok ? a.stats.partidos : null,
+                contexto: [ctx.cancha && "Cancha: " + ctx.cancha, ctx.aros && "Aros: " + ctx.aros, ctx.nivel_tecnico && "Nivel técnico: " + ctx.nivel_tecnico, ctx.nivel_tactico && "Nivel táctico: " + ctx.nivel_tactico].filter(Boolean)
+            },
+            objetivos: plan.objetivos.map(function (o) { return { nombre: o.nombre, dimension: dim(o.dimension), estado: ost(o.estado || "no_evaluado"), indicadores: o.indicadores || [] }; }),
+            ciclos: cs.map(function (c) {
+                var st = a.ok ? S().rangeStats(a, c.fecha_inicio, c.fecha_fin) : null;
+                var rep = a.ok ? S().cycleReport(plan, c, a, host.trainings(), { deps: deps(), TL: host.TL }) : null;
+                var ev = c.evaluacion;
+                return {
+                    id: String(c.id), nombre: c.nombre, inicio: c.fecha_inicio, fin: c.fecha_fin,
+                    sesiones: st ? st.sesiones : null, minutos: st ? st.minutos : null, partidos: st ? st.partidos : null,
+                    foco: S().cycleFocus(c), contenidos: (c.contenidos || []).map(function (x) { var pr = S().PRIORITY_BY_ID[x.prioridad]; return S().refLabel(x.ref, deps()) + (pr ? " (" + pr[1].toLowerCase() + ")" : ""); }),
+                    realizadas: rep ? rep.realizadas : null,
+                    decision: ev ? ((S().CYCLE_DECISIONS.filter(function (d) { return d[0] === ev.decision; })[0] || [0, "evaluado"])[1]) : "",
+                    logros: ev ? ev.logros : "", dificultades: ev ? ev.dificultades : ""
+                };
+            })
+        }, extra || {});
+    }
+    function candidateContents() {
+        var groups = { fund: "Fundamentos", tl: "Tactical Lab", fis: "Capacidades físicas", edu: "Objetivos educativos" };
+        return S().contentRows(deps()).filter(function (r) { return !r.header && r.ref; }).map(function (r) { return { ref: r.ref, label: r.label, grupo: groups[r.group] || "" }; });
+    }
+    /** Markdown breve y seguro: títulos, listas y negritas. Todo se escapa antes. */
+    function miniMarkdown(text) {
+        var out = [], inList = false;
+        String(text || "").split(/\r?\n/).forEach(function (line) {
+            var l = esc(line).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+            var li = /^\s*(?:[-*]|\d+\.)\s+(.*)$/.exec(l);
+            if (li) { if (!inList) { out.push("<ul>"); inList = true; } out.push("<li>" + li[1] + "</li>"); return; }
+            if (inList) { out.push("</ul>"); inList = false; }
+            var h = /^#{1,4}\s+(.*)$/.exec(l);
+            if (h) out.push("<h4>" + h[1] + "</h4>");
+            else if (l.trim()) out.push("<p>" + l + "</p>");
+        });
+        if (inList) out.push("</ul>");
+        return out.join("");
+    }
+
+    function assistantModal(plan) {
+        if (!host.api) { toast("El asistente no está disponible en esta versión."); return; }
+        var cs = plan.ciclos.filter(function (c) { return S().isDate(c.fecha_inicio) && S().isDate(c.fecha_fin); }).slice().sort(function (x, y) { return x.fecha_inicio < y.fecha_inicio ? -1 : 1; });
+        var L = S().labels(plan);
+        var empty = cs.filter(function (c) { return !(c.contenidos || []).length || !S().cycleFocus(c); });
+        var body = '<form class="trl-newform ssl-ai" novalidate>' +
+            '<fieldset class="trl-paths"><legend>¿Qué necesitás?</legend>' +
+            '<label class="trl-path"><input type="radio" name="mode" value="revision" checked><span><strong>Revisar mi planificación</strong><small>Una lectura de la coherencia entre objetivos, ' + esc(L.ciclos.toLowerCase()) + ", contenidos y evaluaciones. No cambia nada.</small></span></label>" +
+            '<label class="trl-path"><input type="radio" name="mode" value="focos"><span><strong>Proponer focos y contenidos</strong><small>Para los ' + esc(L.ciclos.toLowerCase()) + " que elijas, con contenidos de la app. Ves la propuesta y aplicás solo lo que aceptes.</small></span></label></fieldset>" +
+            '<div class="ssl-ai-cycles" hidden><p class="ssl-sub">' + esc(L.ciclos) + "</p>" + (cs.length ? cs.map(function (c) { return '<label class="trl-check"><input type="checkbox" name="ciclo" value="' + esc(c.id) + '"' + (empty.indexOf(c) >= 0 ? " checked" : "") + "><span><strong>" + esc(c.nombre) + "</strong><small>" + esc(fd(c.fecha_inicio) + " – " + fd(c.fecha_fin)) + (empty.indexOf(c) >= 0 ? " · sin foco o contenidos" : "") + "</small></span></label>"; }).join("") : '<p class="ac-muted">La temporada todavía no tiene ciclos con fechas.</p>') + "</div>" +
+            field("Pregunta o pedido (opcional)", '<textarea name="pedido" rows="2" maxlength="1200" placeholder="Ej: quiero priorizar la responsabilidad defensiva y la comprensión del juego"></textarea>') +
+            '<p class="ac-muted">Se envía un resumen de la temporada (fechas, sesiones y minutos calculados por la app, objetivos, ' + esc(L.ciclos.toLowerCase()) + " y evaluaciones). <strong>No se envían nombres ni datos de jugadores.</strong> Cada consulta cuenta para el límite diario del asistente.</p>" +
+            '<div class="ssl-ai-out" aria-live="polite"></div></form>';
+        var m = modal({ title: "Asistente de planificación", body: body, size: "lg", footer: '<button type="button" class="tb-btn" data-modal-close>Cerrar</button><button type="button" class="tb-btn tb-btn--accent" data-ok>' + icon("spark") + "Consultar</button>" });
+        var f = m.body.querySelector("form"), out = f.querySelector(".ssl-ai-out"), okBtn = m.footer.querySelector("[data-ok]");
+        var mode = function () { return f.querySelector('input[name="mode"]:checked').value; };
+        f.addEventListener("change", function (e) { if (e.target.name === "mode") f.querySelector(".ssl-ai-cycles").hidden = mode() !== "focos"; });
+        okBtn.onclick = function () {
+            var md = mode();
+            var picked = Array.prototype.map.call(f.querySelectorAll('input[name="ciclo"]:checked'), function (x) { return x.value; });
+            if (md === "focos" && !picked.length) { out.innerHTML = '<p class="ssl-dl-warn">Elegí al menos un ' + esc(L.ciclo.toLowerCase()) + ".</p>"; return; }
+            var payload = assistantPayload(plan, md, md === "focos" ? { candidatos: candidateContents(), ciclosPedidos: picked, pedido: f.elements.pedido.value } : { pedido: f.elements.pedido.value });
+            okBtn.disabled = true;
+            out.innerHTML = '<p class="ac-muted">Consultando al asistente…</p>';
+            host.api("/api/assistant/season-plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }).then(function (r) {
+                okBtn.disabled = false;
+                if (!r.ok) { out.innerHTML = '<p class="ssl-dl-warn">' + esc((r.data && r.data.error) || "No se pudo consultar al asistente. Probá de nuevo más tarde.") + "</p>"; return; }
+                if (md === "revision") { out.innerHTML = '<div class="ssl-ai-reply">' + miniMarkdown(r.data.reply) + '</div><p class="ac-muted">Es una sugerencia: revisala con tu criterio. No se cambió nada.</p>'; return; }
+                showProposal(plan, r.data.proposal, out, m);
+            }).catch(function () { okBtn.disabled = false; out.innerHTML = '<p class="ssl-dl-warn">No se pudo conectar con el asistente.</p>'; });
+        };
+    }
+
+    function showProposal(plan, prop, out, m) {
+        var L = S().labels(plan);
+        var byId = {};
+        plan.ciclos.forEach(function (c) { byId[String(c.id)] = c; });
+        var list = (prop && prop.ciclos || []).filter(function (x) { return byId[x.id]; });
+        if (!list.length) { out.innerHTML = '<p class="ssl-dl-warn">La propuesta no trajo nada aplicable.</p>'; return; }
+        out.innerHTML = '<div class="ssl-ai-prop">' + list.map(function (x) {
+            var c = byId[x.id];
+            var has = {};
+            (c.contenidos || []).forEach(function (y) { has[y.ref] = true; });
+            return '<div class="ssl-ai-card"><label class="trl-check"><input type="checkbox" data-accept="' + esc(x.id) + '" checked><span><strong>' + esc(c.nombre) + "</strong></span></label>" +
+                (x.foco ? "<p><strong>Foco:</strong> " + esc(x.foco) + (S().cycleFocus(c) ? ' <span class="ac-muted">(hoy: ' + esc(S().cycleFocus(c)) + "; se conserva el tuyo)</span>" : "") + "</p>" : "") +
+                "<ul>" + x.contenidos.map(function (y) { var pr = S().PRIORITY_BY_ID[y.prioridad]; return "<li>" + esc(S().refLabel(y.ref, deps())) + ' <span class="ac-muted">· ' + esc(pr ? pr[1] : y.prioridad) + (has[y.ref] ? " · ya está en el ciclo" : "") + "</span></li>"; }).join("") + "</ul>" +
+                (x.motivo ? '<p class="ac-muted">' + esc(x.motivo) + "</p>" : "") + "</div>";
+        }).join("") + "</div>" +
+            (prop.notas ? '<div class="ssl-ai-reply"><h4>Notas del asistente</h4>' + miniMarkdown(prop.notas) + "</div>" : "") +
+            (prop.descartados && prop.descartados.length ? '<p class="ac-muted">Se descartaron ' + plural(prop.descartados.length, "contenido que no existe", "contenidos que no existen") + " en la app.</p>" : "") +
+            '<p class="ac-muted">Aplicar agrega los contenidos que falten y completa el foco solo en los ' + esc(L.ciclos.toLowerCase()) + " que no tienen uno. No se borra ni reemplaza nada, y se guarda una versión antes.</p>" +
+            '<div class="ssl-row-actions"><button type="button" class="tb-btn tb-btn--accent" data-apply>' + icon("check") + "Aplicar lo marcado</button></div>";
+        out.querySelector("[data-apply]").onclick = function () {
+            var ids = Array.prototype.map.call(out.querySelectorAll("[data-accept]:checked"), function (x) { return x.getAttribute("data-accept"); });
+            if (!ids.length) { toast("No marcaste ningún " + L.ciclo.toLowerCase() + "."); return; }
+            var np = S().snapshot(plan, "Antes de aplicar la propuesta del asistente");
+            var added = 0;
+            list.filter(function (x) { return ids.indexOf(x.id) >= 0; }).forEach(function (x) {
+                var c = np.ciclos.filter(function (y) { return String(y.id) === x.id; })[0];
+                if (!c) return;
+                c.contenidos = c.contenidos || [];
+                var hasPrincipal = c.contenidos.some(function (y) { return y.prioridad === "principal"; });
+                x.contenidos.forEach(function (y) {
+                    if (c.contenidos.some(function (z) { return z.ref === y.ref; })) return;
+                    c.contenidos.push({ ref: y.ref, prioridad: y.prioridad === "principal" && hasPrincipal ? "secundario" : y.prioridad, fase: "", nota: "Propuesto por el asistente" });
+                    if (y.prioridad === "principal") hasPrincipal = true;
+                    added++;
+                });
+                if (x.foco && !S().cycleFocus(c)) c.foco = x.foco;
+            });
+            Object.assign(plan, np);
+            m.close("force");
+            commit(plan).then(function () { toast("Propuesta aplicada: " + plural(added, "contenido agregado", "contenidos agregados") + ". Podés volver atrás desde Versiones."); rerender(plan, "ciclos"); });
+        };
     }
 
     // ------------------------------------------------------------------
@@ -1997,6 +2259,7 @@
                     (x.historial.length ? '<ol class="ssl-hist">' + x.historial.map(function (h) { var c = plan.ciclos.filter(function (z) { return String(z.id) === String(h.ciclo); })[0]; var hs = S().OBJECTIVE_STATES.filter(function (y) { return y[0] === h.estado; })[0]; return "<li>" + esc(fd(h.fecha)) + (c ? " · " + esc(c.nombre) : "") + ": " + esc(hs ? hs[1] : h.estado) + "</li>"; }).join("") + "</ol>" : '<span class="ac-muted"> · sin evaluaciones de ciclo</span>') + "</li>";
             }).join("") + "</ul>" : '<p class="ac-muted">Sin objetivos cargados.</p>') + "</section>" +
             '<p class="ac-muted">Competencias en el calendario: ' + rep.competencias + (rep.competencias ? " (" + rep.competenciasConResultado + " con resultado cargado)" : "") + " · Evaluaciones programadas: " + rep.evaluacionesProgramadas + ".</p>" +
+            playersPanel(plan) +
             '<section class="trl-panel"><div class="trl-panel-head"><h3>Cierre de temporada</h3></div>' +
             (cierre ? '<dl class="ssl-review"><div><dt>Fecha de cierre</dt><dd>' + esc(fdy(cierre.fecha)) + "</dd></div></dl>" +
                 [["Logros", cierre.logros], ["Pendientes", cierre.pendientes], ["Recomendaciones para la próxima temporada", cierre.recomendaciones], ["Observaciones", cierre.notas]].filter(function (x) { return x[1]; }).map(function (x) { return "<h4 class=\"ssl-sub\">" + esc(x[0]) + '</h4><p class="ssl-pre">' + esc(x[1]) + "</p>"; }).join("") : '<p class="ac-muted">Al cerrar, la temporada queda como «Finalizada» con tus conclusiones y se guarda una versión. Se puede reabrir.</p>') +

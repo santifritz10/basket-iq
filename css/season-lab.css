@@ -2179,3 +2179,51 @@ button.ssl-cal-slot {
     background: rgba(245, 197, 66, 0.08);
 }
 .ssl-dl [data-ics-count] { margin: 10px 0 0; font-weight: 600; }
+
+/* Fase 6 · Carga, jugadores y asistente */
+.ssl-load-help { padding: 12px 16px; }
+.ssl-load-help summary { cursor: pointer; font-weight: 700; }
+.ssl-load-help p { margin: 10px 0 0; font-size: 0.9rem; line-height: 1.55; }
+.ssl-load-warn ul { margin: 0 0 8px; padding-left: 20px; }
+.ssl-load-warn li { margin: 4px 0; }
+.ssl-load-warn h3 svg, .ssl-players h3 svg { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; }
+.ssl-load-bar { display: flex; margin: 14px 0 10px; }
+.ssl-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.ssl-chart {
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid var(--trl-line);
+    border-radius: var(--trl-radius, 14px);
+    background: var(--trl-card);
+    min-width: 0;
+}
+.ssl-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 0.92rem; }
+.ssl-legend { display: inline-flex; flex-wrap: wrap; gap: 12px; color: var(--trl-muted); font-size: 0.82rem; }
+.ssl-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.ssl-chart-scroll { overflow-x: auto; }
+.ssl-chart svg { display: block; max-width: none; }
+.ssl-ch-grid { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+.ssl-ch-base { stroke: rgba(255, 255, 255, 0.25); stroke-width: 1; }
+.ssl-ch-ax { fill: var(--trl-muted); font-size: 10px; }
+.ssl-chart path:hover { opacity: 0.8; }
+.ssl-chart-empty { align-self: center; margin: 0; }
+.ssl-int-cyc { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.ssl-load-table th small, .ssl-load-table td small { display: block; }
+.ssl-load-table select { min-width: 110px; }
+.ssl-players-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px; }
+.ssl-players-list li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--trl-line); }
+.ssl-players-list .ac-muted { font-size: 0.82rem; }
+.ssl-ai-cycles { display: grid; gap: 6px; margin: 10px 0; }
+.ssl-ai-out { margin-top: 12px; }
+.ssl-ai-reply { padding: 12px 14px; border: 1px solid var(--trl-line); border-radius: 12px; background: var(--trl-card); }
+.ssl-ai-reply h4 { margin: 10px 0 4px; }
+.ssl-ai-reply h4:first-child { margin-top: 0; }
+.ssl-ai-reply p, .ssl-ai-reply ul { margin: 4px 0 8px; }
+.ssl-ai-prop { display: grid; gap: 10px; margin-bottom: 10px; }
+.ssl-ai-card { padding: 10px 14px; border: 1px solid var(--trl-line); border-radius: 12px; }
+.ssl-ai-card ul { margin: 6px 0; padding-left: 20px; }
+.ssl-ai-card p { margin: 6px 0; }
+@media (max-width: 640px) {
+    .ssl-charts { grid-template-columns: 1fr; }
+}
+.ssl-ai-cycles .trl-check small { display: block; }

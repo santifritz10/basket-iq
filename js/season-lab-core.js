@@ -1477,6 +1477,138 @@
     }
 
     // ------------------------------------------------------------------
+    // Fase 6 · Volumen y carga (secciones 27 y 28). Descriptivo: sin umbrales de riesgo ni diagnósticos.
+    // ------------------------------------------------------------------
+    var LOAD_CHANGE_NOTICE = 30; // % de cambio en minutos previstos entre semanas que se señala como aviso organizativo
+
+    function intensityValue(v) {
+        if (v == null || String(v).trim() === "") return null;
+        var n = Number(String(v).replace(",", "."));
+        if (!isFinite(n) || n < 0 || n > 10) return null;
+        return Math.round(n * 2) / 2;
+    }
+
+    /** Intensidad prevista de una semana: la propia de la semana o, si no tiene, la del ciclo. Nunca un valor inventado. */
+    function plannedIntensity(plan, weekId, fecha) {
+        var w = (plan.semanas || {})[weekId];
+        var v = w ? intensityValue(w.intensidad) : null;
+        if (v != null) return { valor: v, origen: "semana" };
+        var c = cycleAt(plan, fecha)[0];
+        var cv = c ? intensityValue(c.intensidad) : null;
+        return cv != null ? { valor: cv, origen: "ciclo", ciclo: c.id } : { valor: null, origen: null };
+    }
+
+    /** Guarda (o borra con null) la intensidad prevista de una semana o de un ciclo. Devuelve una copia. */
+    function setIntensity(plan, target, id, value) {
+        var p = clone(plan);
+        var v = intensityValue(value);
+        if (target === "ciclo") {
+            var c = (p.ciclos || []).filter(function (x) { return String(x.id) === String(id); })[0];
+            if (c) { if (v == null) delete c.intensidad; else c.intensidad = v; }
+            return p;
+        }
+        p.semanas = p.semanas || {};
+        var w = p.semanas[id] = p.semanas[id] || {};
+        if (v == null) delete w.intensidad; else w.intensidad = v;
+        return p;
+    }
+
+    /**
+     * Informe semanal de volumen y carga. opts = { TL, today }.
+     * Volumen previsto: espacios disponibles y sus minutos. Carga prevista: minutos previstos × intensidad prevista
+     * (estimación del entrenador; null si no la cargó). Carga registrada: suma de session-RPE (minutos reales × RPE)
+     * de los entrenamientos vinculados con ambos datos, separando lo informado por jugadores de la estimación del
+     * entrenador. Días de descanso: días de la semana (dentro de la temporada) sin sesión disponible ni competencia.
+     */
+    function loadReport(plan, avail, trainings, opts) {
+        opts = opts || {};
+        var TL = opts.TL;
+        if (!avail || !avail.ok) return { ok: false, semanas: [], meses: [], avisos: [], totales: null };
+        var map = mapTrainingsToSlots(plan, avail, trainings || []);
+        var comps = (avail.competitions || []);
+        var weeks = weeksOf(plan, avail).map(function (w) {
+            var slots = avail.slots.filter(function (s) { return !s.excluido && inRange(s.fecha, w.inicio, w.fin); });
+            var busy = {};
+            slots.forEach(function (s) { busy[s.fecha] = true; });
+            var compDays = 0;
+            for (var d = w.inicio; d <= w.fin; d = addDays(d, 1)) {
+                if (comps.some(function (e) { return eventCovers(e, d); })) { busy[d] = true; compDays++; }
+            }
+            var days = diffDays(w.inicio, w.fin) + 1;
+            var it = plannedIntensity(plan, w.id, w.inicio);
+            var done = 0, realMin = 0, realKnown = 0, ua = { jugadores: 0, entrenador: 0 }, withRpe = { jugadores: 0, entrenador: 0 };
+            var linked = map.linked.filter(function (t) { return t.fecha && inRange(t.fecha, w.inicio, w.fin); });
+            linked.forEach(function (t) {
+                if (t.estado !== "realizado") return;
+                done++;
+                var m = TL && TL.realMinutesOf ? TL.realMinutesOf(t) : null;
+                if (m != null) { realMin += m; realKnown++; }
+                var l = TL && TL.sessionLoad ? TL.sessionLoad(t) : null;
+                if (l) { ua[l.fuente] += l.ua; withRpe[l.fuente]++; }
+            });
+            return {
+                id: w.id, numero: w.numero, inicio: w.inicio, fin: w.fin, ciclos: w.ciclos,
+                sesiones: w.sesiones, minutosPrevistos: w.minutos, partidos: w.partidos, diasCompetencia: compDays,
+                descanso: days - Object.keys(busy).length, dias: days,
+                intensidad: it.valor, intensidadOrigen: it.origen,
+                cargaPrevista: it.valor != null ? Math.round(w.minutos * it.valor) : null,
+                realizadas: done, minutosReales: realKnown ? realMin : null, sesionesConDuracionReal: realKnown,
+                cargaJugadores: withRpe.jugadores ? ua.jugadores : null, sesionesRpeJugadores: withRpe.jugadores,
+                cargaEntrenador: withRpe.entrenador ? ua.entrenador : null, sesionesRpeEntrenador: withRpe.entrenador,
+                cambioMinutos: null
+            };
+        });
+        var avisos = [];
+        for (var i = 1; i < weeks.length; i++) {
+            var a = weeks[i - 1], b = weeks[i];
+            // Solo semanas completas con actividad prevista: una semana partida al inicio o al final no se compara.
+            if (a.dias === 7 && b.dias === 7 && a.minutosPrevistos > 0 && b.minutosPrevistos > 0) {
+                b.cambioMinutos = Math.round((b.minutosPrevistos - a.minutosPrevistos) * 100 / a.minutosPrevistos);
+                if (Math.abs(b.cambioMinutos) >= LOAD_CHANGE_NOTICE) avisos.push({ tipo: "cambio", semana: b.id, texto: "La semana del " + b.inicio + " tiene " + Math.abs(b.cambioMinutos) + " % " + (b.cambioMinutos > 0 ? "más" : "menos") + " minutos previstos que la anterior (" + a.minutosPrevistos + " → " + b.minutosPrevistos + " min)." });
+            }
+        }
+        weeks.forEach(function (w) {
+            if (w.dias === 7 && w.descanso === 0) avisos.push({ tipo: "descanso", semana: w.id, texto: "La semana del " + w.inicio + " no tiene ningún día sin entrenamiento ni competencia." });
+            if (w.diasCompetencia >= 2) {
+                var cd = comps.filter(function (e) { return overlap(e.fecha, eventEnd(e), w.inicio, w.fin); }).map(function (e) { return e.fecha; }).sort();
+                for (var k = 1; k < cd.length; k++) if (diffDays(cd[k - 1], cd[k]) === 1) { avisos.push({ tipo: "competencias", semana: w.id, texto: "Competencias en días consecutivos: " + cd[k - 1] + " y " + cd[k] + "." }); break; }
+            }
+        });
+        var months = {};
+        weeks.forEach(function (w) {
+            // Cada día cuenta en su mes: se reparte la semana por fechas, no por su lunes.
+            avail.slots.filter(function (s) { return !s.excluido && inRange(s.fecha, w.inicio, w.fin); }).forEach(function (s) {
+                var mk = monthKey(s.fecha);
+                var m = months[mk] = months[mk] || { id: mk, sesiones: 0, minutosPrevistos: 0, cargaPrevista: 0, cargaPrevistaParcial: false, partidos: 0, realizadas: 0, minutosReales: 0, sesionesConDuracionReal: 0, cargaJugadores: 0, sesionesRpeJugadores: 0, cargaEntrenador: 0, sesionesRpeEntrenador: 0 };
+                m.sesiones++; m.minutosPrevistos += s.minutos;
+                var it = plannedIntensity(plan, w.id, s.fecha);
+                if (it.valor != null) m.cargaPrevista += Math.round(s.minutos * it.valor); else m.cargaPrevistaParcial = true;
+            });
+        });
+        comps.forEach(function (e) { var mk = monthKey(e.fecha); if (months[mk]) months[mk].partidos++; });
+        map.linked.forEach(function (t) {
+            if (t.estado !== "realizado" || !t.fecha || !months[monthKey(t.fecha)]) return;
+            var m = months[monthKey(t.fecha)];
+            m.realizadas++;
+            var rm = TL && TL.realMinutesOf ? TL.realMinutesOf(t) : null;
+            if (rm != null) { m.minutosReales += rm; m.sesionesConDuracionReal++; }
+            var l = TL && TL.sessionLoad ? TL.sessionLoad(t) : null;
+            if (l) { if (l.fuente === "jugadores") { m.cargaJugadores += l.ua; m.sesionesRpeJugadores++; } else { m.cargaEntrenador += l.ua; m.sesionesRpeEntrenador++; } }
+        });
+        var meses = Object.keys(months).sort().map(function (k) { return months[k]; });
+        var sum = function (k) { return weeks.reduce(function (t, w) { return t + (w[k] || 0); }, 0); };
+        return {
+            ok: true, semanas: weeks, meses: meses, avisos: avisos,
+            totales: {
+                sesiones: sum("sesiones"), minutosPrevistos: sum("minutosPrevistos"), realizadas: sum("realizadas"),
+                minutosReales: sum("minutosReales"), sesionesConDuracionReal: sum("sesionesConDuracionReal"),
+                sesionesRpeJugadores: sum("sesionesRpeJugadores"), sesionesRpeEntrenador: sum("sesionesRpeEntrenador"),
+                semanasConIntensidad: weeks.filter(function (w) { return w.intensidad != null; }).length
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------
     // Edición segura
     // ------------------------------------------------------------------
     /** Quitar un ciclo nunca borra entrenamientos: devuelve el plan nuevo y los entrenamientos a desvincular. */
@@ -1562,6 +1694,8 @@
         CYCLE_DECISIONS: CYCLE_DECISIONS, applyCycleEvaluation: applyCycleEvaluation, matrixLayers: matrixLayers,
         snapshot: snapshot, restoreVersion: restoreVersion, versionDiff: versionDiff, seasonReport: seasonReport, closeSeason: closeSeason, MAX_VERSIONS: MAX_VERSIONS,
         // plantillas
-        templateFromPlan: templateFromPlan, planFromTemplate: planFromTemplate, isTemplate: isTemplate
+        templateFromPlan: templateFromPlan, planFromTemplate: planFromTemplate, isTemplate: isTemplate,
+        // fase 6
+        intensityValue: intensityValue, plannedIntensity: plannedIntensity, setIntensity: setIntensity, loadReport: loadReport, LOAD_CHANGE_NOTICE: LOAD_CHANGE_NOTICE
     };
 });

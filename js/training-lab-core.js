@@ -1449,6 +1449,9 @@
             }),
             duracion_real_min: manual > 0 ? Math.round(manual) : sum.realMin,
             duracion_real_origen: manual > 0 ? "manual" : sum.realMin != null ? "cronometro" : null,
+            // Esfuerzo percibido de la sesión (escala 0-10). Solo lo que el entrenador cargó: nunca se estima solo.
+            rpe_sesion: rpeValue(data.rpe_sesion),
+            rpe_fuente: rpeValue(data.rpe_sesion) != null ? (data.rpe_fuente === "entrenador" ? "entrenador" : "jugadores") : null,
             realizados: sum.started ? sum.done.map(function (r) { return r.id; }) : null,
             omitidos: sum.started ? sum.skipped.map(function (r) { return r.id; }) : null,
             dificultades: text(data.dificultades),
@@ -1456,6 +1459,27 @@
             retomar: text(data.retomar),
             observaciones: text(data.observaciones)
         };
+    }
+
+    /** RPE de sesión válido (0 a 10, de a medio punto) o null. Vacío no es cero. */
+    function rpeValue(v) {
+        if (v == null || String(v).trim() === "") return null;
+        var n = Number(String(v).replace(",", "."));
+        if (!isFinite(n) || n < 0 || n > 10) return null;
+        return Math.round(n * 2) / 2;
+    }
+
+    /**
+     * Carga interna de la sesión por session-RPE: duración real (min) × RPE de la sesión, en unidades arbitrarias.
+     * Devuelve null si falta la duración real o el RPE: no se infiere a partir de lo planificado.
+     */
+    function sessionLoad(t) {
+        var ev = t && t.evaluacion;
+        if (!ev || t.estado === "cancelado") return null;
+        var rpe = rpeValue(ev.rpe_sesion);
+        var min = realMinutesOf(t);
+        if (rpe == null || min == null) return null;
+        return { rpe: rpe, minutos: min, ua: Math.round(rpe * min), fuente: ev.rpe_fuente === "entrenador" ? "entrenador" : "jugadores" };
     }
 
     function applyEvaluation(t, evaluation) {
@@ -1750,7 +1774,7 @@
         buildEvaluation: buildEvaluation,
         applyEvaluation: applyEvaluation,
         ratingLabel: ratingLabel,
-        realMinutesOf: realMinutesOf,
+        realMinutesOf: realMinutesOf, rpeValue: rpeValue, sessionLoad: sessionLoad,
         SHOT_ZONE_LABELS: SHOT_ZONE_LABELS,
         shotZoneLabel: shotZoneLabel
     };

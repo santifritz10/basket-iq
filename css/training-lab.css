@@ -4351,3 +4351,14 @@
         animation: none !important;
     }
 }
+
+/* Esfuerzo percibido de la sesión (Season Lab · fase 6) */
+.trl-eval-rpe {
+    margin: 12px 0 0;
+    padding: 0;
+    border: 0;
+    display: grid;
+    gap: 8px;
+}
+.trl-eval-rpe legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
+.trl-eval-rpe .tb-field input { max-width: 160px; }
