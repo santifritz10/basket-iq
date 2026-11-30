@@ -1,12 +1,13 @@
 # Season Lab · Planificación de temporada
 
 Hoja de ruta e informe. Primera intervención (PR #39, fusionado): fases 0, 1, 2 y la parte esencial de la 3.
-Segunda intervención: resto de la fase 3 y fase 4.
+Segunda intervención (PR #40, fusionado): resto de la fase 3 y fase 4.
+Tercera intervención: fase 5 (descargas).
 Season Lab **transforma** el módulo «Planificación anual»: no hay un segundo planificador. Usa los mismos datos
 (`user_app_data`, tipo `annual_plans`), el mismo editor de entrenamientos (Training Lab) y los mismos catálogos
 (Academia, Fundamentos, Tactical Lab, biblioteca de ejercicios).
 
-Rama: `claude/project-thread-rk3j4u` · Estado de la segunda intervención: PR abierto, sin merge ni deploy.
+Rama: `claude/project-thread-rk3j4u` · Estado de la tercera intervención: PR abierto, sin merge ni deploy.
 
 ## 1. Visión
 
@@ -129,9 +130,22 @@ Fase 4:
   evaluaciones ni entrenamientos vinculados) y crear una temporada nueva desde una plantilla, con fechas nuevas y
   ciclos ajustados. Las plantillas no aparecen en el selector de ciclos de Training Lab ni en el asistente.
 
+Fase 5 (`js/season-lab-export.js`, motor puro `BasketSeasonExport`): botón **Descargar** en la temporada y en cada
+ciclo, con cuatro formatos:
+
+- **Documento** para imprimir o guardar como PDF: datos generales, objetivos, etapas y ciclos, detalle de cada
+  ciclo, competencias y recesos, calendario de sesiones (opcional) y planificado vs realizado con evaluaciones y
+  cierre. Vista previa antes de descargar. No incluye diagnóstico ni datos de jugadores.
+- **Calendario ICS** (Google, Apple, Outlook): sesiones con horario real, partidos, evaluaciones y recesos; filtros
+  por tipo y «solo desde hoy». Los cancelados no se exportan. Identificadores estables para reimportar sin duplicar.
+- **Planilla de sesiones (CSV)**: una fila por espacio, con el entrenamiento vinculado, su estado y minutos reales.
+- **Planilla de ciclos (CSV)**: fechas, sesiones, foco, contenidos, objetivos y planificado vs realizado.
+
+Los CSV usan punto y coma y UTF-8 con BOM (Excel en español) y neutralizan celdas que parecen fórmulas.
+
 ## 7. Pruebas
 
-- `npm test`: 313 pruebas, 0 fallas (27 de Season Lab).
+- `npm test`: 320 pruebas, 0 fallas (34 de Season Lab, 7 de descargas).
 - Prueba de punta a punta con Playwright contra la app local (Supabase simulado, datos de prueba): inicio,
   propuesta del asistente, mapa, ciclos, contenidos, ejercicios, tiempo, borradores (3 creados = vista previa, sin
   duplicados al repetir), apertura en Training Lab, suspensión con vista de impacto y cancelación sin tocar
@@ -140,11 +154,12 @@ Fase 4:
 - Fase 4 (Playwright): contenidos por semana, evaluación de ciclo con decisión y cierre, capas de la matriz,
   balance, versiones (guardar y restaurar), cierre y reapertura de temporada, plantilla y temporada nueva desde
   plantilla, celular. Sin errores en consola.
+- Fase 5 (Playwright): descarga real de ICS y CSV (temporada y ciclo), vista previa del documento de temporada y
+  de ciclo, opciones recordadas, datos sin cambios, celular. Sin errores en consola.
 - No se ejecutó `next build` (sin dependencias instaladas en este entorno): lo valida Vercel en el PR.
 
 ## 8. Pendiente (fases siguientes)
 
-- Fase 5: descargas de la temporada (documento, CSV, calendario ICS).
 - Fase 6: Gemini (solo sugerencias, sin datos sensibles de menores), carga y RPE de sesión, seguimiento individual,
   Mi libro de juego.
 - Foto de portada `public/images/season-lab/season-lab-hero.webp` (infraestructura lista, hoy se usa un gráfico

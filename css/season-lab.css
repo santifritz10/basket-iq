@@ -2168,3 +2168,14 @@ button.ssl-cal-slot {
         transition: none;
     }
 }
+
+/* Fase 5 · Descargas */
+.ssl-dl-opts { margin-top: 14px; }
+.ssl-dl-warn {
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid rgba(245, 197, 66, 0.4);
+    border-radius: 10px;
+    background: rgba(245, 197, 66, 0.08);
+}
+.ssl-dl [data-ics-count] { margin: 10px 0 0; font-weight: 600; }

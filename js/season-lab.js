@@ -56,6 +56,7 @@
         check: '<path d="M5 12l5 5 9-10"/>',
         warn: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
         clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
         settings: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 00-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 00-2-1.2L14 3h-4l-.5 2.6a7 7 0 00-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 005 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 002 1.2L10 21h4l.5-2.6a7 7 0 002-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
         board: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/><circle cx="12" cy="12" r="3"/>'
     };
@@ -987,7 +988,7 @@
         var L = S().labels(plan);
         return '<header class="trl-pagehead ssl-head"><div><p class="trl-kicker"><button type="button" class="ssl-crumb" data-nav="planificacion_anual">Season Lab</button></p><h2>' + esc(plan.nombre) + "</h2>" +
             '<p class="ssl-head-meta">' + esc([plan.equipo, plan.categoria].filter(Boolean).join(" · ") || "Sin categoría") + " · " + esc(fdy(plan.fecha_inicio)) + " – " + esc(fdy(plan.fecha_fin)) + " · " + esc(m ? m.label : "Sin modelo") + "</p></div>" +
-            '<div class="ssl-head-side"><span class="ssl-save" data-ssl-save aria-live="polite"></span>' + (plan.estado === "finalizada" ? '<span class="ssl-pill ssl-pill--finalizada">Temporada cerrada</span>' : "") + '<button type="button" class="tb-btn" data-versions>' + icon("clock") + 'Versiones</button><button type="button" class="tb-btn" data-nav="season_asistente__' + esc(plan.id) + '">' + icon("settings") + "Configuración</button></div></header>" +
+            '<div class="ssl-head-side"><span class="ssl-save" data-ssl-save aria-live="polite"></span>' + (plan.estado === "finalizada" ? '<span class="ssl-pill ssl-pill--finalizada">Temporada cerrada</span>' : "") + '<button type="button" class="tb-btn" data-download="">' + icon("download") + 'Descargar</button><button type="button" class="tb-btn" data-versions>' + icon("clock") + 'Versiones</button><button type="button" class="tb-btn" data-nav="season_asistente__' + esc(plan.id) + '">' + icon("settings") + "Configuración</button></div></header>" +
             '<nav class="trl-subnav" aria-label="Temporada">' + TABS.map(function (t) {
                 var label = t[0] === "ciclos" ? L.ciclos : t[1];
                 return '<button type="button" class="trl-subnav-btn' + (t[0] === current ? " is-active" : "") + '"' + (t[0] === current ? ' aria-current="page"' : "") + ' data-nav="season__' + esc(plan.id) + "__" + t[0] + '">' + esc(label) + "</button>";
@@ -1000,6 +1001,8 @@
             var nv = e.target.closest("[data-nav]");
             if (nv) { e.preventDefault(); host.navigate(nv.getAttribute("data-nav")); return; }
             if (plan && e.target.closest("[data-versions]")) versionsModal(loadPlan(plan.id) || plan);
+            var dl = plan && e.target.closest("[data-download]");
+            if (dl) downloadModal(loadPlan(plan.id) || plan, dl.getAttribute("data-download") || null);
         });
     }
 
@@ -1270,7 +1273,7 @@
             '<header class="ssl-chead" style="--c:' + esc(c.color) + '"><div><p class="trl-kicker">' + esc(L.ciclo) + (per ? " · " + esc(per.nombre) : "") + "</p><h3>" + esc(c.nombre) + "</h3>" +
             '<p class="ssl-head-meta">' + esc(fdy(c.fecha_inicio)) + " – " + esc(fdy(c.fecha_fin)) + " · " + esc(stLabel) + (st ? " · " + plural(st.semanas, "semana", "semanas") + " · " + st.sesiones + " sesiones · " + hours(st.minutos) + " h · " + st.partidos + " partidos" : "") + "</p>" +
             '<p class="ssl-chead-focus">' + esc(focusOf(c) || "Sin foco principal definido") + "</p></div>" +
-            '<div class="ssl-head-side"><button type="button" class="tb-btn" data-edit-cycle>' + icon("edit") + 'Editar</button><button type="button" class="tb-btn" data-del-cycle>' + icon("trash") + "Quitar</button></div></header>" +
+            '<div class="ssl-head-side"><button type="button" class="tb-btn" data-download="' + esc(c.id) + '">' + icon("download") + 'Descargar</button><button type="button" class="tb-btn" data-edit-cycle>' + icon("edit") + 'Editar</button><button type="button" class="tb-btn" data-del-cycle>' + icon("trash") + "Quitar</button></div></header>" +
             '<nav class="trl-subnav ssl-subnav2" aria-label="Ficha del ciclo">' + CTABS.map(function (t) { return '<button type="button" class="trl-subnav-btn' + (t[0] === tab ? " is-active" : "") + '"' + (t[0] === tab ? ' aria-current="page"' : "") + ' data-nav="season__' + esc(plan.id) + "__ciclo__" + esc(c.id) + "__" + t[0] + '">' + esc(t[0] === "semanas" ? L.semanas + " y " + L.sesiones.toLowerCase() : t[1]) + "</button>"; }).join("") + "</nav>" +
             '<div class="ssl-body"></div></section>';
         var sec = container.querySelector(".ssl-cycle");
@@ -2089,6 +2092,145 @@
                 commit(plan).then(function () { toast("Versión restaurada."); rerender(plan, "resumen"); });
             });
         });
+    }
+
+    // ------------------------------------------------------------------
+    // Descargas (fase 5): documento, planillas CSV y calendario ICS
+    // ------------------------------------------------------------------
+    function X() { return root.BasketSeasonExport; }
+    var DL_PREFS_KEY = "basketLab_seasonExportPrefs";
+    function dlPrefs() { try { return JSON.parse(root.localStorage.getItem(DL_PREFS_KEY) || "null") || {}; } catch (e) { return {}; } }
+    function saveDlPrefs(p) { try { root.localStorage.setItem(DL_PREFS_KEY, JSON.stringify(p)); } catch (e) { /* solo comodidad */ } }
+
+    /** Descarga un archivo generado en el navegador. Devuelve true si el navegador lo aceptó. */
+    function saveFile(name, mime, content) {
+        try {
+            var blob = new root.Blob([content], { type: mime });
+            var url = root.URL.createObjectURL(blob);
+            var a = root.document.createElement("a");
+            a.href = url;
+            a.download = name;
+            a.rel = "noopener";
+            root.document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(function () { root.URL.revokeObjectURL(url); }, 4000);
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+    function openDocument(html) {
+        var w = root.open("", "_blank");
+        if (!w) { toast("Tu navegador bloqueó la ventana del documento. Permití las ventanas emergentes para este sitio y volvé a intentar."); return false; }
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+        return true;
+    }
+
+    function downloadModal(plan, cicloId) {
+        if (!X()) { toast("Las descargas no se pudieron cargar. Recargá la página."); return; }
+        var c = cicloId ? plan.ciclos.filter(function (x) { return String(x.id) === String(cicloId); })[0] : null;
+        var L = S().labels(plan);
+        var a = availOf(plan);
+        var prefs = dlPrefs();
+        var FORMATS = [
+            ["documento", c ? "Documento del " + L.ciclo.toLowerCase() : "Documento de la temporada", "Para imprimir o guardar como PDF: estructura, contenidos, fechas y balance."],
+            ["calendario", "Calendario (ICS)", "Para Google Calendar, Apple Calendar u Outlook: sesiones con su horario, partidos y otras fechas."],
+            ["sesiones", "Planilla de sesiones (CSV)", "Una fila por " + L.sesion.toLowerCase() + ": fecha, hora, " + L.ciclo.toLowerCase() + ", foco y estado. Se abre con Excel o Google Sheets."]
+        ];
+        if (!c) FORMATS.push(["ciclos", "Planilla de " + L.ciclos.toLowerCase() + " (CSV)", "Una fila por " + L.ciclo.toLowerCase() + ": fechas, sesiones, foco, contenidos y planificado vs realizado."]);
+        var state = { formato: FORMATS.some(function (f) { return f[0] === prefs.formato; }) ? prefs.formato : "documento" };
+        var m = modal({
+            title: c ? "Descargar «" + c.nombre + "»" : "Descargar temporada",
+            body: '<form class="trl-newform trl-dl ssl-dl" novalidate><fieldset class="trl-paths"><legend>Formato</legend>' +
+                FORMATS.map(function (f) { return '<label class="trl-path"><input type="radio" name="formato" value="' + f[0] + '"' + (state.formato === f[0] ? " checked" : "") + "><span><strong>" + esc(f[1]) + "</strong><small>" + esc(f[2]) + "</small></span></label>"; }).join("") +
+                '</fieldset><div class="ssl-dl-opts"></div></form>',
+            footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn" data-dl-preview>' + icon("eye") + 'Vista previa</button><button type="button" class="tb-btn tb-btn--accent" data-ok>' + icon("download") + "Descargar</button>",
+            className: "trl-modal",
+            initialFocus: 'input[name="formato"]:checked'
+        });
+        var form = m.el.querySelector("form");
+        var optsEl = form.querySelector(".ssl-dl-opts");
+        var prevBtn = m.footer.querySelector("[data-dl-preview]");
+        function checks(list) {
+            return '<fieldset class="trl-dl-opts"><legend>Incluir</legend><div class="trl-dl-list">' + list.map(function (x) {
+                return '<label class="trl-check"><input type="checkbox" name="' + x[0] + '"' + (x[2] ? " checked" : "") + "><span><strong>" + esc(x[1]) + "</strong>" + (x[3] ? "<small>" + esc(x[3]) + "</small>" : "") + "</span></label>";
+            }).join("") + "</div></fieldset>";
+        }
+        function readChecks() { var o = {}; optsEl.querySelectorAll("input[type=checkbox]").forEach(function (i) { o[i.name] = i.checked; }); return o; }
+        function icsOpts() {
+            var o = readChecks();
+            return { sesiones: !!o.ics_sesiones, competencias: !!o.ics_competencias, otros: !!o.ics_otros, desde: o.ics_desde ? S().todayISO() : null, ciclo: c ? c.id : null, deps: deps(), nombre: c ? plan.nombre + " · " + c.nombre : plan.nombre };
+        }
+        function icsCount() {
+            var el = optsEl.querySelector("[data-ics-count]");
+            if (!el) return;
+            var r = X().toIcs(plan, a, host.trainings(), icsOpts());
+            el.textContent = r.sesiones + r.eventos ? "Se van a exportar " + plural(r.sesiones, "sesión", "sesiones") + " y " + plural(r.eventos, "fecha más", "fechas más") + " (partidos, evaluaciones u otras)." : "Con estas opciones no hay nada para exportar.";
+        }
+        function draw() {
+            prevBtn.hidden = state.formato !== "documento";
+            if (!a.ok && state.formato !== "documento") { optsEl.innerHTML = '<p class="ssl-dl-warn">' + esc(a.error || "Completá las fechas y los días de entrenamiento para calcular las sesiones.") + "</p>"; return; }
+            if (state.formato === "documento") {
+                var saved = X().docOptions(prefs.doc);
+                var keys = c ? ["detalle", "fechas", "sesiones", "balance"] : Object.keys(X().DOC_OPTIONS);
+                optsEl.innerHTML = checks(keys.map(function (k) { return [k, k === "detalle" && c ? "Foco, contenidos, progresión y semanas" : X().DOC_OPTIONS[k], saved[k]]; })) +
+                    '<p class="ac-muted trl-dl-note">Se abre el documento y el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>. No incluye datos de jugadores ni el diagnóstico del equipo.</p>';
+            } else if (state.formato === "calendario") {
+                var ip = prefs.ics || {};
+                optsEl.innerHTML = checks([
+                    ["ics_sesiones", L.sesiones, ip.sesiones !== false, "Cada espacio disponible con su horario. Los cancelados no se exportan."],
+                    ["ics_competencias", "Partidos, torneos y evaluaciones", ip.competencias !== false],
+                    ["ics_otros", "Recesos, feriados, viajes y otras fechas", ip.otros !== false],
+                    ["ics_desde", "Solo desde hoy", !!ip.desde]
+                ]) + '<p class="ac-muted" data-ics-count aria-live="polite"></p><p class="ac-muted trl-dl-note">Si volvés a importar el archivo después de cambiar la planificación, los calendarios que lo admiten actualizan las mismas sesiones en lugar de duplicarlas.</p>';
+                icsCount();
+            } else {
+                var n = state.formato === "sesiones" ? X().sessionRows(plan, a, [], { ciclo: c ? c.id : null }).length : plan.ciclos.length;
+                optsEl.innerHTML = '<p class="ac-muted">' + esc(plural(n, "fila", "filas")) + ". Separada por punto y coma, como la abre Excel en español; en Google Sheets se importa sola.</p>";
+            }
+        }
+        draw();
+        form.addEventListener("change", function (e) {
+            if (e.target.name === "formato") { state.formato = e.target.value; draw(); return; }
+            if (state.formato === "calendario") icsCount();
+        });
+        function run(preview) {
+            var name = c ? plan.nombre + " " + c.nombre : plan.nombre;
+            var trainings = host.trainings();
+            var common = { deps: deps(), TL: host.TL, ciclo: c ? c.id : null };
+            var ok = false;
+            prefs.formato = state.formato;
+            if (state.formato === "documento") {
+                prefs.doc = Object.assign({}, prefs.doc || {}, readChecks());
+                saveDlPrefs(prefs);
+                var html = X().documentHtml(plan, a, trainings, Object.assign({ incluir: prefs.doc, preview: !!preview, coach: host.coach ? host.coach() : "" }, common));
+                if (!preview) m.close("ok");
+                openDocument(html);
+                return;
+            }
+            if (state.formato === "calendario") {
+                var io = icsOpts();
+                prefs.ics = { sesiones: io.sesiones, competencias: io.competencias, otros: io.otros, desde: !!io.desde };
+                saveDlPrefs(prefs);
+                var r = X().toIcs(plan, a, trainings, io);
+                if (!r.sesiones && !r.eventos) { toast("Con estas opciones no hay nada para exportar."); return; }
+                ok = saveFile(X().fileName(name, "ics"), "text/calendar;charset=utf-8", r.ics);
+            } else if (state.formato === "sesiones") {
+                saveDlPrefs(prefs);
+                ok = saveFile(X().fileName(name + " sesiones", "csv"), "text/csv;charset=utf-8", X().sessionsCsv(plan, a, trainings, common));
+            } else {
+                saveDlPrefs(prefs);
+                ok = saveFile(X().fileName(name + " ciclos", "csv"), "text/csv;charset=utf-8", X().cyclesCsv(plan, a, trainings, common));
+            }
+            m.close("ok");
+            toast(ok ? "Archivo descargado." : "Este navegador no permitió la descarga. Probá con otro navegador.");
+        }
+        m.footer.querySelector("[data-ok]").addEventListener("click", function () { run(false); });
+        prevBtn.addEventListener("click", function () { run(true); });
+        form.addEventListener("submit", function (e) { e.preventDefault(); run(false); });
     }
 
     root.BasketSeasonLab = { render: render };
