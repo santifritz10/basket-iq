@@ -1,0 +1,385 @@
+/*
+ * Basket Lab · Estructura de la app y sistema de desplazamiento
+ * ------------------------------------------------------------------
+ * Se carga después de todas las hojas de estilo (app/layout.js e index.html).
+ * Es el único lugar que define:
+ *   1. Las barras de desplazamiento de toda la app (también las páginas nuevas de Next).
+ *   2. La estructura principal: barra lateral fija + área de contenido.
+ *   3. Las utilidades de desplazamiento reutilizables (.bl-scroll, .bl-scroll-x).
+ *
+ * Jerarquía de desplazamiento (escritorio):
+ *   - La página nunca se desplaza entera: <body> recorta (overflow: clip).
+ *   - La barra lateral tiene la marca fija arriba y su navegación se desplaza sola.
+ *   - #content es el área principal de desplazamiento de cada sección.
+ *   - Los editores complejos (Training Lab) reparten su espacio en paneles propios.
+ *   - Modales: solo el cuerpo del diálogo se desplaza (css/academy.css, .bl-modal).
+ *   - Tablas, matrices y líneas de tiempo: desplazamiento horizontal local (.bl-scroll-x).
+ * En celular (≤ 980 px) el documento es el que se desplaza, como en cualquier página web.
+ */
+
+/* ================================================================
+   1. Barras de desplazamiento
+   ================================================================ */
+:root {
+    /* Los controles nativos que queden (selectores de fecha, barras sin estilo) se ven oscuros. */
+    color-scheme: dark;
+    --bl-scroll-size: 10px;                          /* zona para agarrar con el mouse */
+    --bl-scroll-thumb: rgba(161, 161, 170, 0.2);     /* indicador en reposo: casi invisible */
+    --bl-scroll-thumb-near: rgba(161, 161, 170, 0.38); /* el panel bajo el puntero */
+    --bl-scroll-thumb-hover: rgba(212, 212, 216, 0.55);
+    --bl-scroll-thumb-active: rgba(249, 115, 22, 0.8); /* naranja al arrastrar */
+    --bl-scroll-fade: 28px;                          /* degradé lateral del scroll horizontal */
+}
+
+/* Chrome, Edge, Opera y Safari: indicador fino, sin pista ni flechas. */
+::-webkit-scrollbar {
+    width: var(--bl-scroll-size);
+    height: var(--bl-scroll-size);
+    background: transparent;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-track-piece,
+::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+    min-height: 36px;
+    min-width: 36px;
+    border-radius: 999px;
+    /* El borde transparente deja un trazo visible de 4 px dentro de una zona de 10 px. */
+    border: 3px solid transparent;
+    background-color: var(--bl-scroll-thumb);
+    background-clip: padding-box;
+}
+
+:hover::-webkit-scrollbar-thumb {
+    background-color: var(--bl-scroll-thumb-near);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    border-width: 2px;
+    background-color: var(--bl-scroll-thumb-hover);
+}
+
+::-webkit-scrollbar-thumb:active {
+    border-width: 2px;
+    background-color: var(--bl-scroll-thumb-active);
+}
+
+/* Firefox (no tiene ::-webkit-scrollbar): la versión estándar, fina y del mismo color. */
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--bl-scroll-thumb) transparent;
+    }
+
+    *:hover {
+        scrollbar-color: var(--bl-scroll-thumb-near) transparent;
+    }
+}
+
+/* Accesibilidad: más contraste si el sistema lo pide; colores del sistema en alto contraste. */
+@media (prefers-contrast: more) {
+    :root {
+        --bl-scroll-thumb: rgba(228, 228, 231, 0.6);
+        --bl-scroll-thumb-near: rgba(244, 244, 245, 0.75);
+        --bl-scroll-thumb-hover: #ffffff;
+    }
+}
+
+@media (forced-colors: active) {
+    :root {
+        --bl-scroll-thumb: CanvasText;
+        --bl-scroll-thumb-near: CanvasText;
+        --bl-scroll-thumb-hover: Highlight;
+        --bl-scroll-thumb-active: Highlight;
+    }
+}
+
+/* ================================================================
+   2. Utilidades reutilizables
+   ================================================================ */
+
+/* Panel con desplazamiento propio (biblioteca, detalle, listas largas). */
+.bl-scroll {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+}
+
+/* Desplazamiento horizontal localizado: nunca mueve la página entera. */
+.bl-scroll-x {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+}
+
+/*
+ * Degradé en los bordes cuando hay más contenido a los lados. Solo CSS (sin escuchar el scroll):
+ * una animación ligada al desplazamiento del propio elemento. Si no hay nada que desplazar, no
+ * hay degradé. Navegadores sin soporte simplemente no lo muestran.
+ */
+@property --bl-fade-start {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --bl-fade-end {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@keyframes bl-fade-x {
+    0% { --bl-fade-start: 0px; --bl-fade-end: var(--bl-scroll-fade); }
+    6% { --bl-fade-start: var(--bl-scroll-fade); }
+    94% { --bl-fade-end: var(--bl-scroll-fade); }
+    100% { --bl-fade-start: var(--bl-scroll-fade); --bl-fade-end: 0px; }
+}
+
+/* Tablas con columna fija a la izquierda: solo el degradé del final (el inicio taparía la columna). */
+@keyframes bl-fade-x-end {
+    0% { --bl-fade-end: var(--bl-scroll-fade); }
+    94% { --bl-fade-end: var(--bl-scroll-fade); }
+    100% { --bl-fade-end: 0px; }
+}
+
+@supports (animation-timeline: scroll()) {
+    .bl-scroll-x,
+    .ssl-steps,
+    .ssl-table-wrap,
+    .ssl-chart-scroll,
+    .trl-subnav,
+    .trl-trend,
+    .trl-ficha-slot .xf-tabs,
+    .ac-tabs,
+    .ac-table-wrap,
+    .xf-tabs,
+    .fa-toolbar,
+    .fa-jumps,
+    .tb-tools,
+    .tb-phases,
+    .ssl-gantt-wrap,
+    .ssl-matrix-wrap {
+        -webkit-mask-image: linear-gradient(to right, transparent 0, #000 var(--bl-fade-start), #000 calc(100% - var(--bl-fade-end)), transparent 100%);
+        mask-image: linear-gradient(to right, transparent 0, #000 var(--bl-fade-start), #000 calc(100% - var(--bl-fade-end)), transparent 100%);
+        animation: bl-fade-x linear both;
+        animation-timeline: scroll(self inline);
+    }
+
+    .ssl-gantt-wrap,
+    .ssl-matrix-wrap {
+        animation-name: bl-fade-x-end;
+    }
+}
+
+/* ================================================================
+   3. Estructura principal de la app (vista con barra lateral)
+   ================================================================ */
+
+/*
+ * El contenido queda por encima de las capas decorativas de fondo (body::before/::after)
+ * gracias al contexto de apilamiento de body. Antes se forzaba position: relative en cada hijo
+ * de <body>, y eso convertía avisos y menús (position: fixed) en bloques al final de la página:
+ * la página quedaba más alta que la pantalla y cualquier salto de foco la corría hacia arriba
+ * (encabezados y logo cortados, franja negra abajo).
+ */
+body.app-body {
+    isolation: isolate;
+}
+
+body.app-body::before,
+body.app-body::after {
+    z-index: -1;
+}
+
+html,
+body.app-body {
+    height: 100%;
+    margin: 0;
+}
+
+/* Escritorio: la página no se desplaza nunca. Cada página tiene su propia área de desplazamiento
+   (#content en la app, y los contenedores de 100dvh de las páginas nuevas). "clip" además
+   impide que un scrollIntoView o un foco muevan la página entera. */
+@media (min-width: 981px) {
+    html,
+    body.app-body {
+        overflow: hidden;
+    }
+
+    body.app-body {
+        overflow: clip;
+    }
+}
+
+/* Celular y tablet vertical: el documento es el que se desplaza (barra lateral arriba). */
+@media (max-width: 980px) {
+    html,
+    body.app-body {
+        height: auto;
+        min-height: 100%;
+    }
+
+    html {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    body.app-body {
+        overflow-x: clip;
+        overflow-y: visible;
+    }
+
+    html.bl-modal-open {
+        overflow: hidden;
+    }
+}
+
+.container {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    max-height: none;
+    overflow: hidden;
+}
+
+.container[hidden] {
+    display: none;
+}
+
+/* --- Barra lateral: marca fija arriba, navegación con desplazamiento propio --- */
+.sidebar {
+    flex: 0 0 278px;
+    width: 278px;
+    min-width: 278px;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 18px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 0;
+    border: none;
+    border-right: 1px solid #27272a;
+    box-shadow: none;
+}
+
+.sidebar-brand {
+    flex: none;
+}
+
+.sidebar-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    /* La barra ocupa su lugar siempre: abrir un grupo no corre el menú hacia los costados. */
+    scrollbar-gutter: stable;
+}
+
+/* Los grupos del menú ya no tienen un desplazamiento interno escondido: se abren completos y
+   es la navegación la que se desplaza. */
+.sidebar-submenu {
+    max-height: none;
+    height: 0;
+    overflow: hidden;
+    interpolate-size: allow-keywords;
+    transition: height 0.25s ease-out;
+}
+
+.sidebar-submenu.open,
+.sidebar-submenu .sidebar-submenu.open {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sidebar-submenu {
+        transition: none;
+    }
+}
+
+/* --- Área de contenido: el desplazamiento principal de cada sección --- */
+.content {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    /* Reserva el lugar de la barra: al bloquear el fondo con un modal no se corre el contenido. */
+    scrollbar-gutter: stable;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    -webkit-overflow-scrolling: touch;
+}
+
+.content::before {
+    display: none;
+}
+
+.content > *:last-child {
+    margin-bottom: 0;
+}
+
+@media (max-width: 980px) {
+    .container {
+        flex-direction: column;
+        height: auto;
+        min-height: 100dvh;
+        overflow: visible;
+    }
+
+    .sidebar {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 0;
+        padding-top: 12px;
+        border-right: none;
+        border-bottom: 1px solid #27272a;
+        overflow: visible;
+    }
+
+    .sidebar-nav {
+        overflow: visible;
+        scrollbar-gutter: auto;
+        padding-bottom: 12px;
+    }
+
+    /* "clip" (no "hidden") para que #content no se vuelva un contenedor con scroll propio:
+       en celular el que se desplaza es el documento. */
+    .content {
+        overflow-x: clip;
+        overflow-y: visible;
+        scrollbar-gutter: auto;
+    }
+}

@@ -1302,6 +1302,13 @@
         return '<span class="trl-save trl-save--' + s[0] + '" role="status" aria-live="polite"><span class="trl-save-dot" aria-hidden="true"></span>' + esc(s[1] + when) + "</span>" + extra;
     }
 
+    /** Volver: si el editor se abrió desde Season Lab, regresa ahí (y a la misma posición). */
+    function backBtnHtml() {
+        var back = host.backTarget ? host.backTarget() : null;
+        if (back) return '<button type="button" class="trl-icon-btn" data-goback aria-label="' + esc(back.label) + '" title="' + esc(back.label) + '">' + icon("back") + "</button>";
+        return '<button type="button" class="trl-icon-btn" data-nav="trlab_lista" aria-label="Volver a Mis entrenamientos">' + icon("back") + "</button>";
+    }
+
     function renderTopbar() {
         var t = ed.t;
         var tl = C().timeline(t);
@@ -1312,7 +1319,7 @@
         bar.innerHTML =
             '<div class="trl-topbar-row">' +
             (tpl ? '<button type="button" class="trl-icon-btn" data-nav="trlab_plantillas" aria-label="Volver a Plantillas">' + icon("back") + "</button>"
-                : '<button type="button" class="trl-icon-btn" data-nav="trlab_lista" aria-label="Volver a Mis entrenamientos">' + icon("back") + "</button>") +
+                : backBtnHtml()) +
             '<div class="trl-title"><label class="trl-sr" for="trl-name">' + (tpl ? "Nombre de la plantilla" : "Nombre del entrenamiento") + "</label>" +
             '<input id="trl-name" class="trl-name" name="nombre" value="' + esc(t.nombre || "") + '" placeholder="' + (tpl ? "Plantilla sin nombre" : "Entrenamiento sin nombre") + '" maxlength="140" data-field="nombre">' +
             '<div class="trl-title-meta">' + (tpl ? '<span class="trl-tpl-badge">' + icon("layers") + "Plantilla · " + esc(templateKindLabel(t.tipo_plantilla)) + "</span>"
@@ -2398,6 +2405,7 @@
         });
         r.addEventListener("click", function (e) {
             var el;
+            if (e.target.closest("[data-goback]") && host.goBack) { host.goBack(); return; }
             if ((el = e.target.closest("[data-nav]"))) { host.navigate(el.getAttribute("data-nav")); return; }
             if (e.target.closest("[data-save]")) { explicitSave(); return; }
             if (e.target.closest("[data-preview]")) { flush(); previewTraining(ed.t); return; }

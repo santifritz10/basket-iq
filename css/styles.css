@@ -268,12 +268,6 @@ body {
     overflow-y: auto;
     overflow-x: hidden;
     border-right: 1px solid var(--sidebar-border);
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-
-.sidebar::-webkit-scrollbar {
-    display: none;
 }
 
 .sidebar-brand {
@@ -363,15 +357,8 @@ body {
 }
 
 .sidebar-submenu.open {
-    max-height: 70vh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-
-.sidebar-submenu.open::-webkit-scrollbar {
-    display: none;
+    max-height: none;
+    overflow: visible;
 }
 
 .sidebar-submenu .sidebar-submenu {
@@ -379,15 +366,8 @@ body {
 }
 
 .sidebar-submenu .sidebar-submenu.open {
-    max-height: 50vh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
-}
-
-.sidebar-submenu .sidebar-submenu.open::-webkit-scrollbar {
-    display: none;
+    max-height: none;
+    overflow: visible;
 }
 
 .sidebar ul {
@@ -5757,15 +5737,6 @@ table th {
     padding-right: 6px;
 }
 
-#content > .planificacion-view[data-editing-id] .bloques-list::-webkit-scrollbar {
-    width: 8px;
-}
-
-#content > .planificacion-view[data-editing-id] .bloques-list::-webkit-scrollbar-thumb {
-    background: rgba(123, 148, 201, 0.35);
-    border-radius: 999px;
-}
-
 #content > .planificacion-view[data-editing-id] > .planificacion-actions:not(.planificacion-actions-inline) {
     grid-column: 2;
     margin: 0 !important;
@@ -5958,13 +5929,9 @@ body.app-body::after {
     background: rgba(0, 0, 0, 0.8);
 }
 
-/* Las capas superpuestas (modales, diálogos) quedan fuera de esta regla: su
-   especificidad (body + clase + *) le ganaba a .tb-modal y convertía su
-   position: fixed en relative, dejándolo debajo del contenido. */
-body.app-body > *:not(.tb-modal):not(.bl-modal):not([role="dialog"]) {
-    position: relative;
-    z-index: 1;
-}
+/* El contenido queda sobre las capas de fondo de body::before/::after sin forzar
+   position: relative en cada hijo de <body> (eso convertía avisos y menús fixed en
+   bloques dentro del flujo y estiraba la página): ver css/app-shell.css. */
 
 /* Login card breathing room on black background */
 .auth-screen {
@@ -5985,107 +5952,9 @@ body.app-body > *:not(.tb-modal):not(.bl-modal):not([role="dialog"]) {
     }
 }
 
-/* ===== Layout shell flat (no floating cards) ===== */
-html,
-body.app-body {
-    height: 100dvh;
-    max-height: 100dvh;
-    overflow: hidden;
-    background: #0b0b0b !important;
-}
-
-.container {
-    display: flex !important;
-    flex-direction: row !important;
-    align-items: stretch !important;
-    gap: 0 !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    overflow: hidden !important;
-    height: 100dvh !important;
-    min-height: 100dvh !important;
-    max-height: 100dvh !important;
-}
-
-.sidebar {
-    background: #0b0b0b !important;
-    width: 278px !important;
-    min-width: 278px !important;
-    flex: 0 0 278px !important;
-    align-self: stretch !important;
-    height: auto !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    margin: 0 !important;
-    border-radius: 0 !important;
-    border: none !important;
-    border-right: 1px solid #27272a !important;
-    box-shadow: none !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-}
-
-.content {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    min-height: 0 !important;
-    height: auto !important;
-    max-height: 100% !important;
-    margin: 0 !important;
-    border: none !important;
-    border-radius: 0 !important;
-    box-shadow: none !important;
-    background: #0b0b0b !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)) !important;
-    -webkit-overflow-scrolling: touch;
-}
-
-.content::before {
-    display: none !important;
-}
-
-.content > *:last-child {
-    margin-bottom: 0 !important;
-}
-
-@media (max-width: 980px) {
-    html,
-    body.app-body {
-        height: auto;
-        max-height: none;
-        overflow: auto;
-    }
-
-    .container {
-        flex-direction: column !important;
-        height: auto !important;
-        min-height: 100dvh !important;
-        max-height: none !important;
-        overflow: visible !important;
-        padding: 0 !important;
-        gap: 0 !important;
-    }
-
-    .sidebar {
-        width: 100% !important;
-        min-width: 0 !important;
-        flex: 0 0 auto !important;
-        height: auto !important;
-        max-height: none !important;
-        border-right: none !important;
-        border-bottom: 1px solid #27272a !important;
-    }
-
-    .content {
-        max-height: none !important;
-        overflow-y: visible !important;
-    }
-}
+/* ===== Estructura de la app (barra lateral + contenido) =====
+   Vive en css/app-shell.css, que se carga al final: un solo lugar para alturas,
+   desplazamiento y barras de desplazamiento. No volver a definirla acá. */
 
 /* ===== Neutralize remaining blue tones (black/zinc) ===== */
 :root {
