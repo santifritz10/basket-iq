@@ -37,16 +37,21 @@
         lockState = scrollers().map(function (el) {
             return { el: el, top: el.scrollTop, left: el.scrollLeft, overflow: el.style.overflow };
         });
+        lockState.navSeq = root.__basketLabNavSeq || 0;
         lockState.forEach(function (s) { s.el.style.overflow = "hidden"; });
         root.document.documentElement.classList.add("bl-modal-open");
     }
 
     function unlockScroll() {
         if (!lockState) return;
+        // Si desde el diálogo se navegó a otra sección, no se le aplica la posición de la anterior.
+        var sameView = (root.__basketLabNavSeq || 0) === lockState.navSeq;
         lockState.forEach(function (s) {
             s.el.style.overflow = s.overflow;
-            s.el.scrollTop = s.top;
-            s.el.scrollLeft = s.left;
+            if (sameView && s.el.isConnected !== false) {
+                s.el.scrollTop = s.top;
+                s.el.scrollLeft = s.left;
+            }
         });
         lockState = null;
         root.document.documentElement.classList.remove("bl-modal-open");

@@ -3165,7 +3165,52 @@ function injectNavBackButton() {
     contentDiv.insertBefore(btn, contentDiv.firstChild);
 }
 
+// ===============================
+// POSICIÓN DE DESPLAZAMIENTO ENTRE SECCIONES
+// ===============================
+// Al entrar a otra sección se empieza arriba; al volver (botón «Volver») se recupera la
+// posición en la que estaba el usuario. Una re-renderización de la misma sección no toca
+// nada (cada módulo maneja sus propias actualizaciones).
+
+var contentScrollMemory = {};
+var contentNavSeq = 0;
+
+/** El contenedor que desplaza las secciones: #content en escritorio, el documento en celular. */
+function getMainScroller() {
+    var contentDiv = document.getElementById("content");
+    if (contentDiv && /(auto|scroll)/.test(getComputedStyle(contentDiv).overflowY)) return contentDiv;
+    return document.scrollingElement || document.documentElement;
+}
+
 function loadContent(sectionId) {
+    var from = currentNavSection;
+    var goingBack = navBackInProgress;
+    if (from) contentScrollMemory[from] = getMainScroller().scrollTop;
+    renderContentSection(sectionId);
+    var to = currentNavSection;
+    if (!to || to === from) return;
+    contentNavSeq++;
+    window.__basketLabNavSeq = contentNavSeq;
+    var y = goingBack && contentScrollMemory[to] != null ? contentScrollMemory[to] : 0;
+    var contentDiv = document.getElementById("content");
+    var apply = function () {
+        var sc = getMainScroller();
+        var target = y;
+        // En celular el menú queda arriba del contenido: una sección nueva se muestra desde su
+        // comienzo, no desde el menú.
+        if (from && !goingBack && contentDiv && sc !== contentDiv && window.matchMedia && window.matchMedia("(max-width: 980px)").matches) {
+            target = Math.max(0, Math.round(contentDiv.getBoundingClientRect().top + sc.scrollTop));
+        }
+        sc.scrollTop = target;
+        // Un editor a pantalla completa no desplaza #content: que no quede corrido de antes.
+        if (contentDiv && sc !== contentDiv) contentDiv.scrollTop = 0;
+    };
+    apply();
+    // La sección puede terminar de dibujarse en el cuadro siguiente (imágenes, módulos).
+    if (y) requestAnimationFrame(apply);
+}
+
+function renderContentSection(sectionId) {
     const contentDiv = document.getElementById("content");
 
     if (!contentDiv) return;
@@ -5298,6 +5343,13 @@ function getTrainingLabHost(mode) {
     var exHost = getExercisesHost();
     var isTpl = mode === "template";
     return {
+        /** Si el editor se abrió desde Season Lab, «Volver» regresa ahí. */
+        backTarget: function () {
+            var prev = navHistory[navHistory.length - 1];
+            if (prev && /^(season__|season_asistente__|planificacion_anual$)/.test(prev)) return { label: "Volver a Season Lab" };
+            return null;
+        },
+        goBack: function () { goBackContent(); },
         mode: isTpl ? "template" : "training",
         list: isTpl ? getTrainingTemplates : getEntrenamientos,
         get: function (id) {

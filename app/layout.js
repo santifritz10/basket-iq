@@ -6,6 +6,8 @@ import "../css/fundamentos.css";
 import "../css/tactical-lab.css";
 import "../css/training-lab.css";
 import "../css/season-lab.css";
+// Siempre al final: estructura de la app y sistema de desplazamiento.
+import "../css/app-shell.css";
 
 export const metadata = {
   title: "Basket Lab",

@@ -1036,7 +1036,6 @@
     background: var(--trl-card);
     border: 1px solid var(--trl-line);
     min-width: 0;
-    scrollbar-width: thin;
 }
 
 .trl-plan {
@@ -1699,6 +1698,7 @@
     min-width: 220px;
     max-width: min(300px, calc(100vw - 16px));
     max-height: min(420px, calc(100vh - 16px));
+    max-height: min(420px, calc(100dvh - 16px));
     overflow-y: auto;
     padding: 6px;
     border-radius: 12px;
@@ -2116,7 +2116,6 @@
 .trl-ficha-slot .xf-tabs {
     overflow-x: auto;
     flex-wrap: nowrap;
-    scrollbar-width: thin;
 }
 
 .trl-ficha-slot .xf-table {
@@ -4362,3 +4361,68 @@
 }
 .trl-eval-rpe legend { font-weight: 700; margin-bottom: 6px; padding: 0; }
 .trl-eval-rpe .tb-field input { max-width: 160px; }
+
+/* ---------- Editor como espacio de trabajo (escritorio) ----------
+   El editor ocupa exactamente el área de contenido: el encabezado queda siempre a la vista y
+   la biblioteca, la sesión y el detalle se desplazan cada uno por su cuenta (como Figma o
+   Linear). Antes todo colgaba del desplazamiento de #content, con alturas calculadas a mano
+   (100dvh - 120px) que no coincidían con el espacio real. En pantallas angostas («narrow»)
+   se mantiene un solo panel a la vez y se desplaza la página. */
+@media (min-width: 981px) {
+    #content:has(> .trl-editor:not([data-layout="narrow"])) {
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding-bottom: 16px;
+    }
+
+    #content > .trl-editor:not([data-layout="narrow"]) {
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        padding-bottom: 0;
+    }
+
+    #content > .trl-editor:not([data-layout="narrow"]) > * {
+        flex: none;
+    }
+
+    .trl-editor:not([data-layout="narrow"]) > .trl-topbar {
+        position: relative;
+        top: auto;
+        margin: 0;
+        padding: 8px 4px 12px;
+    }
+
+    #content > .trl-editor:not([data-layout="narrow"]) > .trl-workspace {
+        flex: 1 1 auto;
+        min-height: 0;
+        align-items: stretch;
+        grid-template-rows: minmax(0, 1fr);
+    }
+
+    .trl-editor:not([data-layout="narrow"]) .trl-lib,
+    .trl-editor[data-layout="wide"] .trl-insp {
+        position: relative;
+        top: auto;
+        min-height: 0;
+        max-height: none;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .trl-editor:not([data-layout="narrow"]) .trl-plan {
+        /* Contenedor de referencia: los textos solo para lectores de pantalla (position: absolute)
+           quedan recortados por el panel y no estiran el área de contenido. */
+        position: relative;
+        min-height: 0;
+        align-content: start;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        /* Margen interno para que el borde de foco de las tarjetas no quede recortado. */
+        padding: 2px 6px 24px 2px;
+    }
+}
