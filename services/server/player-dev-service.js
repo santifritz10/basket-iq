@@ -11,6 +11,7 @@ import * as inviteCore from "@/lib/player-dev/invitations-core";
 import { loadTrainingNeeds } from "@/lib/player-dev/training-needs";
 import { libraryList } from "@/lib/player-dev/plan";
 import { ACADEMY_ARTICLES } from "@/lib/server/assistant/academy-registry";
+import { LIBRARY_ARTICLES } from "@/lib/server/academy-library";
 import { generateAssistantReply } from "@/lib/server/assistant/gemini";
 import { checkRateLimit } from "@/lib/server/assistant/rate-limit";
 import { buildSystemInstruction } from "@/lib/server/assistant/prompts";
@@ -171,13 +172,15 @@ export async function getCompare(userId, ids) {
 // --- Etapa 4: rutinas, trabajo planificado y asistencia ---
 // La biblioteca de ejercicios son los mismos contenidos de Basket Lab Academy (solo lectura).
 
+// Todo el catálogo (Academia táctica, Tactical Lab y Fundamentos): una rutina creada en Shooting Lab
+// con ejercicios de Fundamentos se tiene que poder editar también desde acá.
 function planDeps(userId) {
-  return { ...deps(userId), articles: ACADEMY_ARTICLES };
+  return { ...deps(userId), articles: LIBRARY_ARTICLES };
 }
 
 export async function getPlanning(userId) {
   requireRelationalMode();
-  return planCore.loadPlanning(db(), userId, { articles: ACADEMY_ARTICLES });
+  return planCore.loadPlanning(db(), userId, { articles: LIBRARY_ARTICLES });
 }
 
 /** Training Lab: resumen agregado de objetivos activos por foco (sin datos individuales). */

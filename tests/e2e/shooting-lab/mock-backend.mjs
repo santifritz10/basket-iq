@@ -90,6 +90,39 @@ const SCENARIOS = {
   }
 };
 
+// Rutinas (etapa 4): datos para el plan sugerido, un entrenamiento de Training Lab con bloques
+// y un jugador con nivel y puesto cargados.
+SCENARIOS.rutinas = () => {
+  const db = SCENARIOS.finalizada();
+  db.players[0].level = "intermedio";
+  db.players[0].position = "Escolta";
+  // Segunda sesión de P1 en modalidad evaluación (para el desafío «mejorar la evaluación»).
+  const e = entries(S(4), P(1), [["t3_corner_l", 20, 6], ["t3_corner_r", 20, 5], ["mid_c", 20, 12], ["paint", 20, 14], ["ft", 20, 15]]);
+  db.shooting_sessions.push({ id: S(4), nombre: "Evaluación de tiro 20/11", fecha: "2026-11-20", status: "completed", recording_mode: "entries", session_mode: "evaluation", zones: zonesOf(e), created_at: "2026-11-20T19:00:00Z", updated_at: "2026-11-20T20:00:00Z", created_by_user_id: USER_ID, session_type: "individual" });
+  db.shooting_session_players.push({ session_id: S(4), player_id: P(1) });
+  db.shooting_entries.push(...e);
+  db.user_app_data.push({
+    user_id: USER_ID,
+    data_type: "trainings",
+    payload: [
+      {
+        id: 1764700000001,
+        nombre: "Martes U15 · Tiro",
+        fecha: "2026-12-09",
+        categoria: "U15",
+        estado: "borrador",
+        secciones: [
+          { id: "sec-1", nombre: "Entrada en calor", tipo: "entrada" },
+          { id: "sec-2", nombre: "Bloque de tiro", tipo: "tiro" }
+        ],
+        bloques: [{ id: 1, seccion_id: "sec-1", titulo: "Movilidad", duracion_minutos: 10, tipo_bloque: "entrada", orden: 0 }],
+        updated_at: "2026-12-01T10:00:00Z"
+      }
+    ]
+  });
+  return db;
+};
+
 // Análisis (etapa 3): varios meses, características, puntos, evaluaciones y > 1000 registros.
 SCENARIOS.analisis = () => {
   const db = SCENARIOS.finalizada();
