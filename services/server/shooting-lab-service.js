@@ -40,8 +40,19 @@ async function onActivity(userId, { playerId, eventType, entityId, summary, meta
   }
 }
 
-function deps(userId) {
-  return { onActivity: (e) => onActivity(userId, e) };
+// Qué migraciones están instaladas: se consulta como mucho una vez por minuto.
+let featuresCache = { at: 0, value: null };
+async function labFeatures(client) {
+  if (featuresCache.value && Date.now() - featuresCache.at < 60_000) return featuresCache.value;
+  const schema = await core.schemaStatus(client);
+  const value = { registro: schema.registro === true };
+  // Solo se recuerda cuando está instalada: así, apenas se corre la migración, se detecta.
+  if (value.registro) featuresCache = { at: Date.now(), value };
+  return value;
+}
+
+async function deps(userId, client) {
+  return { onActivity: (e) => onActivity(userId, e), features: await labFeatures(client) };
 }
 
 export function shootingLabMode() {
@@ -82,30 +93,40 @@ export async function getShootingLabSession(userId, sessionId) {
 
 export async function createShootingLabSession(userId, body) {
   requireRelationalMode();
-  return core.createSession(db(), userId, body, deps(userId));
+  const client = db();
+  return core.createSession(client, userId, body, await deps(userId, client));
 }
 
 export async function updateShootingLabSession(userId, sessionId, body) {
   requireRelationalMode();
-  return core.updateSession(db(), userId, sessionId, body, deps(userId));
+  const client = db();
+  return core.updateSession(client, userId, sessionId, body, await deps(userId, client));
 }
 
 export async function duplicateShootingLabSession(userId, sessionId, body) {
   requireRelationalMode();
-  return core.duplicateSession(db(), userId, sessionId, body, deps(userId));
+  const client = db();
+  return core.duplicateSession(client, userId, sessionId, body, await deps(userId, client));
 }
 
 export async function deleteShootingLabSession(userId, sessionId, body) {
   requireRelationalMode();
-  return core.deleteSession(db(), userId, sessionId, body, deps(userId));
+  const client = db();
+  return core.deleteSession(client, userId, sessionId, body, await deps(userId, client));
 }
 
 export async function addShootingLabEntries(userId, sessionId, items) {
   requireRelationalMode();
-  return core.addEntries(db(), userId, sessionId, items);
+  const client = db();
+  return core.addEntries(client, userId, sessionId, items, { features: await labFeatures(client) });
 }
 
 export async function voidShootingLabEntry(userId, sessionId, entryId) {
   requireRelationalMode();
   return core.voidEntry(db(), userId, sessionId, entryId);
+}
+
+export async function getShootingAssessments(userId, playerId) {
+  requireRelationalMode();
+  return core.loadShootingAssessments(db(), userId, playerId);
 }

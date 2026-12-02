@@ -16,26 +16,25 @@ import {
   validateEntryInput,
   zoneById
 } from "@/lib/shooting/model";
-import { backoffMs, enqueue, isRetryable, mergeEntries, nextSeq, readQueue, removeConfirmed, writeQueue } from "@/lib/shooting/offline-queue";
-import { STATUS_LABEL, formatDate, labApi, newClientId, safeStorage } from "./api";
+import { nextSeq } from "@/lib/shooting/offline-queue";
+import { STATUS_LABEL, formatDate, labApi, newClientId } from "./api";
+import useShotRecorder from "./useShotRecorder";
+import CourtMode from "./CourtMode";
+import GroupProgress from "./GroupProgress";
+import { GOAL_LABEL, MODE_LABEL, initialTagsFromConfig } from "@/lib/shooting/session-config";
 import { Notice, ProvenanceBadge, Segment, StatusBadge, cx } from "./parts";
 import ShotChart, { ShotChartLegend } from "./ShotChart";
 import styles from "./lab.module.css";
 
 const COLLECTIVE = "__collective__";
 
-function strip(entry) {
-  const { pending, ...rest } = entry;
-  return rest;
-}
-
-export default function LiveSession({ sessionId, playersById, allPlayers, settings, onBack, onChanged, onOpenSession, onDeleted }) {
+export default function LiveSession({ sessionId, playersById, allPlayers, settings, features, court = false, onCourtChange, onBack, onChanged, onOpenSession, onDeleted }) {
   const [session, setSession] = useState(null);
   const [serverEntries, setServerEntries] = useState([]);
   const [loadError, setLoadError] = useState(null);
   const [actionError, setActionError] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState(null); // "edit" | "delete"
+  const [dialog, setDialog] = useState(null); // "edit" | "delete" | "cancel"
   const [pendingCount, setPendingCount] = useState(0);
 
   const load = useCallback(async () => {
@@ -111,6 +110,9 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
 
   const isLegacy = session.recording_mode !== "entries";
   const canRecord = !isLegacy && session.can_edit && (session.status === "draft" || session.status === "in_progress");
+  const isPaused = !isLegacy && session.status === "paused";
+  const canCourt = canRecord || (isPaused && session.can_edit);
+  const config = session.config || {};
 
   return (
     <>
@@ -124,11 +126,31 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
             <ProvenanceBadge provenance={session.provenance} />
             {session.hidden_participants ? <span>{session.hidden_participants} participante(s) sin acceso para vos</span> : null}
           </div>
+          {!isLegacy && (session.session_mode || config.goal) ? (
+            <p className={styles.subtle} style={{ margin: "6px 0 0" }}>
+              {[
+                session.session_mode ? MODE_LABEL[session.session_mode] : null,
+                config.goal && config.goal !== "free" ? GOAL_LABEL[config.goal] : null,
+                config.routine_ref ? `Rutina: ${config.routine_ref.name}` : null,
+                config.target_attempts ? `${config.target_attempts} intentos por jugador` : null,
+                config.duration_min ? `${config.duration_min} min` : null,
+                config.hoops ? `${config.hoops} aro(s)` : null,
+                config.stations?.length ? `${config.stations.length} estaciones` : null,
+                config.material || null
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          ) : null}
         </div>
         <SessionActions
           session={session}
           busy={busy}
           isLegacy={isLegacy}
+          registro={features?.registro !== false}
+          canCourt={canCourt}
+          onCourt={() => onCourtChange?.(true)}
+          onCancel={() => setDialog("cancel")}
           onAction={act}
           onDuplicate={duplicate}
           onEdit={() => setDialog("edit")}
@@ -158,6 +180,11 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
           onStart={() => act({ action: "start" })}
           onChanged={onChanged}
           onPendingCount={setPendingCount}
+          onAction={act}
+          features={features}
+          court={court && canCourt}
+          canCourt={canCourt}
+          onCourt={(on) => onCourtChange?.(on)}
         />
       )}
 
@@ -176,6 +203,21 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
           error={actionError}
         />
       ) : null}
+      {dialog === "cancel" ? (
+        <CancelDialog
+          session={session}
+          busy={busy}
+          error={actionError}
+          onClose={() => setDialog(null)}
+          onConfirm={async () => {
+            const ok = await act({ action: "cancel" });
+            if (ok) {
+              setDialog(null);
+              onCourtChange?.(false);
+            }
+          }}
+        />
+      ) : null}
       {dialog === "delete" ? <DeleteDialog session={session} onClose={() => setDialog(null)} onDeleted={onDeleted} /> : null}
     </>
   );
@@ -183,8 +225,9 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
 
 // ---------------------------------------------------------------------------
 
-function SessionActions({ session, busy, isLegacy, onAction, onDuplicate, onEdit, onDelete }) {
+function SessionActions({ session, busy, isLegacy, registro, canCourt, onCourt, onCancel, onAction, onDuplicate, onEdit, onDelete }) {
   const s = session.status;
+  const edit = session.can_edit && !isLegacy;
   const b = (label, onClick, kind = "ghost") => (
     <button type="button" disabled={busy} className={cx(styles.btn, styles.btnSmall, kind === "primary" ? styles.btnPrimary : kind === "danger" ? styles.btnDanger : styles.btnGhost)} onClick={onClick}>
       {label}
@@ -192,12 +235,15 @@ function SessionActions({ session, busy, isLegacy, onAction, onDuplicate, onEdit
   );
   return (
     <div className={styles.btnRow}>
-      {session.can_edit && !isLegacy && s === "draft" ? b("Comenzar", () => onAction({ action: "start" }), "primary") : null}
-      {session.can_edit && !isLegacy && (s === "draft" || s === "in_progress") ? b("Finalizar", () => onAction({ action: "finish" }), s === "in_progress" ? "primary" : "ghost") : null}
-      {session.can_edit && !isLegacy && s === "completed" ? b("Reanudar", () => onAction({ action: "resume" })) : null}
-      {session.can_edit && !isLegacy ? b("Editar", onEdit) : null}
+      {canCourt ? b("Modo cancha", onCourt, "primary") : null}
+      {edit && s === "draft" ? b("Comenzar", () => onAction({ action: "start" })) : null}
+      {edit && registro && s === "in_progress" ? b("Pausar", () => onAction({ action: "pause" })) : null}
+      {edit && (s === "completed" || s === "paused") ? b("Reanudar", () => onAction({ action: "resume" }), s === "paused" ? "primary" : "ghost") : null}
+      {edit && (s === "draft" || s === "in_progress" || s === "paused") ? b("Finalizar", () => onAction({ action: "finish" })) : null}
+      {edit ? b("Editar", onEdit) : null}
       {!isLegacy ? b("Duplicar", onDuplicate) : null}
-      {session.can_edit && s !== "archived" ? b("Archivar", () => onAction({ action: "archive" })) : null}
+      {edit && registro && (s === "draft" || s === "in_progress" || s === "paused") ? b("Cancelar sesión", onCancel) : null}
+      {session.can_edit && s !== "archived" && s !== "cancelled" ? b("Archivar", () => onAction({ action: "archive" })) : null}
       {session.can_edit && s === "archived" ? b("Desarchivar", () => onAction({ action: "unarchive" })) : null}
       {session.can_delete ? b("Eliminar", onDelete, "danger") : null}
     </div>
@@ -275,16 +321,9 @@ function ZoneTable({ byZone, minSample, total, skip = [] }) {
 
 // ---------------------------------------------------------------------------
 
-function EntriesView({ session, setSession, serverEntries, setServerEntries, playersById, settings, canRecord, onStart, onChanged, onPendingCount }) {
-  const storage = useMemo(() => safeStorage(), []);
-  const [pending, setPending] = useState([]);
-  const pendingRef = useRef([]);
-  const [rejected, setRejected] = useState([]);
-  const [sync, setSync] = useState({ state: "idle" });
-  const flushing = useRef(false);
-  const attempt = useRef(0);
-  const timer = useRef(null);
-  const changedTimer = useRef(null);
+function EntriesView({ session, setSession, serverEntries, setServerEntries, playersById, settings, canRecord, onStart, onChanged, onPendingCount, onAction, features, court, canCourt, onCourt }) {
+  const recorder = useShotRecorder({ session, setSession, serverEntries, setServerEntries, onChanged, onPendingCount });
+  const { all, live, pending, rejected, setRejected, add, undoBusy, lastEntry } = recorder;
 
   const participants = session.player_ids;
   const [who, setWho] = useState(participants[0] || COLLECTIVE);
@@ -292,118 +331,14 @@ function EntriesView({ session, setSession, serverEntries, setServerEntries, pla
   const [zone, setZone] = useState(null);
   const [coords, setCoords] = useState(null);
   const [precise, setPrecise] = useState(false);
-  const [tags, setTags] = useState([]);
+  const [tags, setTags] = useState(() => initialTagsFromConfig(session.config || {}));
   const [seriesForm, setSeriesForm] = useState({ attempts: "", made: "" });
   const [formErrors, setFormErrors] = useState([]);
   const [viewPlayer, setViewPlayer] = useState("");
-  const [undoBusy, setUndoBusy] = useState(false);
   const [note, setNote] = useState(null);
+  const stations = session.config?.stations || [];
+  const [station, setStation] = useState(stations[0]?.key || "");
 
-  const setQueue = useCallback(
-    (list) => {
-      pendingRef.current = list;
-      setPending(list);
-      writeQueue(storage, session.id, list);
-    },
-    [storage, session.id]
-  );
-
-  // Recupera lo que quedó sin enviar (por ejemplo, si se cerró la pestaña sin señal).
-  useEffect(() => {
-    const saved = readQueue(storage, session.id);
-    if (saved.length) setQueue(saved);
-  }, [storage, session.id, setQueue]);
-
-  const notifyChanged = useCallback(() => {
-    clearTimeout(changedTimer.current);
-    changedTimer.current = setTimeout(() => onChanged?.(), 1500);
-  }, [onChanged]);
-
-  const flush = useCallback(async () => {
-    if (flushing.current) return;
-    const batch = pendingRef.current.slice(0, 200);
-    if (!batch.length) {
-      setSync({ state: "idle" });
-      return;
-    }
-    flushing.current = true;
-    clearTimeout(timer.current);
-    setSync({ state: "saving" });
-    try {
-      const res = await labApi.addEntries(session.id, batch.map(strip));
-      const saved = res.entries || [];
-      setServerEntries((prev) => {
-        const known = new Set(prev.map((e) => e.client_entry_id));
-        return [...prev, ...saved.filter((e) => !known.has(e.client_entry_id))];
-      });
-      // Todo lo enviado quedó guardado (o ya existía): se quita de la cola.
-      setQueue(removeConfirmed(pendingRef.current, batch.map((e) => e.client_entry_id)));
-      attempt.current = 0;
-      setSession((s) => (s.status === "draft" ? { ...s, status: "in_progress" } : s));
-      setSync({ state: pendingRef.current.length ? "saving" : "idle" });
-      notifyChanged();
-    } catch (e) {
-      if (isRetryable(e.status)) {
-        const wait = backoffMs(attempt.current);
-        attempt.current += 1;
-        setSync({ state: e.status ? "error" : "offline", retryAt: Date.now() + wait, message: e.message });
-        timer.current = setTimeout(() => {
-          flushing.current = false;
-          flush();
-        }, wait);
-        flushing.current = false;
-        return;
-      }
-      // Rechazo definitivo (validación, permisos o sesión cerrada): no se reintenta.
-      setQueue(removeConfirmed(pendingRef.current, batch.map((e) => e.client_entry_id)));
-      setRejected((cur) => [...cur, ...batch.map((b) => ({ ...b, error: e.message }))]);
-      setSync({ state: "idle" });
-    } finally {
-      if (flushing.current) {
-        flushing.current = false;
-        if (pendingRef.current.length && attempt.current === 0) flush();
-      }
-    }
-  }, [session.id, setQueue, setServerEntries, setSession, notifyChanged]);
-
-  useEffect(() => {
-    if (pending.length && !flushing.current && !timer.current) flush();
-  }, [pending, flush]);
-
-  useEffect(() => {
-    const onOnline = () => {
-      clearTimeout(timer.current);
-      timer.current = null;
-      attempt.current = 0;
-      flush();
-    };
-    const onUnload = (ev) => {
-      if (pendingRef.current.length) {
-        ev.preventDefault();
-        ev.returnValue = "";
-      }
-    };
-    window.addEventListener("online", onOnline);
-    window.addEventListener("beforeunload", onUnload);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      window.removeEventListener("beforeunload", onUnload);
-      clearTimeout(timer.current);
-      clearTimeout(changedTimer.current);
-    };
-  }, [flush]);
-
-  // Cuando un reintento programado se dispara, se limpia la referencia.
-  useEffect(() => {
-    if (sync.state === "saving" || sync.state === "idle") timer.current = null;
-  }, [sync.state]);
-
-  useEffect(() => {
-    onPendingCount?.(pending.length);
-  }, [pending.length, onPendingCount]);
-
-  const all = useMemo(() => mergeEntries(serverEntries, pending), [serverEntries, pending]);
-  const live = useMemo(() => activeEntries(all), [all]);
   const summary = useMemo(() => summarizeSession(live, participants), [live, participants]);
 
   const allowedTags = zone ? tagsForZone(zone) : [];
@@ -424,7 +359,8 @@ function EntriesView({ session, setSession, serverEntries, setServerEntries, pla
       x_m: coords && mode === "shot" ? coords.x : null,
       y_m: coords && mode === "shot" ? coords.y : null,
       recorded_at: new Date().toISOString(),
-      session_id: session.id
+      session_id: session.id,
+      ...(station ? { station_key: station } : {})
     };
   }
 
@@ -440,7 +376,7 @@ function EntriesView({ session, setSession, serverEntries, setServerEntries, pla
       return;
     }
     setNote(null);
-    setQueue(enqueue(pendingRef.current, entry));
+    add(entry);
     if (coords) setCoords(null);
     try {
       navigator.vibrate?.(made ? 18 : [10, 40, 10]);
@@ -467,36 +403,13 @@ function EntriesView({ session, setSession, serverEntries, setServerEntries, pla
       return;
     }
     setFormErrors([]);
-    setQueue(enqueue(pendingRef.current, { ...entry, attempts: v.value.attempts, made: v.value.made }));
+    add({ ...entry, attempts: v.value.attempts, made: v.value.made });
     setSeriesForm({ attempts: "", made: "" });
   }
 
-  const lastEntry = useMemo(() => {
-    const list = live.slice().sort((a, b) => String(a.recorded_at || a.created_at).localeCompare(String(b.recorded_at || b.created_at)));
-    return list[list.length - 1] || null;
-  }, [live]);
-
   async function undo() {
-    if (!lastEntry) return;
-    if (lastEntry.pending) {
-      if (flushing.current) {
-        setNote("Guardando… probá deshacer en un segundo.");
-        return;
-      }
-      setQueue(pendingRef.current.filter((e) => e.client_entry_id !== lastEntry.client_entry_id));
-      return;
-    }
-    setUndoBusy(true);
-    try {
-      const res = await labApi.voidEntry(session.id, lastEntry.id);
-      setServerEntries((prev) => prev.map((e) => (e.id === res.entry.id ? res.entry : e)));
-      setNote(null);
-      notifyChanged();
-    } catch (e) {
-      setNote(e.status ? e.message : "Sin conexión: no se puede deshacer un tiro ya guardado hasta que vuelva la señal.");
-    } finally {
-      setUndoBusy(false);
-    }
+    const msg = await recorder.undo();
+    setNote(msg);
   }
 
   const nameOf = (e) => (e.player_id ? playersById[e.player_id]?.display_name || "Jugador" : "Grupo (sin atribuir)");
@@ -508,15 +421,38 @@ function EntriesView({ session, setSession, serverEntries, setServerEntries, pla
   const feed = live.slice(-15).reverse();
   const hasCollective = summary.collective.fg.attempts + summary.collective.ft.attempts > 0;
 
-  const syncLine = (() => {
-    if (sync.state === "offline") return { cls: styles.dotError, text: `Sin conexión · ${pending.length} pendiente(s) guardado(s) en este dispositivo` };
-    if (sync.state === "error") return { cls: styles.dotWarn, text: `${pending.length} pendiente(s) · reintentando` };
-    if (pending.length) return { cls: styles.dotWarn, text: `Guardando ${pending.length}…` };
-    return { cls: "", text: "Todo guardado" };
-  })();
+  const syncLine = { cls: recorder.status.level === "error" ? styles.dotError : recorder.status.level === "warn" ? styles.dotWarn : "", text: recorder.status.text };
 
   return (
     <>
+      {court ? (
+        <CourtMode session={session} recorder={recorder} playersById={playersById} features={features} onExit={() => onCourt(false)} onAction={onAction} />
+      ) : null}
+      {session.status === "paused" ? (
+        <Notice kind="warn">
+          Sesión pausada: los registros están guardados.{" "}
+          {session.can_edit ? (
+            <button type="button" className={cx(styles.btn, styles.btnSmall)} onClick={() => onAction({ action: "resume" })}>
+              Reanudar
+            </button>
+          ) : null}
+        </Notice>
+      ) : null}
+      {session.status === "cancelled" ? (
+        <Notice kind="info">Sesión cancelada: se conserva con sus registros, pero no cuenta en los totales ni se puede reactivar.</Notice>
+      ) : null}
+      {canRecord && canCourt && !court ? (
+        <div className={styles.courtCta}>
+          <div>
+            <strong>Modo cancha</strong>
+            <span className={styles.subtle}> · pantalla completa con botones grandes para registrar durante el entrenamiento.</span>
+          </div>
+          <button type="button" className={cx(styles.btn, styles.btnPrimary)} onClick={() => onCourt(true)}>
+            Abrir modo cancha
+          </button>
+        </div>
+      ) : null}
+      <GroupProgress entries={live} participants={participants} config={session.config || {}} playersById={playersById} onPick={canRecord ? setWho : undefined} />
       {session.status === "draft" && canRecord ? (
         <Notice kind="info">
           Sesión en borrador. Podés empezar a registrar directamente o tocar{" "}
@@ -555,6 +491,20 @@ function EntriesView({ session, setSession, serverEntries, setServerEntries, pla
                 </button>
               ) : null}
             </div>
+
+            {stations.length ? (
+              <>
+                <div className={styles.divider} style={{ margin: "14px 0" }} />
+                <p className={styles.stepLabel}>Estación</p>
+                <div className={styles.chipsWrap}>
+                  {stations.map((st) => (
+                    <button key={st.key} type="button" className={cx(styles.chip, station === st.key && styles.chipActive)} aria-pressed={station === st.key} onClick={() => setStation(st.key)}>
+                      {st.name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            ) : null}
 
             <div className={styles.divider} style={{ margin: "14px 0" }} />
             <div className={styles.cardHead} style={{ marginBottom: 8 }}>
@@ -885,6 +835,35 @@ function DeleteDialog({ session, onClose, onDeleted }) {
           <button type="button" className={cx(styles.btn, styles.btnGhost)} onClick={onClose}>Cancelar</button>
         </div>
       </form>
+    </div>
+  );
+}
+
+function CancelDialog({ session, busy, error, onClose, onConfirm }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className={styles.dialogBackdrop} onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className={styles.dialog} role="alertdialog" aria-modal="true" aria-labelledby="cancel-title" aria-describedby="cancel-desc">
+        <h2 className={styles.dialogTitle} id="cancel-title">Cancelar «{session.nombre}»</h2>
+        <p id="cancel-desc" style={{ margin: 0, fontSize: 14, color: "#a5aaba" }}>
+          La sesión queda guardada como «cancelada» con los registros que tenga, pero deja de contar en los totales y no se puede
+          seguir registrando en ella. No se borra nada.
+        </p>
+        {error ? <Notice kind="error">{error}</Notice> : null}
+        <div className={styles.btnRow}>
+          <button type="button" className={cx(styles.btn, styles.btnDanger)} disabled={busy} onClick={onConfirm}>
+            {busy ? "Cancelando…" : "Cancelar la sesión"}
+          </button>
+          <button type="button" className={cx(styles.btn, styles.btnGhost)} onClick={onClose} autoFocus>
+            Volver
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

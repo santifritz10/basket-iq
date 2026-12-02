@@ -28,7 +28,7 @@ export function groupEntriesBySession(entries) {
 }
 
 export function StatusBadge({ status }) {
-  const cls = status === "in_progress" ? styles.badgeLive : status === "draft" ? styles.badgeDraft : "";
+  const cls = status === "in_progress" ? styles.badgeLive : status === "draft" || status === "paused" ? styles.badgeDraft : "";
   return <span className={cx(styles.badge, cls)}>{STATUS_LABEL[status] || status}</span>;
 }
 

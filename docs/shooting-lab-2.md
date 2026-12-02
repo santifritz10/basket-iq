@@ -2,7 +2,7 @@
 
 Reforma por etapas de Shooting Lab. Cada etapa se revisa y aprueba antes de pasar a la siguiente.
 
-## Etapa 1 — Arquitectura y experiencia de entrada (este cambio)
+## Etapa 1 — Arquitectura y experiencia de entrada (PR #44)
 
 ### Auditoría (estado al 2026-12-02)
 
@@ -41,3 +41,71 @@ Reforma por etapas de Shooting Lab. Cada etapa se revisa y aprueba antes de pasa
 ### Pendiente para próximas etapas
 
 Asistente de creación y modo cancha (2), estados pausada/cancelada (2), mapa FIBA y estadísticas con agregados (3), biblioteca y constructor de rutinas, desafíos (4), Season Lab, perfiles, informes, IA (5), validación (6).
+
+## Etapa 2 — Registro (modo cancha, asistente, sesiones grupales)
+
+### Qué cambia
+- **Asistente de nueva sesión** (`SessionWizard.js`, reemplaza a `SessionForm.js`): modalidad (individual,
+  grupal, por estaciones, evaluación, rutina guardada) → participantes (filtro por categoría/equipo) →
+  objetivo → configuración opcional (tipo de tiro, oposición, aros, material, zonas, estaciones).
+  «Inicio rápido» desde el paso 2. Un `client_request_id` por asistente: doble toque, ida y vuelta o
+  reintento devuelven la misma sesión.
+- **Modo cancha** (`CourtMode.js` + `court.module.css`): pantalla completa de alto contraste que se abre
+  solo por acción explícita; jugador activo, estación, zonas (las de la estación/sesión), características,
+  marcador del jugador activo (intentos, convertidos, %), progreso del objetivo, últimos tiros, botones
+  grandes Convertido / Fallado / Deshacer, serie con contadores, pausa, finalizar, progreso grupal.
+  Atajos C/F/Z/N/1–9/Esc que no actúan con el foco en un campo. `?cancha=1` en la dirección + selección
+  guardada en el dispositivo: una recarga vuelve al mismo punto.
+- **Guardado** (`useShotRecorder.js`, extraído de LiveSession): la misma cola local idempotente de la
+  etapa anterior, ahora compartida por la vista clásica y el modo cancha. Sin señal se sigue registrando en
+  ese dispositivo y se envía al volver; no se promete un modo sin conexión completo.
+- **Sesiones grupales**: `GroupProgress.js` y `participantProgress()` muestran el progreso de cada jugador
+  (total o por estación) y quién no completó. Los tiros «sin atribuir» nunca se reparten.
+- **Estados**: pausada y cancelada. Cancelar conserva los registros, no cuenta en totales y no se reactiva.
+
+### Persistencia — migración 018 (aditiva, la corre el responsable en Supabase)
+`docs/sql/018-shooting-lab-registro.sql` (+ verificación y reversión). Sin ella todo sigue funcionando:
+se crea la sesión sin configuración, la pausa del modo cancha es solo local y se avisa en pantalla. Si la
+base rechaza las columnas nuevas, el error nombra la 018 (no la 011).
+
+### Pruebas
+- `node --test`: 358 OK (nuevos: `tests/shooting-lab-registro.test.mjs` y 9 casos en `shooting-lab-core`).
+- e2e etapa 2 (`tests/e2e/shooting-lab/suite-etapa2.cjs`): 51/51. e2e etapa 1: 33/33.
+  Reiniciar `next start` antes de la suite de etapa 2 (el servidor recuerda 60 s que la 018 está instalada).
+
+### Pendiente
+- Invitados temporales (participantes sin ficha en Jugadores Lab): no soportado, se avisa en el asistente.
+- Rotación automática de grupos entre estaciones (hoy se elige la estación a mano).
+- Etapa 3: mapa, estadísticas, filtros, evolución (incluye el límite de 1000 filas del panel).
+
+## Etapa 3 — Análisis (mapa, estadísticas, filtros, evolución, comparaciones, evaluación)
+
+### Problema encontrado
+`loadOverview` pedía los registros en una sola consulta: PostgREST devuelve como máximo 1000 filas, así que
+con más registros el panel mostraba estadísticas incompletas **sin avisar**. Ahora todo se lee de a páginas
+(`fetchAll`) y con listas de ids cortas (100) para no exceder el largo de la URL. Tope de seguridad de 2000
+sesiones con aviso visible (`meta.truncated`).
+
+### Qué cambia
+- **Filtros**: jugador o categoría/equipo, período (30/90 días, 12 meses, todo o fechas), procedencia, tipo de
+  registro (tiro a tiro / series), modalidad, características, comparación con el período anterior y «Quitar
+  filtros». El histórico que un filtro excluye se informa.
+- **Mapa**: puntos marcados opcionales; tabla por zona con «% del volumen».
+- **Evolución** (`lib/shooting/analysis.js`): campo, dobles, triples o libres; por fecha, semana o mes;
+  tendencia (primera vs. segunda mitad) solo con muestra suficiente.
+- **Por característica**: recepción vs. dribbling, oposición, movimiento, bloqueo y mano (finalizaciones),
+  con «sin dato» y marca de muestra chica. Solo registros nuevos.
+- **Comparar con otro jugador**: mismo período y filtros, cada uno con sus registros; diferencia solo con
+  muestra mínima en ambos.
+- **Evaluación del lanzamiento**: mediciones (sesiones de modalidad «Evaluación») comparadas con la anterior
+  solo si tienen las mismas condiciones, y evaluación técnica de Jugadores Lab (dimensión «Tiro», solo
+  lectura, `GET /api/shooting-lab/technical`) con enlace para cargarla allá. No se duplica el evaluador.
+- Corrección: en celular, al abrir Shooting Lab la página a veces quedaba unos píxeles arriba del contenido
+  (la barra lateral terminaba de acomodarse después). Ahora se re-alinea hasta que la persona se desplaza.
+
+### Pruebas
+- `node --test`: 369 OK (nuevo `tests/shooting-lab-analisis.test.mjs`, incluye paginación con 1500 registros).
+- e2e etapa 3 (`suite-etapa3.cjs`, escenario `analisis` con 4468 registros): 22/22. Etapas 1 y 2: 33/33 y 51/51.
+
+### Sin migraciones
+La etapa 3 no agrega columnas ni tablas.

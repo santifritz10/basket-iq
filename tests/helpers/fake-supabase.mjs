@@ -14,6 +14,8 @@ export function createFakeDb(seed = {}) {
     ...structuredClone(seed)
   };
   const log = [];
+  const missingColumns = new Set();
+  let maxRows = null; // tope de filas por respuesta (PostgREST: 1000 por defecto) // "tabla.columna" (simula una migración sin correr)
 
   function constraintError(message, code = "23503") {
     return { data: null, error: { code, message } };
@@ -109,10 +111,13 @@ export function createFakeDb(seed = {}) {
     let limit = null;
     let mode = "many";
     let returning = false;
+    let selectCols = "";
+    let offset = 0;
 
     const api = {
-      select() {
+      select(cols = "*") {
         if (op !== "select") returning = true;
+        else selectCols = String(cols);
         return api;
       },
       insert(rows) {
@@ -160,6 +165,11 @@ export function createFakeDb(seed = {}) {
         limit = n;
         return api;
       },
+      range(from, to) {
+        offset = from;
+        limit = to - from + 1;
+        return api;
+      },
       maybeSingle() {
         mode = "maybe";
         return api;
@@ -191,6 +201,10 @@ export function createFakeDb(seed = {}) {
     function run() {
       if (!tables[table]) return { data: null, error: { code: "PGRST205", message: `Could not find the table '${table}' in the schema cache` } };
       log.push({ table, op });
+      if (op === "select" && missingColumns.size) {
+        const missing = selectCols.split(",").map((c) => c.trim()).find((c) => missingColumns.has(`${table}.${c}`));
+        if (missing) return { data: null, error: { code: "42703", message: `column ${table}.${missing} does not exist` } };
+      }
       if (op === "insert" || op === "upsert") {
         const r = insertRows(table, payload, { upsert: op === "upsert", onConflict: options.onConflict, ignoreDuplicates: options.ignoreDuplicates });
         if (r.error) return r;
@@ -210,7 +224,9 @@ export function createFakeDb(seed = {}) {
           return order.ascending ? x.localeCompare(y) : y.localeCompare(x);
         });
       }
+      if (offset) rows = rows.slice(offset);
       if (limit != null) rows = rows.slice(0, limit);
+      if (maxRows != null) rows = rows.slice(0, maxRows);
       return shape(rows);
     }
 
@@ -223,6 +239,12 @@ export function createFakeDb(seed = {}) {
     log,
     dropTable(name) {
       delete tables[name];
+    },
+    setMaxRows(n) {
+      maxRows = n;
+    },
+    dropColumn(table, column) {
+      missingColumns.add(`${table}.${column}`);
     }
   };
 }

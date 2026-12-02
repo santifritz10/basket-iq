@@ -91,7 +91,7 @@ async function open(ctx, url = "/shooting") {
   await page.waitForSelector("text=Sesión de tiro 27/11");
   await shot(page, "06-historial.png");
   await page.click("nav[aria-label='Áreas de Shooting Lab'] >> text=Rutinas");
-  await page.waitForSelector("text=Todavía no tenés rutinas guardadas");
+  await page.waitForSelector("text=Triples por zonas"); // rutina guardada del escenario (training_routines)
   await shot(page, "07-rutinas.png");
   await page.click("nav[aria-label='Áreas de Shooting Lab'] >> text=Registrar");
   await page.waitForSelector("text=Nueva sesión de tiro");
@@ -178,7 +178,8 @@ async function open(ctx, url = "/shooting") {
     await page.waitForTimeout(600);
     await shot(page, `12-${label}-inicio.png`);
     if (!ONLY_SHOTS) {
-      check(`29b. ${label}: arranca en el contenido (menú arriba, a un desplazamiento)`, await page.evaluate(() => Math.abs(document.getElementById("content").getBoundingClientRect().top) < 4));
+      const landTop = await page.evaluate(() => Math.round(document.getElementById("content").getBoundingClientRect().top));
+      check(`29b. ${label}: arranca en el contenido (menú arriba, a un desplazamiento)`, Math.abs(landTop) < 4, `top ${landTop}`);
     }
     await shot(page, `12b-${label}-inicio-completo.png`, { full: true });
     if (!ONLY_SHOTS) {

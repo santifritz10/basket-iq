@@ -110,6 +110,22 @@
     min-height: 260px;
 }
 
+/* Ritmo vertical parejo (el hero de Training Lab tiene una cita entre el texto y
+   los botones; acá no, así que el espacio lo da el propio párrafo) y lugar para
+   los tres botones en una fila sin pisar el gráfico de la derecha. */
+.ssl-hero .trl-hero-text {
+    max-width: 740px;
+}
+
+.ssl-hero .trl-kicker {
+    margin-bottom: 8px;
+}
+
+.ssl-hero .trl-lead {
+    max-width: 560px;
+    margin: 12px 0 24px;
+}
+
 .ssl-kpis {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
