@@ -53,7 +53,7 @@ export default function TrendCharts({ points, minSample, label = "tiros de campo
               cx={x(i)}
               cy={y1(p.pct)}
               r={hover === i ? 6 : 4.5}
-              fill={p.attempts < minSample ? "#0a0b10" : "#ff8a1f"}
+              fill={p.attempts < minSample ? "#111111" : "#ff8a1f"}
               stroke="#ff8a1f"
               strokeWidth="2"
             />

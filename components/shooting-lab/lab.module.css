@@ -4,10 +4,10 @@
    ========================================================================== */
 
 .root {
-  --l-bg: #0b0d14;
-  --l-surface: #121520;
-  --l-surface-2: #181b27;
-  --l-surface-3: #20232d;
+  --l-bg: #111111;
+  --l-surface: #111111;
+  --l-surface-2: #171717;
+  --l-surface-3: #1e1e1e;
   --l-border: rgba(255, 255, 255, 0.08);
   --l-border-strong: rgba(255, 255, 255, 0.16);
   --l-text: var(--text, #f4f5f8);
@@ -23,6 +23,7 @@
   --l-warn: #f5c451;
   --l-warn-bg: rgba(245, 196, 81, 0.12);
   --l-radius: 14px;
+  /* Fondos: el mismo negro de la barra lateral (#111), sin tonos azules. */
   --l-ring: 0 0 0 3px rgba(255, 138, 31, 0.4);
 
   /* Vive dentro de #content (estructura principal): sin alto ni fondo propios. */
@@ -84,11 +85,6 @@
 
 .labBrandAccent {
   color: var(--l-accent);
-}
-
-.shotIcon {
-  color: var(--l-accent);
-  flex: none;
 }
 
 .areaNav {
@@ -576,9 +572,14 @@
 .zone {
   cursor: pointer;
   transition: opacity 120ms ease;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.zone:focus-visible {
+/* Sin el anillo de foco del navegador (en SVG dibuja un contorno blanco enorme alrededor de la
+   zona): la zona elegida ya se resalta con su color y su borde naranja. Con teclado, borde naranja. */
+.zone:focus,
+.zone:focus-visible,
+.zone *:focus {
   outline: none;
 }
 
@@ -858,7 +859,7 @@
   grid-template-columns: 1fr 1fr auto;
   gap: 10px;
   padding: 12px 0 calc(12px + env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(10, 11, 16, 0) 0%, var(--l-bg) 28%);
+  background: linear-gradient(180deg, rgba(17, 17, 17, 0) 0%, var(--l-bg) 28%);
 }
 
 .bigBtn {
@@ -1006,7 +1007,7 @@
   z-index: 5;
   padding: 8px 10px;
   border-radius: 10px;
-  background: #0b0c12;
+  background: #111111;
   border: 1px solid var(--l-border-strong);
   font-size: 12.5px;
   color: var(--l-text);
@@ -1103,63 +1104,26 @@
   background: var(--l-subtle);
 }
 
-/* ---- portada: composición gráfica liviana (SVG), sin fotos */
+/* ---- portada: sobria, como el resto de la app (sin ilustración ni degradés) */
 .hero {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
   display: grid;
   align-items: center;
-  min-height: 280px;
-  padding: clamp(24px, 4vw, 44px);
-  border-radius: 20px;
-  background:
-    radial-gradient(120% 140% at 100% 0%, rgba(255, 138, 31, 0.22) 0%, rgba(255, 138, 31, 0.05) 38%, transparent 62%),
-    linear-gradient(135deg, #141826 0%, #0d1018 70%);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.heroArt {
-  position: absolute;
-  z-index: -1;
-  top: -8%;
-  right: -6%;
-  width: min(62%, 640px);
-  height: 125%;
-  color: rgba(255, 255, 255, 0.11);
-  -webkit-mask-image: linear-gradient(to left, #000 35%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 35%, transparent 100%);
-}
-
-.heroArc {
-  stroke: rgba(255, 138, 31, 0.55);
-  stroke-width: 7;
-}
-
-.heroRim {
-  stroke: var(--l-accent);
-  stroke-width: 8;
+  padding: clamp(20px, 3vw, 32px);
+  border-radius: 16px;
+  border: 1px solid var(--l-border);
+  background: var(--l-surface);
 }
 
 .heroBody {
   max-width: 560px;
 }
 
-.eyebrow {
-  margin: 0 0 10px;
-  color: var(--l-accent);
-  font-size: 12.5px;
-  font-weight: 750;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
 .root .heroTitle {
   margin: 0;
   color: var(--l-text);
-  font-size: clamp(30px, 4.6vw, 46px);
-  line-height: 1.04;
-  font-weight: 800;
+  font-size: clamp(26px, 3.4vw, 34px);
+  line-height: 1.1;
+  font-weight: 750;
   letter-spacing: -0.025em;
 }
 
@@ -1312,7 +1276,7 @@
   width: 100%;
   min-height: 76px;
   padding: 14px 16px;
-  border: 0;
+  border: 1px solid var(--l-border);
   border-radius: 14px;
   background: var(--l-surface);
   color: var(--l-text);

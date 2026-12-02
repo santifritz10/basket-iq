@@ -216,10 +216,9 @@ export default function ShootingLab() {
   const activeArea = view?.name === "session" ? null : view?.name;
 
   return (
-    <div className={styles.root}>
+    <div className={`${styles.root} shooting-lab-root`}>
       <header className={styles.labHead}>
         <button type="button" className={styles.labBrand} onClick={() => go({ name: "inicio" })} aria-label="Inicio de Shooting Lab">
-          <ShotIcon />
           <span>
             Shooting <span className={styles.labBrandAccent}>Lab</span>
           </span>
@@ -390,15 +389,6 @@ function NoPlayers({ canView = false }) {
         Ir a Jugadores Lab
       </a>
     </div>
-  );
-}
-
-export function ShotIcon({ size = 22 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={styles.shotIcon}>
-      <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.7" />
-      <path d="M2.8 12h18.4M12 2.8v18.4M5.6 5.4c3.3 2.9 3.3 10.3 0 13.2M18.4 5.4c-3.3 2.9-3.3 10.3 0 13.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-    </svg>
   );
 }
 
