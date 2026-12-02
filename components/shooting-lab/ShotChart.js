@@ -187,7 +187,7 @@ export default function ShotChart({
         {dots.map((d, i) => (
           <g key={i} pointerEvents="none">
             {d.made ? (
-              <circle cx={d.x} cy={d.y} r="0.17" fill="#4fd18b" stroke="#0a0b10" strokeWidth="0.05" />
+              <circle cx={d.x} cy={d.y} r="0.17" fill="#4fd18b" stroke="#111111" strokeWidth="0.05" />
             ) : (
               <path
                 d={`M${d.x - 0.14} ${d.y - 0.14}L${d.x + 0.14} ${d.y + 0.14}M${d.x + 0.14} ${d.y - 0.14}L${d.x - 0.14} ${d.y + 0.14}`}

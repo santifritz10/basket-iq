@@ -383,3 +383,13 @@ body.app-body {
         scrollbar-gutter: auto;
     }
 }
+
+/* Shooting Lab: fondo plano con el mismo negro de la barra lateral (sin degradés azules). */
+.content:has(.shooting-lab-root),
+#content:has(.shooting-lab-root) {
+    background: #111111;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+.content:has(.shooting-lab-root)::before {
+    display: none;
+}

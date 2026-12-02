@@ -5,9 +5,9 @@
    ========================================================================== */
 
 .court {
-  --c-bg: #05070c;
-  --c-surface: #10131c;
-  --c-surface-2: #1a1e2a;
+  --c-bg: #111111;
+  --c-surface: #181818;
+  --c-surface-2: #222222;
   --c-border: rgba(255, 255, 255, 0.14);
   --c-text: #ffffff;
   --c-muted: #b9bfcf;
@@ -176,7 +176,7 @@
 .playerActive {
   border-color: var(--c-accent);
   background: var(--c-accent);
-  color: #10131c !important;
+  color: #111111 !important;
 }
 
 .playerDone:not(.playerActive) {
@@ -212,7 +212,7 @@
 .pillActive {
   border-color: var(--c-text);
   background: var(--c-text);
-  color: #05070c !important;
+  color: #111111 !important;
 }
 
 .zoneGrid {
@@ -497,7 +497,7 @@
 
 .modeActive {
   background: var(--c-text);
-  color: #05070c !important;
+  color: #111111 !important;
 }
 
 .bigRow {
@@ -618,7 +618,7 @@
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: rgba(5, 7, 12, 0.94);
+  background: rgba(17, 17, 17, 0.95);
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -19,9 +19,7 @@ export default function Home({ home, playersById, canCreate, onStart, onGo, onOp
   return (
     <div className={styles.homeStack}>
       <section className={styles.hero} aria-labelledby="sl-hero-title">
-        <CourtArt />
         <div className={styles.heroBody}>
-          <p className={styles.eyebrow}>Shooting Lab</p>
           <h1 id="sl-hero-title" className={styles.heroTitle}>
             Cada lanzamiento cuenta.
           </h1>
@@ -297,37 +295,6 @@ function Stat({ label, value, sub }) {
       <dd className={styles.statValue}>{value}</dd>
       <dd className={styles.statSub}>{sub}</dd>
     </div>
-  );
-}
-
-/**
- * Composición gráfica liviana: media cancha FIBA a escala (15 m de ancho,
- * aro a 1,575 m de la línea de fondo, triple a 6,75 m y 0,90 m de las bandas,
- * zona de 4,90 m, tiro libre a 5,80 m). Decorativa: no representa datos.
- */
-function CourtArt() {
-  // 1 unidad = 1 cm. Media cancha: 1500 × 1400.
-  const rimY = 157.5;
-  const r3 = 675;
-  const side = 90;
-  const xL = side;
-  const xR = 1500 - side;
-  const dx = 750 - xL; // 660
-  const yJoin = rimY + Math.sqrt(r3 * r3 - dx * dx); // donde el arco toca las rectas
-  return (
-    <svg className={styles.heroArt} viewBox="-40 -40 1580 1180" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
-      <g fill="none" stroke="currentColor" strokeWidth="5" strokeLinecap="round">
-        <rect x="0" y="0" width="1500" height="1400" />
-        <path d={`M${xL} 0 V${yJoin.toFixed(1)} A${r3} ${r3} 0 0 0 ${xR} ${yJoin.toFixed(1)} V0`} className={styles.heroArc} />
-        <rect x={750 - 245} y="0" width="490" height="580" />
-        <circle cx="750" cy="580" r="180" />
-        <path d="M570 580 A180 180 0 0 0 930 580" strokeDasharray="22 22" />
-        <path d={`M${750 - 125} ${rimY} A125 125 0 0 0 ${750 + 125} ${rimY}`} />
-        <line x1="660" y1="120" x2="840" y2="120" strokeWidth="9" />
-        <circle cx="750" cy={rimY} r="23" className={styles.heroRim} />
-        <path d="M570 1400 A180 180 0 0 1 930 1400" />
-      </g>
-    </svg>
   );
 }
 
