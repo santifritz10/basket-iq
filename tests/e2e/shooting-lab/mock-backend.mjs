@@ -90,6 +90,56 @@ const SCENARIOS = {
   }
 };
 
+// Análisis (etapa 3): varios meses, características, puntos, evaluaciones y > 1000 registros.
+SCENARIOS.analisis = () => {
+  const db = SCENARIOS.finalizada();
+  db.players[4].category = "U17";
+  db.players[4].team = "U17 Femenino";
+  db.players[5].category = "U17";
+  db.players[5].team = "U17 Femenino";
+  const zones = ["t3_corner_l", "t3_left45", "t3_front", "t3_right45", "t3_corner_r", "mid_l", "mid_c", "mid_r", "paint", "rim", "ft"];
+  const tagsets = [["catch", "uncontested"], ["off_dribble", "contested"], ["catch", "contested"], ["off_dribble"], []];
+  let rnd = 7;
+  const rand = () => ((rnd = (rnd * 48271) % 2147483647) / 2147483647);
+  let n = 10;
+  const day = (i) => new Date(Date.UTC(2026, 6, 1) + i * 86400000).toISOString().slice(0, 10);
+  // 24 sesiones grupales (jugadoras 1, 2, 5) desde julio, 60 tiros c/u por jugadora → 4320 registros.
+  for (let k = 0; k < 24; k += 1) {
+    const id = `21000000-0000-4000-8000-${String(k).padStart(12, "0")}`;
+    const fecha = day(k * 6);
+    const players = [P(1), P(2), P(5)];
+    const list = [];
+    players.forEach((pid, pi) => {
+      for (let i = 0; i < 60; i += 1) {
+        const zone_id = zones[(i + k + pi) % zones.length];
+        const skill = 0.35 + pi * 0.05 + k * 0.006;
+        const made = rand() < skill ? 1 : 0;
+        const precise = i % 15 === 0 && zone_id !== "ft";
+        list.push({ id: crypto.randomUUID(), session_id: id, player_id: pid, scope: "player", entry_type: i % 20 === 19 ? "series" : "shot", zone_id, tags: zone_id === "ft" ? [] : tagsets[i % tagsets.length], attempts: i % 20 === 19 ? 5 : 1, made: i % 20 === 19 ? 2 + (k % 3) : made, x_m: precise ? -3 + (i % 7) : null, y_m: precise ? 2 + (i % 5) : null, seq: ++n, recorded_at: `${fecha}T19:${String(i % 60).padStart(2, "0")}:00Z`, client_entry_id: crypto.randomUUID(), voided_at: null, created_at: `${fecha}T19:00:00Z` });
+      }
+    });
+    db.shooting_sessions.push({ id, nombre: `Tiro grupal ${k + 1}`, fecha, status: "completed", recording_mode: "entries", session_mode: "group", config: { goal: "volume" }, zones: zonesOf(list), created_at: `${fecha}T19:00:00Z`, updated_at: `${fecha}T21:00:00Z`, created_by_user_id: USER_ID, session_type: "group" });
+    players.forEach((pid) => db.shooting_session_players.push({ session_id: id, player_id: pid }));
+    db.shooting_entries.push(...list);
+  }
+  // 3 evaluaciones de Sofía (mismas condiciones en las dos primeras).
+  [["2026-09-01", 9, "catch"], ["2026-10-15", 13, "catch"], ["2026-11-25", 12, "off_dribble"]].forEach(([fecha, made, shot_type], i) => {
+    const id = `22000000-0000-4000-8000-00000000000${i}`;
+    const e = [{ id: crypto.randomUUID(), session_id: id, player_id: P(1), scope: "player", entry_type: "series", zone_id: "t3_front", tags: [shot_type], attempts: 25, made, x_m: null, y_m: null, seq: null, recorded_at: `${fecha}T19:00:00Z`, client_entry_id: crypto.randomUUID(), voided_at: null, created_at: `${fecha}T19:00:00Z` }];
+    db.shooting_sessions.push({ id, nombre: `Evaluación triple frontal ${i + 1}`, fecha, status: "completed", recording_mode: "entries", session_mode: "evaluation", config: { goal: "technical", zones: ["t3_front"], shot_type }, zones: zonesOf(e), created_at: `${fecha}T19:00:00Z`, updated_at: `${fecha}T19:30:00Z`, created_by_user_id: USER_ID, session_type: "individual" });
+    db.shooting_session_players.push({ session_id: id, player_id: P(1) });
+    db.shooting_entries.push(...e);
+  });
+  db.player_assessments = [
+    ["b1", "2026-09-01", 3, 2],
+    ["b2", "2026-11-20", 4, 3]
+  ].flatMap(([batch_id, assessed_on, mech, cons]) => [
+    { id: crypto.randomUUID(), player_id: P(1), batch_id, assessed_on, evaluator_user_id: USER_ID, dimension: "shooting", criterion_key: "shot_mechanics", criterion_label: "Mecánica", scale_max: 5, value: mech, notes: batch_id === "b2" ? "Codo alineado; falta terminar arriba." : null, context: "training", source: "manual", voided_at: null },
+    { id: crypto.randomUUID(), player_id: P(1), batch_id, assessed_on, evaluator_user_id: USER_ID, dimension: "shooting", criterion_key: "shot_consistency", criterion_label: "Consistencia", scale_max: 5, value: cons, notes: null, context: "training", source: "manual", voided_at: null }
+  ]);
+  return db;
+};
+
 let scenario = "finalizada";
 let tables = SCENARIOS[scenario]();
 
@@ -189,8 +239,11 @@ const server = http.createServer(async (req, res) => {
         const [col, dir] = order.split(",")[0].split(".");
         rows.sort((a, b) => (dir === "desc" ? -1 : 1) * String(a[col] ?? "").localeCompare(String(b[col] ?? "")));
       }
+      const offset = Number(url.searchParams.get("offset"));
+      if (offset) rows = rows.slice(offset);
       const limit = Number(url.searchParams.get("limit"));
       if (limit) rows = rows.slice(0, limit);
+      rows = rows.slice(0, 1000); // como PostgREST: máximo 1000 filas por respuesta
       return finish(req, res, rows);
     }
     if (req.method === "POST") {

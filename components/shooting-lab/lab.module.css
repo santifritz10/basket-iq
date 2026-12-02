@@ -1624,3 +1624,91 @@ button.recentItem:hover {
 .wizStation > button {
   align-self: flex-start;
 }
+
+/* ------------------------------------------------------- análisis (etapa 3) */
+
+.filterCard {
+  margin-bottom: 16px;
+}
+
+.filterCard .filters {
+  margin-bottom: 0;
+}
+
+.dateRange {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dateRange .input {
+  width: auto;
+  min-width: 150px;
+}
+
+.rowGroup td {
+  padding-top: 14px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--l-muted);
+  border-bottom: 1px solid var(--l-border);
+}
+
+.rowMuted td {
+  color: var(--l-subtle);
+}
+
+.root .subTitle {
+  margin: 4px 0 8px;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--l-text);
+}
+
+.techList {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.techHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.techValue {
+  font-weight: 800;
+}
+
+.techBar {
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: var(--l-surface-3);
+  overflow: hidden;
+}
+
+.techBar span {
+  display: block;
+  height: 100%;
+  background: var(--l-accent);
+}
+
+@media (max-width: 560px) {
+  .filterCard .select,
+  .filterCard .segment {
+    flex: 1 1 100%;
+  }
+  .filterCard .segment {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+}

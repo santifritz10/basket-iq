@@ -178,7 +178,8 @@ async function open(ctx, url = "/shooting") {
     await page.waitForTimeout(600);
     await shot(page, `12-${label}-inicio.png`);
     if (!ONLY_SHOTS) {
-      check(`29b. ${label}: arranca en el contenido (menú arriba, a un desplazamiento)`, await page.evaluate(() => Math.abs(document.getElementById("content").getBoundingClientRect().top) < 4));
+      const landTop = await page.evaluate(() => Math.round(document.getElementById("content").getBoundingClientRect().top));
+      check(`29b. ${label}: arranca en el contenido (menú arriba, a un desplazamiento)`, Math.abs(landTop) < 4, `top ${landTop}`);
     }
     await shot(page, `12b-${label}-inicio-completo.png`, { full: true });
     if (!ONLY_SHOTS) {

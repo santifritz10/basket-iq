@@ -93,13 +93,38 @@ export default function ShootingLab() {
   // antes la página puede ser más corta que la pantalla.
   const landed = useRef(false);
   useEffect(() => {
-    if (!home || landed.current) return;
+    if (!home || landed.current) return undefined;
     landed.current = true;
-    if (!window.matchMedia("(max-width: 980px)").matches || window.location.hash) return;
+    if (!window.matchMedia("(max-width: 980px)").matches || window.location.hash) return undefined;
     const content = document.getElementById("content");
-    if (!content) return;
-    const top = content.getBoundingClientRect().top + window.scrollY;
-    if (window.scrollY < top - 4) window.scrollTo({ top, behavior: "instant" });
+    if (!content) return undefined;
+    const align = () => {
+      const top = content.getBoundingClientRect().top + window.scrollY;
+      if (Math.abs(window.scrollY - top) > 2) window.scrollTo({ top, behavior: "instant" });
+    };
+    align();
+    // Lo que está arriba del contenido (barra lateral, logo, fuentes) puede
+    // terminar de acomodarse después: se vuelve a alinear durante un instante,
+    // salvo que la persona ya haya empezado a desplazarse.
+    let moved = false;
+    const onUser = () => {
+      moved = true;
+    };
+    const opts = { passive: true };
+    ["touchstart", "wheel", "keydown", "pointerdown"].forEach((ev) => window.addEventListener(ev, onUser, opts));
+    const sidebar = document.querySelector(".sidebar");
+    const ro = typeof ResizeObserver === "function" && sidebar ? new ResizeObserver(() => !moved && align()) : null;
+    ro?.observe(sidebar);
+    document.fonts?.ready?.then(() => !moved && align());
+    const stop = setTimeout(() => {
+      ro?.disconnect();
+      ["touchstart", "wheel", "keydown", "pointerdown"].forEach((ev) => window.removeEventListener(ev, onUser, opts));
+    }, 2500);
+    return () => {
+      clearTimeout(stop);
+      ro?.disconnect();
+      ["touchstart", "wheel", "keydown", "pointerdown"].forEach((ev) => window.removeEventListener(ev, onUser, opts));
+    };
   }, [home]);
 
   // Análisis e Historial necesitan los registros: se cargan recién al entrar.

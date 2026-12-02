@@ -17,7 +17,8 @@ function fmtDate(iso) {
  * Son dos gráficos con su propio eje: nunca un gráfico con dos escalas.
  * points: [{ fecha, attempts, made, pct }]
  */
-export default function TrendCharts({ points, minSample }) {
+export default function TrendCharts({ points, minSample, label = "tiros de campo" }) {
+  const lbl = (p) => p.label || fmtDate(p.fecha);
   const [hover, setHover] = useState(null);
   if (!points.length) {
     return <p className={styles.subtle}>Todavía no hay sesiones con lanzamientos en este período.</p>;
@@ -37,7 +38,7 @@ export default function TrendCharts({ points, minSample }) {
 
   return (
     <div className={styles.relative} onMouseLeave={() => setHover(null)}>
-      <svg className={styles.chart} viewBox={`0 0 ${W} ${H1}`} role="img" aria-label="Efectividad de tiros de campo por sesión">
+      <svg className={styles.chart} viewBox={`0 0 ${W} ${H1}`} role="img" aria-label={`Efectividad de ${label}`}>
         {[0, 25, 50, 75, 100].map((t) => (
           <g key={t}>
             <line x1={PAD.l} x2={W - PAD.r} y1={y1(t)} y2={y1(t)} stroke="rgba(255,255,255,0.07)" />
@@ -73,9 +74,9 @@ export default function TrendCharts({ points, minSample }) {
         ))}
       </svg>
       <p className={styles.subtle} style={{ margin: "2px 0 8px" }}>
-        Punto vacío: sesión con menos de {minSample} intentos (muestra chica, interpretar con cuidado).
+        Punto vacío: menos de {minSample} intentos (muestra chica, interpretar con cuidado).
       </p>
-      <svg className={styles.chart} viewBox={`0 0 ${W} ${H2}`} role="img" aria-label="Volumen de lanzamientos por sesión">
+      <svg className={styles.chart} viewBox={`0 0 ${W} ${H2}`} role="img" aria-label={`Volumen de ${label}`}>
         <line x1={PAD.l} x2={W - PAD.r} y1={y2(0)} y2={y2(0)} stroke="rgba(255,255,255,0.18)" />
         <text x={PAD.l - 8} y={y2(maxV) + 4} textAnchor="end" fontSize="11" fill="#7d8396">{maxV}</text>
         <text x={PAD.l - 8} y={y2(0) + 4} textAnchor="end" fontSize="11" fill="#7d8396">0</text>
@@ -92,13 +93,13 @@ export default function TrendCharts({ points, minSample }) {
         })}
         {points.map((p, i) =>
           i % labelEvery === 0 || i === n - 1 ? (
-            <text key={`l-${p.fecha}`} x={x(i)} y={H2 - 6} textAnchor="middle" fontSize="11" fill="#7d8396">{fmtDate(p.fecha)}</text>
+            <text key={`l-${p.fecha}`} x={x(i)} y={H2 - 6} textAnchor="middle" fontSize="11" fill="#7d8396">{lbl(p)}</text>
           ) : null
         )}
       </svg>
       {hp ? (
         <div className={styles.chartTip} style={{ left: `${(x(hover) / W) * 100}%`, top: 18 }}>
-          <strong>{fmtDate(hp.fecha)}</strong> · {hp.made}/{hp.attempts} · {pctLabel(hp.made, hp.attempts)}
+          <strong>{lbl(hp)}</strong> · {hp.made}/{hp.attempts} · {pctLabel(hp.made, hp.attempts)}
         </div>
       ) : null}
       <details className={styles.details} style={{ marginTop: 8 }}>
@@ -106,12 +107,12 @@ export default function TrendCharts({ points, minSample }) {
         <div className={styles.tableWrap} style={{ marginTop: 8 }}>
           <table className={styles.table}>
             <thead>
-              <tr><th>Fecha</th><th className={styles.num}>Aciertos</th><th className={styles.num}>Intentos</th><th className={styles.num}>%</th></tr>
+              <tr><th>Período</th><th className={styles.num}>Aciertos</th><th className={styles.num}>Intentos</th><th className={styles.num}>%</th></tr>
             </thead>
             <tbody>
               {points.map((p) => (
                 <tr key={p.fecha}>
-                  <td>{p.fecha}</td>
+                  <td>{p.label && p.label !== fmtDate(p.fecha) ? `${p.label} (${p.fecha})` : p.fecha}</td>
                   <td className={styles.num}>{p.made}</td>
                   <td className={styles.num}>{p.attempts}</td>
                   <td className={styles.num}>{pctLabel(p.made, p.attempts)}</td>

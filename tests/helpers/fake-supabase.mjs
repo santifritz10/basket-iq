@@ -14,7 +14,8 @@ export function createFakeDb(seed = {}) {
     ...structuredClone(seed)
   };
   const log = [];
-  const missingColumns = new Set(); // "tabla.columna" (simula una migración sin correr)
+  const missingColumns = new Set();
+  let maxRows = null; // tope de filas por respuesta (PostgREST: 1000 por defecto) // "tabla.columna" (simula una migración sin correr)
 
   function constraintError(message, code = "23503") {
     return { data: null, error: { code, message } };
@@ -111,6 +112,7 @@ export function createFakeDb(seed = {}) {
     let mode = "many";
     let returning = false;
     let selectCols = "";
+    let offset = 0;
 
     const api = {
       select(cols = "*") {
@@ -161,6 +163,11 @@ export function createFakeDb(seed = {}) {
       },
       limit(n) {
         limit = n;
+        return api;
+      },
+      range(from, to) {
+        offset = from;
+        limit = to - from + 1;
         return api;
       },
       maybeSingle() {
@@ -217,7 +224,9 @@ export function createFakeDb(seed = {}) {
           return order.ascending ? x.localeCompare(y) : y.localeCompare(x);
         });
       }
+      if (offset) rows = rows.slice(offset);
       if (limit != null) rows = rows.slice(0, limit);
+      if (maxRows != null) rows = rows.slice(0, maxRows);
       return shape(rows);
     }
 
@@ -230,6 +239,9 @@ export function createFakeDb(seed = {}) {
     log,
     dropTable(name) {
       delete tables[name];
+    },
+    setMaxRows(n) {
+      maxRows = n;
     },
     dropColumn(table, column) {
       missingColumns.add(`${table}.${column}`);

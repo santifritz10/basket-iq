@@ -77,3 +77,35 @@ base rechaza las columnas nuevas, el error nombra la 018 (no la 011).
 - Invitados temporales (participantes sin ficha en Jugadores Lab): no soportado, se avisa en el asistente.
 - Rotación automática de grupos entre estaciones (hoy se elige la estación a mano).
 - Etapa 3: mapa, estadísticas, filtros, evolución (incluye el límite de 1000 filas del panel).
+
+## Etapa 3 — Análisis (mapa, estadísticas, filtros, evolución, comparaciones, evaluación)
+
+### Problema encontrado
+`loadOverview` pedía los registros en una sola consulta: PostgREST devuelve como máximo 1000 filas, así que
+con más registros el panel mostraba estadísticas incompletas **sin avisar**. Ahora todo se lee de a páginas
+(`fetchAll`) y con listas de ids cortas (100) para no exceder el largo de la URL. Tope de seguridad de 2000
+sesiones con aviso visible (`meta.truncated`).
+
+### Qué cambia
+- **Filtros**: jugador o categoría/equipo, período (30/90 días, 12 meses, todo o fechas), procedencia, tipo de
+  registro (tiro a tiro / series), modalidad, características, comparación con el período anterior y «Quitar
+  filtros». El histórico que un filtro excluye se informa.
+- **Mapa**: puntos marcados opcionales; tabla por zona con «% del volumen».
+- **Evolución** (`lib/shooting/analysis.js`): campo, dobles, triples o libres; por fecha, semana o mes;
+  tendencia (primera vs. segunda mitad) solo con muestra suficiente.
+- **Por característica**: recepción vs. dribbling, oposición, movimiento, bloqueo y mano (finalizaciones),
+  con «sin dato» y marca de muestra chica. Solo registros nuevos.
+- **Comparar con otro jugador**: mismo período y filtros, cada uno con sus registros; diferencia solo con
+  muestra mínima en ambos.
+- **Evaluación del lanzamiento**: mediciones (sesiones de modalidad «Evaluación») comparadas con la anterior
+  solo si tienen las mismas condiciones, y evaluación técnica de Jugadores Lab (dimensión «Tiro», solo
+  lectura, `GET /api/shooting-lab/technical`) con enlace para cargarla allá. No se duplica el evaluador.
+- Corrección: en celular, al abrir Shooting Lab la página a veces quedaba unos píxeles arriba del contenido
+  (la barra lateral terminaba de acomodarse después). Ahora se re-alinea hasta que la persona se desplaza.
+
+### Pruebas
+- `node --test`: 369 OK (nuevo `tests/shooting-lab-analisis.test.mjs`, incluye paginación con 1500 registros).
+- e2e etapa 3 (`suite-etapa3.cjs`, escenario `analisis` con 4468 registros): 22/22. Etapas 1 y 2: 33/33 y 51/51.
+
+### Sin migraciones
+La etapa 3 no agrega columnas ni tablas.

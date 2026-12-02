@@ -44,7 +44,7 @@ export default function SessionWizard({ players, preset, features, onCancel, onC
   const [nombre, setNombre] = useState("");
   const [fecha, setFecha] = useState(today);
   const [notes, setNotes] = useState(preset?.notes || "");
-  const [config, setConfig] = useState({ goal: "free" });
+  const [config, setConfig] = useState({ goal: preset?.mode === "evaluation" ? "technical" : "free" });
   const [routines, setRoutines] = useState({ loading: false, list: [], error: null, loaded: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);

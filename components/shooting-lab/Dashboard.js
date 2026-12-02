@@ -1,47 +1,73 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { PERIODS, SOURCES, buildDashboard, deltaLabel, goalZones } from "@/lib/shooting/dashboard";
+import { ENTRY_TYPES, PERIODS, SOURCES, buildDashboard, deltaLabel, goalZones } from "@/lib/shooting/dashboard";
+import { playerGroups, shotDots } from "@/lib/shooting/analysis";
+import { SESSION_MODES } from "@/lib/shooting/session-config";
+import { ComparePlayersCard, EvaluationCard, EvolutionCard, TagCard } from "./AnalysisCards";
 import { ALL_ZONES, SHOT_TAGS, compareZoneMaps, pctLabel, suggestShootingPlan, toggleTag, zoneById } from "@/lib/shooting/model";
-import { todayISO } from "./api";
+import { formatDate, todayISO } from "./api";
 import { Kpi, Notice, Segment, SessionItem, cx, groupEntriesBySession } from "./parts";
 import ShotChart, { ShotChartLegend } from "./ShotChart";
-import TrendCharts from "./TrendCharts";
 import styles from "./lab.module.css";
 
 export default function Dashboard({ data, playersById, playerId, onPlayerChange, settings, onSettings, canCreate, onOpenSession, onNewSession, onHistory }) {
   const [periodId, setPeriodId] = useState("90");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const [source, setSource] = useState("all");
   const [tags, setTags] = useState([]);
+  const [entryType, setEntryType] = useState("all");
+  const [mode, setMode] = useState("");
+  const [groupKey, setGroupKey] = useState("");
   const [compare, setCompare] = useState(false);
   const [chartMode, setChartMode] = useState("efficiency");
+  const [showDots, setShowDots] = useState(false);
   const [zone, setZone] = useState(null);
   const { thresholds, minSample } = settings;
 
   const player = playerId ? playersById[playerId] : null;
   const pid = player ? playerId : null;
+  const groups = useMemo(() => playerGroups(data.players), [data.players]);
+  const group = !pid && groupKey ? groups.find((g) => g.key === groupKey) || null : null;
+  const modes = useMemo(() => (mode ? [mode] : []), [mode]);
+  const filters = useMemo(() => ({ source, tags, entryType, modes }), [source, tags, entryType, modes]);
+  const hasModes = data.sessions.some((s) => s.session_mode);
 
   const dash = useMemo(
-    () => buildDashboard({ sessions: data.sessions, entries: data.entries, playerId: pid, periodId, source, tags, today: todayISO() }),
-    [data, pid, periodId, source, tags]
+    () =>
+      buildDashboard({
+        sessions: data.sessions,
+        entries: data.entries,
+        playerId: pid,
+        playerIds: group ? group.ids : null,
+        periodId,
+        from,
+        to,
+        ...filters,
+        today: todayISO()
+      }),
+    [data, pid, group, periodId, from, to, filters]
   );
   const { current, previous } = dash;
   const t = current.totals;
   const p = previous?.totals;
   const entriesBySession = useMemo(() => groupEntriesBySession(data.entries), [data.entries]);
+  const dots = useMemo(() => (showDots ? shotDots(current.entries) : []), [showDots, current.entries]);
+  const dotCount = useMemo(() => shotDots(current.entries).length, [current.entries]);
 
   const recent = useMemo(
     () =>
       data.sessions
-        .filter((s) => s.status !== "archived" && (!pid || s.player_ids.includes(pid)))
+        .filter((s) => s.status !== "archived" && s.status !== "cancelled" && (!pid || s.player_ids.includes(pid)) && (!group || s.player_ids.some((x) => group.ids.includes(x))))
         .slice()
         .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.created_at).localeCompare(String(a.created_at)))
         .slice(0, 6),
-    [data.sessions, pid]
+    [data.sessions, pid, group]
   );
-  const openDrafts = recent.filter((s) => s.status === "draft" || s.status === "in_progress");
+  const openDrafts = recent.filter((s) => s.status === "draft" || s.status === "in_progress" || s.status === "paused");
 
-  const goals = useMemo(() => (data.goals || []).filter((g) => !pid || g.player_id === pid), [data.goals, pid]);
+  const goals = useMemo(() => (data.goals || []).filter((g) => (!pid || g.player_id === pid) && (!group || group.ids.includes(g.player_id))), [data.goals, pid, group]);
   const linked = useMemo(() => goalZones(goals), [goals]);
   const comparison = useMemo(() => (compare && previous ? compareZoneMaps(previous.byZone, current.byZone, minSample) : null), [compare, previous, current, minSample]);
   const compareByZone = comparison ? Object.fromEntries(comparison.map((c) => [c.zone.id, c])) : {};
@@ -49,14 +75,30 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
   const noData = !current.used.length;
   const selected = zone ? zoneById(zone) : null;
   const selLine = zone ? current.byZone[zone] : null;
+  const perSession = current.used.length ? Math.round(t.fg.attempts / current.used.length) : null;
+  const filtered = periodId !== "90" || source !== "all" || tags.length || entryType !== "all" || mode || groupKey;
+  const ex = current.excluded;
+
+  function clearFilters() {
+    setPeriodId("90");
+    setFrom("");
+    setTo("");
+    setSource("all");
+    setTags([]);
+    setEntryType("all");
+    setMode("");
+    setGroupKey("");
+  }
+
+  const scopeLabel = player ? player.display_name : group ? group.label : "Todos los jugadores";
 
   return (
     <>
       <div className={styles.pageHead}>
         <div>
-          <h1 className={styles.h1}>{player ? player.display_name : "Todos los jugadores"}</h1>
+          <h1 className={styles.h1}>{scopeLabel}</h1>
           <p className={styles.lede}>
-            Lanzamientos registrados por jugador, con su procedencia. Los tiros libres se muestran aparte y no entran en el porcentaje de campo.
+            Análisis de los lanzamientos registrados, con su procedencia. Los tiros libres se muestran aparte y no entran en el porcentaje de campo.
           </p>
         </div>
         {canCreate ? (
@@ -66,57 +108,109 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
         ) : null}
       </div>
 
-      <div className={styles.filters} role="group" aria-label="Filtros del panel">
-        <label className={styles.srOnly} htmlFor="lab-player">Jugador</label>
-        <select id="lab-player" className={styles.select} value={pid || ""} onChange={(e) => onPlayerChange(e.target.value)}>
-          <option value="">Todos los jugadores</option>
-          {data.players.map((pl) => (
-            <option key={pl.id} value={pl.id}>{pl.display_name}</option>
-          ))}
-        </select>
-        <Segment label="Período" options={PERIODS} value={periodId} onChange={setPeriodId} />
-        <label className={styles.srOnly} htmlFor="lab-source">Procedencia</label>
-        <select id="lab-source" className={styles.select} value={source} onChange={(e) => setSource(e.target.value)}>
-          {SOURCES.map((s) => (
-            <option key={s.id} value={s.id}>{s.id === "all" ? "Registros + histórico" : s.label}</option>
-          ))}
-        </select>
-        {dash.range.previous ? (
-          <label className={styles.chip} style={{ cursor: "pointer" }}>
-            <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} style={{ accentColor: "#ff8a1f" }} />
-            Comparar con el período anterior
-          </label>
-        ) : null}
-      </div>
+      {data.meta?.truncated ? (
+        <Notice kind="warn">Hay más de {data.meta.sessions} sesiones: el análisis usa las {data.meta.sessions} más recientes.</Notice>
+      ) : null}
 
-      <div className={styles.chipsWrap} style={{ marginBottom: 16 }}>
-        <span className={styles.subtle} style={{ marginRight: 4 }}>Características:</span>
-        {SHOT_TAGS.map((tag) => (
-          <button
-            key={tag.id}
-            type="button"
-            className={cx(styles.chip, tags.includes(tag.id) && styles.chipActive)}
-            aria-pressed={tags.includes(tag.id)}
-            onClick={() => setTags((cur) => toggleTag(cur, tag.id))}
-          >
-            {tag.label}
-          </button>
-        ))}
-        {tags.length ? (
-          <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnSmall)} onClick={() => setTags([])}>
-            Quitar filtros
-          </button>
-        ) : null}
-      </div>
+      <section className={cx(styles.card, styles.filterCard)} aria-label="Filtros del análisis">
+        <div className={styles.filters} style={{ marginBottom: 10 }}>
+          <label className={styles.srOnly} htmlFor="lab-player">Jugador</label>
+          <select id="lab-player" className={styles.select} value={pid || ""} onChange={(e) => onPlayerChange(e.target.value)}>
+            <option value="">Todos los jugadores</option>
+            {data.players.map((pl) => (
+              <option key={pl.id} value={pl.id}>{pl.display_name}</option>
+            ))}
+          </select>
+          {!pid && groups.length ? (
+            <>
+              <label className={styles.srOnly} htmlFor="lab-group">Categoría o equipo</label>
+              <select id="lab-group" className={styles.select} value={groupKey} onChange={(e) => setGroupKey(e.target.value)}>
+                <option value="">Todas las categorías y equipos</option>
+                {groups.map((g) => (
+                  <option key={g.key} value={g.key}>
+                    {g.kind === "team" ? "Equipo" : "Categoría"}: {g.label}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : null}
+          <Segment label="Período" options={[...PERIODS, { id: "custom", label: "Fechas" }]} value={periodId} onChange={setPeriodId} />
+          {periodId === "custom" ? (
+            <span className={styles.dateRange}>
+              <label className={styles.srOnly} htmlFor="lab-from">Desde</label>
+              <input id="lab-from" className={styles.input} type="date" value={from} max={to || undefined} onChange={(e) => setFrom(e.target.value)} />
+              <span className={styles.subtle}>a</span>
+              <label className={styles.srOnly} htmlFor="lab-to">Hasta</label>
+              <input id="lab-to" className={styles.input} type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} />
+            </span>
+          ) : null}
+        </div>
+        <div className={styles.filters} style={{ marginBottom: 10 }}>
+          <label className={styles.srOnly} htmlFor="lab-source">Procedencia</label>
+          <select id="lab-source" className={styles.select} value={source} onChange={(e) => setSource(e.target.value)}>
+            {SOURCES.map((s) => (
+              <option key={s.id} value={s.id}>{s.id === "all" ? "Registros + histórico" : s.label}</option>
+            ))}
+          </select>
+          <label className={styles.srOnly} htmlFor="lab-type">Tipo de registro</label>
+          <select id="lab-type" className={styles.select} value={entryType} onChange={(e) => setEntryType(e.target.value)}>
+            {ENTRY_TYPES.map((s) => (
+              <option key={s.id} value={s.id}>{s.label}</option>
+            ))}
+          </select>
+          {hasModes ? (
+            <>
+              <label className={styles.srOnly} htmlFor="lab-mode">Modalidad</label>
+              <select id="lab-mode" className={styles.select} value={mode} onChange={(e) => setMode(e.target.value)}>
+                <option value="">Todas las modalidades</option>
+                {SESSION_MODES.map((m) => (
+                  <option key={m.id} value={m.id}>{m.label}</option>
+                ))}
+              </select>
+            </>
+          ) : null}
+          {dash.range.previous ? (
+            <label className={styles.chip} style={{ cursor: "pointer" }}>
+              <input type="checkbox" checked={compare} onChange={(e) => setCompare(e.target.checked)} style={{ accentColor: "#ff8a1f" }} />
+              Comparar con el período anterior
+            </label>
+          ) : null}
+        </div>
+        <div className={styles.chipsWrap}>
+          <span className={styles.subtle} style={{ marginRight: 4 }}>Características:</span>
+          {SHOT_TAGS.map((tag) => (
+            <button
+              key={tag.id}
+              type="button"
+              className={cx(styles.chip, tags.includes(tag.id) && styles.chipActive)}
+              aria-pressed={tags.includes(tag.id)}
+              onClick={() => setTags((cur) => toggleTag(cur, tag.id))}
+            >
+              {tag.label}
+            </button>
+          ))}
+          {filtered ? (
+            <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnSmall)} onClick={clearFilters}>
+              Quitar filtros
+            </button>
+          ) : null}
+        </div>
+        <p className={styles.subtle} style={{ margin: "10px 0 0" }} aria-live="polite">
+          {dash.range.from ? `Del ${formatDate(dash.range.from)} al ${formatDate(dash.range.to)}` : `Todo, hasta el ${formatDate(dash.range.to)}`}
+          {compare && dash.range.previous ? ` · comparado con ${formatDate(dash.range.previous.from)} – ${formatDate(dash.range.previous.to)}` : ""}
+          {` · ${current.used.length} sesión(es)`}
+        </p>
+      </section>
 
-      {current.excluded.groupLegacy ? (
+      {ex.groupLegacy ? (
         <Notice kind="info">
-          {current.excluded.groupLegacy === 1 ? "1 sesión grupal histórica no se incluye" : `${current.excluded.groupLegacy} sesiones grupales históricas no se incluyen`}: se cargaron como total del grupo y no se puede saber cuánto tiró cada jugador.
+          {ex.groupLegacy === 1 ? "1 sesión grupal histórica no se incluye" : `${ex.groupLegacy} sesiones grupales históricas no se incluyen`}: se cargaron como total del grupo y no se puede saber cuánto tiró cada jugador.
         </Notice>
       ) : null}
-      {current.excluded.tagLegacy ? (
+      {ex.tagLegacy || ex.typeLegacy || ex.modeLegacy ? (
         <Notice kind="info">
-          Con filtros de características se excluyen {current.excluded.tagLegacy} sesión(es) históricas, porque no registraban esa información.
+          Con estos filtros se excluyen {ex.tagLegacy + ex.typeLegacy + ex.modeLegacy} sesión(es) históricas, porque no registraban
+          {[ex.tagLegacy ? " características" : "", ex.typeLegacy ? " tiro a tiro o series" : "", ex.modeLegacy ? " modalidad" : ""].filter(Boolean).join(",")}.
         </Notice>
       ) : null}
       {dash.legacyUsed ? (
@@ -126,24 +220,31 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
       ) : null}
 
       <div className={styles.kpis} style={{ marginBottom: 16 }}>
-        <Kpi label="Sesiones" value={String(current.used.length)} sub={compare && previous ? `Antes: ${previous.used.length}` : "En el período"} />
+        <Kpi label="Sesiones" value={String(current.used.length)} sub={compare && previous ? `Antes: ${previous.used.length}` : perSession != null ? `${perSession} tiros de campo por sesión` : "En el período"} />
         <Kpi label="Tiros de campo" made={t.fg.made} attempts={t.fg.attempts} sub={compare ? deltaLabel(t.fg, p?.fg, minSample) || undefined : undefined} />
-        <Kpi label="Dobles" made={t.two.made} attempts={t.two.attempts} />
+        <Kpi label="Dobles" made={t.two.made} attempts={t.two.attempts} sub={compare && t.two.attempts ? deltaLabel(t.two, p?.two, minSample) : undefined} />
         <Kpi label="Triples" made={t.three.made} attempts={t.three.attempts} sub={compare && t.three.attempts ? deltaLabel(t.three, p?.three, minSample) : undefined} />
         <Kpi label="Tiros libres" made={t.ft.made} attempts={t.ft.attempts} sub={compare && t.ft.attempts ? deltaLabel(t.ft, p?.ft, minSample) : undefined} />
       </div>
 
       {noData ? (
         <div className={styles.empty} style={{ marginBottom: 16 }}>
-          <p className={styles.emptyTitle}>Sin lanzamientos en este período</p>
+          <p className={styles.emptyTitle}>Sin lanzamientos con estos filtros</p>
           <p className={styles.emptyText}>
-            {pid ? "Este jugador no tiene registros propios con estos filtros." : "No hay sesiones con estos filtros."} Probá con «Todo» o registrá una sesión nueva.
+            {pid ? "Este jugador no tiene registros propios con estos filtros." : "No hay sesiones con estos filtros."} Probá con otro período, quitá filtros o registrá una sesión nueva.
           </p>
-          {canCreate ? (
-            <button type="button" className={cx(styles.btn, styles.btnPrimary)} onClick={() => onNewSession(pid ? { player_ids: [pid] } : null)}>
-              Registrar una sesión
-            </button>
-          ) : null}
+          <div className={styles.btnRow} style={{ justifyContent: "center" }}>
+            {filtered ? (
+              <button type="button" className={cx(styles.btn, styles.btnGhost)} onClick={clearFilters}>
+                Quitar filtros
+              </button>
+            ) : null}
+            {canCreate ? (
+              <button type="button" className={cx(styles.btn, styles.btnPrimary)} onClick={() => onNewSession(pid ? { player_ids: [pid] } : null)}>
+                Registrar una sesión
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -169,9 +270,16 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
               minSample={minSample}
               selectedZone={zone}
               onSelectZone={(id) => setZone((z) => (z === id ? null : id))}
-              title={`Mapa de lanzamiento: ${player ? player.display_name : "todos los jugadores"}`}
+              dots={dots}
+              title={`Mapa de lanzamiento: ${scopeLabel}`}
             />
             <ShotChartLegend mode={chartMode} thresholds={thresholds} minSample={minSample} />
+            {dotCount ? (
+              <label className={styles.chip} style={{ cursor: "pointer", marginTop: 10 }}>
+                <input type="checkbox" checked={showDots} onChange={(e) => setShowDots(e.target.checked)} style={{ accentColor: "#ff8a1f" }} />
+                Mostrar los {dotCount} puntos marcados (● convertido, ✕ fallado)
+              </label>
+            ) : null}
             {selected ? (
               <div className={cx(styles.notice, styles.noticeInfo)} style={{ marginTop: 12 }}>
                 <div>
@@ -200,6 +308,7 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
                     <th className={styles.num}>Aciertos</th>
                     <th className={styles.num}>Intentos</th>
                     <th className={styles.num}>%</th>
+                    <th className={styles.num}>% del volumen</th>
                     {comparison ? <th className={styles.num}>vs. antes</th> : null}
                   </tr>
                 </thead>
@@ -207,6 +316,7 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
                   {ALL_ZONES.map((z) => {
                     const line = current.byZone[z.id];
                     const c = compareByZone[z.id];
+                    const share = z.id !== "ft" && t.fg.attempts ? Math.round((line.attempts / t.fg.attempts) * 100) : null;
                     return (
                       <tr
                         key={z.id}
@@ -220,6 +330,7 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
                           {line.attempts ? pctLabel(line.made, line.attempts) : "sin datos"}
                           {line.attempts && line.attempts < minSample ? "*" : ""}
                         </td>
+                        <td className={styles.num}>{share != null && line.attempts ? `${share}%` : "—"}</td>
                         {comparison ? (
                           <td className={styles.num}>
                             {c.deltaPct == null ? <span className={styles.subtle}>muestra chica</span> : `${c.deltaPct > 0 ? "+" : ""}${Math.round(c.deltaPct * 10) / 10} pts`}
@@ -233,23 +344,29 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
                     <td className={styles.num}>{t.fg.made}</td>
                     <td className={styles.num}>{t.fg.attempts}</td>
                     <td className={styles.num}>{t.fg.attempts ? pctLabel(t.fg.made, t.fg.attempts) : "sin datos"}</td>
+                    <td className={styles.num}>{t.fg.attempts ? "100%" : "—"}</td>
                     {comparison ? <td className={styles.num}>{deltaLabel(t.fg, p?.fg, minSample)?.replace(" vs. período anterior", "") || ""}</td> : null}
                   </tr>
                 </tbody>
               </table>
             </div>
-            <p className={styles.subtle} style={{ marginBottom: 0 }}>* Menos de {minSample} intentos.</p>
+            <p className={styles.subtle} style={{ marginBottom: 0 }}>* Menos de {minSample} intentos. «% del volumen»: parte de los tiros de campo que se tomó en cada zona.</p>
           </section>
 
-          <section className={styles.card} aria-labelledby="lab-trend-title">
-            <div className={styles.cardHead}>
-              <div>
-                <h2 className={styles.cardTitle} id="lab-trend-title">Evolución</h2>
-                <p className={styles.cardHint}>Efectividad de campo por fecha de sesión, y volumen de intentos debajo.</p>
-              </div>
-            </div>
-            <TrendCharts points={dash.timeline} minSample={minSample} />
-          </section>
+          <EvolutionCard used={current.used} minSample={minSample} />
+          <TagCard entries={current.entries} minSample={minSample} legacyUsed={dash.legacyUsed} />
+          {pid ? <ComparePlayersCard data={data} playerId={pid} playersById={playersById} range={dash.range} filters={filters} minSample={minSample} /> : null}
+          {pid ? (
+            <EvaluationCard
+              data={data}
+              playerId={pid}
+              player={player}
+              minSample={minSample}
+              canCreate={canCreate && ["editor", "admin"].includes(player?.access_level)}
+              onOpenSession={onOpenSession}
+              onNewEvaluation={() => onNewSession({ mode: "evaluation", player_ids: [pid] })}
+            />
+          ) : null}
         </div>
 
         <div className={styles.stack}>

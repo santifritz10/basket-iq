@@ -125,3 +125,8 @@ export async function voidShootingLabEntry(userId, sessionId, entryId) {
   requireRelationalMode();
   return core.voidEntry(db(), userId, sessionId, entryId);
 }
+
+export async function getShootingAssessments(userId, playerId) {
+  requireRelationalMode();
+  return core.loadShootingAssessments(db(), userId, playerId);
+}
