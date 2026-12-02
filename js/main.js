@@ -126,7 +126,34 @@ function showApp() {
             loadSavedPlaysFromStorage();
             entrenamientos = getEntrenamientos();
             loadContent("dashboard");
+            openRequestedSection();
         });
+}
+
+/**
+ * Las pantallas de Next que comparten la barra lateral (Shooting Lab) llevan a
+ * la app con /?seccion=<id>. Se abre esa sección (como un clic en el menú) y la
+ * dirección vuelve a quedar limpia.
+ */
+function openRequestedSection() {
+    var requested = "";
+    try {
+        requested = new URLSearchParams(window.location.search).get("seccion") || "";
+    } catch (e) {
+        requested = "";
+    }
+    if (!requested) return;
+    try {
+        var url = new URL(window.location.href);
+        url.searchParams.delete("seccion");
+        window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    } catch (e) { /* sin historial: igual se abre la sección */ }
+    if (!/^[a-z0-9_-]{1,80}$/i.test(requested) || requested === "dashboard") return;
+    if (requested === "pizarra") {
+        if (typeof loadBoard === "function") loadBoard();
+        return;
+    }
+    loadContent(requested);
 }
 
 function showAuthScreen(reason) {
@@ -2954,7 +2981,7 @@ var FUNDAMENTOS_CATEGORY_VIEWS = {
         subtitle: "Usá recursos visuales y control de tiro.",
         items: [
             { id: "pizarra_virtual", label: "Pizarra táctica" },
-            { id: "shooting_training", label: "Entrenamiento de tiro" }
+            { id: "shooting_training", label: "Shooting Lab" }
         ]
     },
     planificacion_hub: {
@@ -4123,7 +4150,7 @@ function resolveDashboardSearchTarget(query) {
         { keys: ["jugadas", "biblioteca", "playbook"], action: "content", value: "plays_library", label: "Biblioteca de jugadas" },
         { keys: ["jugadores", "seguimiento", "player"], action: "content", value: "player_tracking", label: "Seguimiento de jugadores" },
         { keys: ["pizarra", "dibujar", "diagramar"], action: "board", value: "pizarra", label: "Pizarra virtual" },
-        { keys: ["tiro", "heatmap", "lanzamientos"], action: "content", value: "shooting_training", label: "Entrenamiento de tiro" }
+        { keys: ["tiro", "heatmap", "lanzamientos", "shooting"], action: "content", value: "shooting_training", label: "Shooting Lab" }
     ];
 
     for (var i = 0; i < routes.length; i++) {

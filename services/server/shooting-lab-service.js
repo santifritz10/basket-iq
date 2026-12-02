@@ -61,6 +61,20 @@ export async function getShootingLabOverview(userId) {
   return { mode, schema, ...overview };
 }
 
+/** Inicio de Shooting Lab: jugadores + resumen liviano (sin registros individuales). */
+export async function getShootingLabHome(userId) {
+  const mode = shootingLabMode();
+  if (!mode.relational) return { mode, schema: { installed: false }, players: [], summary: null };
+  const client = db();
+  const schema = await core.schemaStatus(client);
+  if (!schema.installed) {
+    const players = await core.listPlayersForLab(client, userId);
+    return { mode, schema, players, summary: null };
+  }
+  const home = await core.loadHomeSummary(client, userId);
+  return { mode, schema, ...home };
+}
+
 export async function getShootingLabSession(userId, sessionId) {
   requireRelationalMode();
   return core.loadSession(db(), userId, sessionId);
