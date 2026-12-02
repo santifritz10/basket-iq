@@ -7,7 +7,7 @@
     --tb-accent: var(--accent, #ff9800);
     --tb-text: var(--text, #e8e8ec);
     --tb-muted: var(--text-muted, #9a9aa8);
-    --ac-card: var(--card-bg, #1a1a24);
+    --ac-card: var(--card-bg, #1b1b1b);
     --ac-border: var(--card-border, rgba(255, 255, 255, 0.08));
     color: var(--text, #e8e8ec);
     max-width: 1180px;
@@ -115,7 +115,7 @@
     scrollbar-width: none;
     padding: 8px 0;
     margin-bottom: 14px;
-    background: var(--bg-content, #12121a);
+    background: var(--bg-content, #131313);
     border-bottom: 1px solid var(--ac-border);
 }
 
@@ -1658,7 +1658,7 @@
 
 .ch-option.is-selected .ch-option-key {
     background: var(--accent, #ff9800);
-    color: #1a1a24;
+    color: #1b1b1b;
 }
 
 .ch-option.is-graded.ch-option--best { border-color: rgba(134, 239, 172, 0.55); }
@@ -2028,7 +2028,7 @@ body.app-body > .tb-modal,
     gap: 8px;
     padding: 12px 20px 16px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    background: #191923;
+    background: #1a1a1a;
 }
 
 .bl-modal-foot[hidden] {
@@ -2219,7 +2219,7 @@ body.app-body > .tb-modal,
     display: flex;
     align-items: center;
     justify-content: center;
-    background: repeating-linear-gradient(135deg, #1f1f2b 0 12px, #23232f 12px 24px);
+    background: repeating-linear-gradient(135deg, #202020 0 12px, #242424 12px 24px);
     color: #8a8a99;
     font-size: 13px;
 }

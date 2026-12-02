@@ -384,12 +384,12 @@ body.app-body {
     }
 }
 
-/* Shooting Lab: fondo plano con el mismo negro de la barra lateral (sin degradés azules). */
-.content:has(.shooting-lab-root),
-#content:has(.shooting-lab-root) {
+/* Fondo del contenido: el mismo negro plano de la barra lateral en toda la app (sin degradés azules). */
+.content,
+#content {
     background: #111111;
     border-color: rgba(255, 255, 255, 0.06);
 }
-.content:has(.shooting-lab-root)::before {
+.content::before {
     display: none;
 }

@@ -486,7 +486,7 @@
 /* Vista de impresión del informe */
 .print {
   background: #fff;
-  color: #14161c;
+  color: #161616;
   max-width: 820px;
   margin: 0 auto;
   padding: 32px 28px;
@@ -508,14 +508,14 @@
 }
 
 .printMeta {
-  color: #5b6070;
+  color: #606060;
   font-size: 13px;
   margin: 0;
 }
 
 .printFoot {
   margin-top: 24px;
-  color: #5b6070;
+  color: #606060;
   font-size: 12px;
 }
 
