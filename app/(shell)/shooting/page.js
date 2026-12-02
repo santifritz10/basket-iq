@@ -1,3 +1,4 @@
+import AppShell from "@/components/app-shell/AppShell";
 import ShootingLab from "@/components/shooting-lab/ShootingLab";
 
 export const metadata = {
@@ -5,5 +6,9 @@ export const metadata = {
 };
 
 export default function ShootingPage() {
-  return <ShootingLab />;
+  return (
+    <AppShell section="shooting_training">
+      <ShootingLab />
+    </AppShell>
+  );
 }

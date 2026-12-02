@@ -1,13 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BrandLogo } from "@/components/auth/BrandLogo";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_MIN_SAMPLE, DEFAULT_THRESHOLDS } from "@/lib/shooting/model";
+import { AREAS, urlForView, viewFromSearch } from "@/lib/shooting/navigation";
 import { labApi, safeStorage } from "./api";
 import Dashboard from "./Dashboard";
 import History from "./History";
+import Home from "./Home";
 import LiveSession from "./LiveSession";
+import Routines from "./Routines";
 import SessionForm from "./SessionForm";
+import { Notice, cx } from "./parts";
 import styles from "./lab.module.css";
 
 const SETTINGS_KEY = "shootingLab.settings";
@@ -28,51 +31,82 @@ function readSettings() {
   }
 }
 
-function viewFromUrl() {
-  if (typeof window === "undefined") return { name: "dashboard" };
-  const q = new URLSearchParams(window.location.search);
-  if (q.get("session")) return { name: "session", id: q.get("session") };
-  if (q.get("view") === "history") return { name: "history" };
-  if (q.get("view") === "new") return { name: "new" };
-  return { name: "dashboard" };
-}
-
-function urlForView(view, playerId) {
-  const q = new URLSearchParams();
-  if (view.name === "session") q.set("session", view.id);
-  else if (view.name === "history") q.set("view", "history");
-  else if (view.name === "new") q.set("view", "new");
-  if (playerId && view.name !== "session") q.set("player", playerId);
-  const s = q.toString();
-  return `/shooting${s ? `?${s}` : ""}`;
+/** Arriba de la sección: #content en escritorio; en celular, el comienzo del contenido. */
+function scrollToSectionTop() {
+  const content = document.getElementById("content");
+  if (!content) return window.scrollTo({ top: 0 });
+  if (/(auto|scroll)/.test(getComputedStyle(content).overflowY)) {
+    content.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  const top = content.getBoundingClientRect().top + window.scrollY;
+  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
 }
 
 export default function ShootingLab() {
+  const [home, setHome] = useState(null);
+  const [homeError, setHomeError] = useState(null);
+  // Panel completo (registros de todas las sesiones): solo cuando se abre Análisis o Historial.
   const [data, setData] = useState(null);
-  const [error, setError] = useState(null);
-  const [view, setView] = useState({ name: "dashboard" });
+  const [dataError, setDataError] = useState(null);
+  const [view, setView] = useState(null);
   const [playerId, setPlayerId] = useState("");
   const [settings, setSettings] = useState({ thresholds: DEFAULT_THRESHOLDS, minSample: DEFAULT_MIN_SAMPLE });
+  const [newPreset, setNewPreset] = useState(null);
+  const dataRequested = useRef(false);
+  // ¿Hubo navegación dentro de Shooting Lab? Entonces «Volver» usa el historial del navegador.
+  const inAppNav = useRef(false);
 
-  const load = useCallback(async () => {
+  const loadHome = useCallback(async () => {
+    try {
+      const d = await labApi.home();
+      setHome(d);
+      setHomeError(null);
+    } catch (e) {
+      setHomeError(e);
+    }
+  }, []);
+
+  const loadData = useCallback(async () => {
+    dataRequested.current = true;
     try {
       const d = await labApi.overview();
       setData(d);
-      setError(null);
+      setDataError(null);
     } catch (e) {
-      setError(e);
+      setDataError(e);
     }
   }, []);
 
   useEffect(() => {
     setSettings(readSettings());
-    setView(viewFromUrl());
+    setView(viewFromSearch(window.location.search));
     setPlayerId(new URLSearchParams(window.location.search).get("player") || "");
-    load();
-    const onPop = () => setView(viewFromUrl());
+    loadHome();
+    const onPop = () => setView(viewFromSearch(window.location.search));
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [load]);
+  }, [loadHome]);
+
+  // Celular/tablet: como en la app principal, la sección arranca en su contenido
+  // (el menú queda arriba). Se repite cuando el inicio terminó de cargar, porque
+  // antes la página puede ser más corta que la pantalla.
+  const landed = useRef(false);
+  useEffect(() => {
+    if (!home || landed.current) return;
+    landed.current = true;
+    if (!window.matchMedia("(max-width: 980px)").matches || window.location.hash) return;
+    const content = document.getElementById("content");
+    if (!content) return;
+    const top = content.getBoundingClientRect().top + window.scrollY;
+    if (window.scrollY < top - 4) window.scrollTo({ top, behavior: "instant" });
+  }, [home]);
+
+  // Análisis e Historial necesitan los registros: se cargan recién al entrar.
+  useEffect(() => {
+    if (!view || dataRequested.current) return;
+    if (view.name === "analisis" || view.name === "historial") loadData();
+  }, [view, loadData]);
 
   const go = useCallback(
     (next, { replace = false } = {}) => {
@@ -80,14 +114,29 @@ export default function ShootingLab() {
       const url = urlForView(next, playerId);
       try {
         if (replace) window.history.replaceState(null, "", url);
-        else window.history.pushState(null, "", url);
+        else {
+          window.history.pushState(null, "", url);
+          inAppNav.current = true;
+        }
       } catch {
         /* sin historial: igual cambia la vista */
       }
-      (document.getElementById("lab-scroll") || window).scrollTo({ top: 0, behavior: "smooth" });
+      scrollToSectionTop();
     },
     [playerId]
   );
+
+  // «Shooting Lab» en la barra lateral estando ya acá: vuelve al inicio.
+  useEffect(() => {
+    const toHome = () => go({ name: "inicio" });
+    window.addEventListener("basketlab:section-home", toHome);
+    return () => window.removeEventListener("basketlab:section-home", toHome);
+  }, [go]);
+
+  const refresh = useCallback(async () => {
+    await loadHome();
+    if (dataRequested.current) await loadData();
+  }, [loadHome, loadData]);
 
   const changePlayer = useCallback(
     (pid) => {
@@ -110,87 +159,118 @@ export default function ShootingLab() {
     }
   }, []);
 
-  const [newPreset, setNewPreset] = useState(null);
   const startNew = useCallback(
     (preset = null) => {
       setNewPreset(preset);
-      go({ name: "new" });
+      go({ name: "registrar" });
     },
     [go]
   );
 
-  const playersById = useMemo(() => Object.fromEntries((data?.players || []).map((p) => [p.id, p])), [data]);
-  const editablePlayers = useMemo(
-    () => (data?.players || []).filter((p) => p.access_level === "editor" || p.access_level === "admin"),
-    [data]
-  );
+  const players = useMemo(() => home?.players || data?.players || [], [home, data]);
+  const playersById = useMemo(() => Object.fromEntries(players.map((p) => [p.id, p])), [players]);
+  const editablePlayers = useMemo(() => players.filter((p) => p.access_level === "editor" || p.access_level === "admin"), [players]);
 
-  const blocked = data && (!data.mode?.relational || !data.schema?.installed);
+  const blocked = home && (!home.mode?.relational || !home.schema?.installed);
+  const ready = home && !blocked;
+  const activeArea = view?.name === "session" ? null : view?.name;
 
   return (
     <div className={styles.root}>
-      <header className={styles.topbar}>
-        <a href="/" className={styles.brandLink} aria-label="Volver a Basket Lab">
-          <BrandLogo size={36} className={styles.brandLogo} />
-          <span className={styles.brandText}>
-            <span className={styles.brandTitle}>
-              Shooting <span>Lab</span>
-            </span>
-            <span className={styles.brandSub}>Basket Lab — By Coach Fritz</span>
+      <header className={styles.labHead}>
+        <button type="button" className={styles.labBrand} onClick={() => go({ name: "inicio" })} aria-label="Inicio de Shooting Lab">
+          <ShotIcon />
+          <span>
+            Shooting <span className={styles.labBrandAccent}>Lab</span>
           </span>
-        </a>
-        <nav className={styles.topNav} aria-label="Secciones de Shooting Lab">
-          <button type="button" className={`${styles.navBtn} ${view.name === "dashboard" ? styles.navBtnActive : ""}`} onClick={() => go({ name: "dashboard" })}>
-            Panel
-          </button>
-          <button type="button" className={`${styles.navBtn} ${view.name === "history" ? styles.navBtnActive : ""}`} onClick={() => go({ name: "history" })}>
-            Historial
-          </button>
-          {!blocked && editablePlayers.length ? (
-            <button type="button" className={`${styles.navBtn} ${view.name === "new" ? styles.navBtnActive : ""}`} onClick={() => startNew()}>
-              + Sesión
-            </button>
-          ) : null}
+        </button>
+        <nav className={styles.areaNav} aria-label="Áreas de Shooting Lab">
+          {AREAS.map((a) => (
+            <a
+              key={a.id}
+              href={urlForView({ name: a.id }, null)}
+              className={cx(styles.areaBtn, activeArea === a.id && styles.areaBtnActive)}
+              aria-current={activeArea === a.id ? "page" : undefined}
+              onClick={(e) => {
+                if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+                e.preventDefault();
+                go({ name: a.id });
+              }}
+            >
+              {a.label}
+            </a>
+          ))}
         </nav>
       </header>
 
-      <main className={styles.main}>
-        {error && !data ? (
-          <div className={`${styles.notice} ${styles.noticeError}`} role="alert">
-            <strong>No se pudo cargar Shooting Lab.</strong> {error.message}{" "}
-            <button type="button" className={`${styles.btn} ${styles.btnSmall}`} onClick={load}>
+      <div className={styles.main}>
+        {homeError && !home ? (
+          <Notice kind="error">
+            <strong>No se pudo cargar Shooting Lab.</strong> {homeError.message}{" "}
+            <button type="button" className={cx(styles.btn, styles.btnSmall)} onClick={loadHome}>
               Reintentar
             </button>
-          </div>
+          </Notice>
         ) : null}
 
-        {!data && !error ? <LoadingState /> : null}
+        {!home && !homeError ? <LoadingState /> : null}
 
-        {data && !data.mode?.relational ? (
-          <div className={`${styles.notice} ${styles.noticeWarn}`} role="status">
+        {home && !home.mode?.relational ? (
+          <Notice kind="warn">
             <strong>Shooting Lab necesita el modo de jugadores relacional.</strong> Mientras tanto seguís teniendo el módulo de tiro anterior desde el menú principal.
-          </div>
+          </Notice>
         ) : null}
 
-        {data && data.mode?.relational && !data.schema?.installed ? (
-          <div className={`${styles.notice} ${styles.noticeWarn}`} role="status">
+        {home && home.mode?.relational && !home.schema?.installed ? (
+          <Notice kind="warn">
             <strong>Falta instalar la base de Shooting Lab.</strong> Hay que correr <code>docs/sql/011-shooting-lab.sql</code> en Supabase (no borra ni modifica tus datos). Hasta entonces no se pueden crear sesiones nuevas.
-          </div>
+          </Notice>
         ) : null}
 
-        {data && !blocked && !data.players.length ? (
-          <div className={styles.empty}>
-            <p className={styles.emptyTitle}>Todavía no tenés jugadores</p>
-            <p className={styles.emptyText}>Creá o vinculá jugadores desde la sección Jugadores y volvé para registrar sus lanzamientos.</p>
-            <a className={`${styles.btn} ${styles.btnPrimary}`} href="/">
-              Ir a Basket Lab
-            </a>
-          </div>
+        {ready && view?.name === "inicio" ? (
+          <Home
+            home={home}
+            playersById={playersById}
+            canCreate={editablePlayers.length > 0}
+            onStart={startNew}
+            onGo={(name) => go({ name })}
+            onOpenSession={(id) => go({ name: "session", id })}
+            onChanged={refresh}
+          />
         ) : null}
 
-        {data && !blocked && data.players.length ? (
+        {ready && view?.name === "registrar" ? (
+          editablePlayers.length ? (
+            <>
+              <PendingStrip home={home} onOpenSession={(id) => go({ name: "session", id })} />
+              <SessionForm
+                players={editablePlayers}
+                preset={newPreset || (playerId ? { player_ids: [playerId] } : null)}
+                onCancel={() => go({ name: "inicio" })}
+                onCreated={async (session) => {
+                  await refresh();
+                  go({ name: "session", id: session.id }, { replace: true });
+                }}
+              />
+            </>
+          ) : (
+            <NoPlayers canView={players.length > 0} />
+          )
+        ) : null}
+
+        {ready && (view?.name === "analisis" || view?.name === "historial") ? (
           <>
-            {view.name === "dashboard" ? (
+            {dataError && !data ? (
+              <Notice kind="error">
+                <strong>No se pudieron cargar los registros.</strong> {dataError.message}{" "}
+                <button type="button" className={cx(styles.btn, styles.btnSmall)} onClick={loadData}>
+                  Reintentar
+                </button>
+              </Notice>
+            ) : null}
+            {!data && !dataError ? <LoadingState /> : null}
+            {data && !data.players.length ? <NoPlayers /> : null}
+            {data && data.players.length && view.name === "analisis" ? (
               <Dashboard
                 data={data}
                 playersById={playersById}
@@ -201,44 +281,80 @@ export default function ShootingLab() {
                 canCreate={editablePlayers.length > 0}
                 onOpenSession={(id) => go({ name: "session", id })}
                 onNewSession={startNew}
-                onHistory={() => go({ name: "history" })}
+                onHistory={() => go({ name: "historial" })}
               />
             ) : null}
-            {view.name === "history" ? (
+            {data && data.players.length && view.name === "historial" ? (
               <History data={data} playersById={playersById} settings={settings} onOpenSession={(id) => go({ name: "session", id })} />
-            ) : null}
-            {view.name === "new" ? (
-              <SessionForm
-                players={editablePlayers}
-                preset={newPreset || (playerId ? { player_ids: [playerId] } : null)}
-                onCancel={() => go({ name: "dashboard" })}
-                onCreated={async (session) => {
-                  await load();
-                  go({ name: "session", id: session.id }, { replace: true });
-                }}
-              />
-            ) : null}
-            {view.name === "session" ? (
-              <LiveSession
-                key={view.id}
-                sessionId={view.id}
-                playersById={playersById}
-                allPlayers={data.players}
-                settings={settings}
-                onBack={() => go({ name: "history" })}
-                onChanged={load}
-                onOpenSession={(id) => go({ name: "session", id })}
-                onDeleted={async () => {
-                  await load();
-                  go({ name: "history" }, { replace: true });
-                }}
-              />
             ) : null}
           </>
         ) : null}
 
-      </main>
+        {ready && view?.name === "rutinas" ? <Routines /> : null}
+
+        {ready && view?.name === "session" ? (
+          <LiveSession
+            key={view.id}
+            sessionId={view.id}
+            playersById={playersById}
+            allPlayers={players}
+            settings={settings}
+            onBack={() => (inAppNav.current ? window.history.back() : go({ name: "inicio" }))}
+            onChanged={refresh}
+            onOpenSession={(id) => go({ name: "session", id })}
+            onDeleted={async () => {
+              await refresh();
+              go({ name: "historial" }, { replace: true });
+            }}
+          />
+        ) : null}
+      </div>
     </div>
+  );
+}
+
+/** En «Registrar»: si ya hay sesiones abiertas, se ofrecen antes de crear otra. */
+function PendingStrip({ home, onOpenSession }) {
+  const pending = home?.summary?.pending || [];
+  if (!pending.length) return null;
+  return (
+    <Notice kind="info">
+      <strong>{pending.length === 1 ? "Tenés una sesión de tiro pendiente." : `Tenés ${pending.length} sesiones de tiro pendientes.`}</strong>{" "}
+      Podés continuarla en lugar de crear una nueva:{" "}
+      {pending.slice(0, 3).map((s, i) => (
+        <span key={s.id}>
+          {i ? " · " : ""}
+          <button type="button" className={styles.linkBtn} onClick={() => onOpenSession(s.id)}>
+            {s.nombre}
+          </button>
+        </span>
+      ))}
+    </Notice>
+  );
+}
+
+function NoPlayers({ canView = false }) {
+  return (
+    <div className={styles.empty}>
+      <p className={styles.emptyTitle}>{canView ? "No podés registrar con estos jugadores" : "Todavía no tenés jugadores"}</p>
+      <p className={styles.emptyText}>
+        {canView
+          ? "Tenés acceso de lectura. Para registrar lanzamientos necesitás permiso de edición sobre al menos un jugador."
+          : "Creá o vinculá jugadores en Jugadores Lab y volvé para registrar sus lanzamientos."}
+      </p>
+      <a className={cx(styles.btn, styles.btnPrimary)} href="/players">
+        Ir a Jugadores Lab
+      </a>
+    </div>
+  );
+}
+
+export function ShotIcon({ size = 22 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className={styles.shotIcon}>
+      <circle cx="12" cy="12" r="9.2" stroke="currentColor" strokeWidth="1.7" />
+      <path d="M2.8 12h18.4M12 2.8v18.4M5.6 5.4c3.3 2.9 3.3 10.3 0 13.2M18.4 5.4c-3.3 2.9-3.3 10.3 0 13.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
   );
 }
 
@@ -246,9 +362,9 @@ function LoadingState() {
   return (
     <div className={styles.stack} aria-busy="true" aria-live="polite">
       <span className={styles.srOnly}>Cargando Shooting Lab…</span>
-      <div className={styles.skeleton} style={{ height: 34, width: "40%" }} />
+      <div className={styles.skeleton} style={{ height: 180 }} />
       <div className={styles.skeleton} style={{ height: 88 }} />
-      <div className={styles.skeleton} style={{ height: 320 }} />
+      <div className={styles.skeleton} style={{ height: 120 }} />
     </div>
   );
 }

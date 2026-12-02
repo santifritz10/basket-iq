@@ -37,6 +37,8 @@ async function call(path, { method = "GET", body } = {}) {
 
 export const labApi = {
   overview: () => call(""),
+  home: () => call("/home"),
+  planning: () => fetch("/api/player-dev/planning", { credentials: "same-origin", cache: "no-store" }).then((r) => r.json().catch(() => ({}))),
   session: (id) => call(`/sessions/${id}`),
   create: (body) => call("/sessions", { method: "POST", body }),
   update: (id, body) => call(`/sessions/${id}`, { method: "PATCH", body }),

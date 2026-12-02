@@ -91,7 +91,7 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
   if (loadError) {
     return (
       <>
-        <button type="button" className={styles.backLink} onClick={onBack}>← Historial</button>
+        <button type="button" className={styles.backLink} onClick={onBack}>← Volver</button>
         <Notice kind="error">
           {loadError.status === 404 ? "La sesión no existe o no tenés acceso." : loadError.message}{" "}
           <button type="button" className={cx(styles.btn, styles.btnSmall)} onClick={load}>Reintentar</button>
@@ -114,7 +114,7 @@ export default function LiveSession({ sessionId, playersById, allPlayers, settin
 
   return (
     <>
-      <button type="button" className={styles.backLink} onClick={onBack}>← Historial</button>
+      <button type="button" className={styles.backLink} onClick={onBack}>← Volver</button>
       <div className={styles.pageHead}>
         <div style={{ minWidth: 0 }}>
           <h1 className={styles.h1}>{session.nombre}</h1>

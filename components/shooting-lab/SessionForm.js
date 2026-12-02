@@ -48,8 +48,14 @@ export default function SessionForm({ players, preset, onCancel, onCreated }) {
     <>
       <div className={styles.pageHead}>
         <div>
-          <h1 className={styles.h1}>Nueva sesión</h1>
-          <p className={styles.lede}>Cada tiro queda registrado a nombre del jugador que lo tomó, aunque la sesión sea grupal.</p>
+          <h1 className={styles.h1}>{preset?.mode === "individual" ? "Nueva sesión individual" : preset?.mode === "group" ? "Nueva sesión grupal" : "Nueva sesión de tiro"}</h1>
+          <p className={styles.lede}>
+            {preset?.mode === "individual"
+              ? "Elegí al jugador. Cada tiro queda registrado a su nombre."
+              : preset?.mode === "group"
+                ? "Elegí a los participantes. Cada uno conserva sus propios resultados: el total del grupo nunca se asigna a cada jugador."
+                : "Cada tiro queda registrado a nombre del jugador que lo tomó, aunque la sesión sea grupal."}
+          </p>
         </div>
       </div>
       <section className={styles.card} style={{ maxWidth: 760 }}>
