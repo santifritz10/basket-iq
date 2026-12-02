@@ -91,7 +91,7 @@ async function open(ctx, url = "/shooting") {
   await page.waitForSelector("text=Sesión de tiro 27/11");
   await shot(page, "06-historial.png");
   await page.click("nav[aria-label='Áreas de Shooting Lab'] >> text=Rutinas");
-  await page.waitForSelector("text=Todavía no tenés rutinas guardadas");
+  await page.waitForSelector("text=Triples por zonas"); // rutina guardada del escenario (training_routines)
   await shot(page, "07-rutinas.png");
   await page.click("nav[aria-label='Áreas de Shooting Lab'] >> text=Registrar");
   await page.waitForSelector("text=Nueva sesión de tiro");

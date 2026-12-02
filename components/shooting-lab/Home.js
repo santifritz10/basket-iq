@@ -211,7 +211,7 @@ function PendingCard({ session: s, playersById, onOpen, onChanged }) {
         <div className={styles.btnRow}>
           {s.can_edit ? (
             <button type="button" className={cx(styles.btn, styles.btnPrimary)} onClick={() => onOpen(s.id)}>
-              {s.status === "draft" ? "Comenzar" : "Continuar sesión"}
+              {s.status === "draft" ? "Comenzar" : s.status === "paused" ? "Retomar sesión" : "Continuar sesión"}
             </button>
           ) : null}
           <button type="button" className={cx(styles.btn, styles.btnGhost)} aria-expanded={details} onClick={() => setDetails((d) => !d)}>
@@ -228,7 +228,13 @@ function PendingCard({ session: s, playersById, onOpen, onChanged }) {
         <dl className={styles.pendingDetails}>
           <div>
             <dt>Estado</dt>
-            <dd>{s.status === "draft" ? "Borrador: creada, todavía sin lanzamientos registrados." : "En curso: tiene registros y no se finalizó."}</dd>
+            <dd>
+              {s.status === "draft"
+                ? "Borrador: creada, todavía sin lanzamientos registrados."
+                : s.status === "paused"
+                  ? "Pausada: los registros están guardados; se puede reanudar o finalizar."
+                  : "En curso: tiene registros y no se finalizó."}
+            </dd>
           </div>
           <div>
             <dt>Participantes</dt>

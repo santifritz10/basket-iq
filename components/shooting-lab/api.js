@@ -85,6 +85,8 @@ export function formatDate(iso) {
 export const STATUS_LABEL = {
   draft: "Borrador",
   in_progress: "En curso",
+  paused: "Pausada",
   completed: "Finalizada",
+  cancelled: "Cancelada",
   archived: "Archivada"
 };

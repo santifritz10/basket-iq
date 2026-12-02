@@ -1526,3 +1526,101 @@ button.recentItem:hover {
     box-shadow: inset -1px -1px 0 var(--l-border);
   }
 }
+
+/* ------------------------------------------------- acceso al modo cancha */
+
+.courtCta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(255, 138, 31, 0.35);
+  border-radius: var(--l-radius);
+  background: var(--l-accent-soft);
+}
+
+/* ------------------------------------------------- asistente de nueva sesión */
+
+.wizSteps {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wizStep {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--l-border);
+  background: var(--l-surface-2);
+  color: var(--l-muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.wizStepActive {
+  border-color: var(--l-accent);
+  color: var(--l-text);
+}
+
+.wizStepDone {
+  color: var(--l-text);
+}
+
+.wizModes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.wizMode {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  min-height: 84px;
+  padding: 12px 14px;
+  border-radius: var(--l-radius);
+  border: 1px solid var(--l-border-strong);
+  background: var(--l-surface-2);
+  color: var(--l-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.wizMode span {
+  color: var(--l-muted);
+  font-size: 0.86rem;
+}
+
+.wizModeActive {
+  border-color: var(--l-accent);
+  background: var(--l-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--l-accent);
+}
+
+.wizStation {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-top: 10px;
+  border: 1px solid var(--l-border);
+  border-radius: 12px;
+  background: var(--l-surface-2);
+}
+
+.wizStation > button {
+  align-self: flex-start;
+}

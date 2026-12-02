@@ -14,6 +14,7 @@ export function createFakeDb(seed = {}) {
     ...structuredClone(seed)
   };
   const log = [];
+  const missingColumns = new Set(); // "tabla.columna" (simula una migración sin correr)
 
   function constraintError(message, code = "23503") {
     return { data: null, error: { code, message } };
@@ -109,10 +110,12 @@ export function createFakeDb(seed = {}) {
     let limit = null;
     let mode = "many";
     let returning = false;
+    let selectCols = "";
 
     const api = {
-      select() {
+      select(cols = "*") {
         if (op !== "select") returning = true;
+        else selectCols = String(cols);
         return api;
       },
       insert(rows) {
@@ -191,6 +194,10 @@ export function createFakeDb(seed = {}) {
     function run() {
       if (!tables[table]) return { data: null, error: { code: "PGRST205", message: `Could not find the table '${table}' in the schema cache` } };
       log.push({ table, op });
+      if (op === "select" && missingColumns.size) {
+        const missing = selectCols.split(",").map((c) => c.trim()).find((c) => missingColumns.has(`${table}.${c}`));
+        if (missing) return { data: null, error: { code: "42703", message: `column ${table}.${missing} does not exist` } };
+      }
       if (op === "insert" || op === "upsert") {
         const r = insertRows(table, payload, { upsert: op === "upsert", onConflict: options.onConflict, ignoreDuplicates: options.ignoreDuplicates });
         if (r.error) return r;
@@ -223,6 +230,9 @@ export function createFakeDb(seed = {}) {
     log,
     dropTable(name) {
       delete tables[name];
+    },
+    dropColumn(table, column) {
+      missingColumns.add(`${table}.${column}`);
     }
   };
 }

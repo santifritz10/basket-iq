@@ -9,7 +9,7 @@ import History from "./History";
 import Home from "./Home";
 import LiveSession from "./LiveSession";
 import Routines from "./Routines";
-import SessionForm from "./SessionForm";
+import SessionWizard from "./SessionWizard";
 import { Notice, cx } from "./parts";
 import styles from "./lab.module.css";
 
@@ -159,6 +159,21 @@ export default function ShootingLab() {
     }
   }, []);
 
+  // Entrar o salir del modo cancha no agrega pasos al historial: solo deja
+  // anotado en la dirección que estaba abierto (una recarga vuelve a él).
+  const setCourt = useCallback((on) => {
+    setView((v) => {
+      if (!v || v.name !== "session") return v;
+      const next = { name: "session", id: v.id, ...(on ? { court: true } : {}) };
+      try {
+        window.history.replaceState(null, "", urlForView(next, null));
+      } catch {
+        /* nada */
+      }
+      return next;
+    });
+  }, []);
+
   const startNew = useCallback(
     (preset = null) => {
       setNewPreset(preset);
@@ -243,13 +258,14 @@ export default function ShootingLab() {
           editablePlayers.length ? (
             <>
               <PendingStrip home={home} onOpenSession={(id) => go({ name: "session", id })} />
-              <SessionForm
+              <SessionWizard
                 players={editablePlayers}
                 preset={newPreset || (playerId ? { player_ids: [playerId] } : null)}
+                features={home?.schema}
                 onCancel={() => go({ name: "inicio" })}
-                onCreated={async (session) => {
+                onCreated={async (session, { court } = {}) => {
                   await refresh();
-                  go({ name: "session", id: session.id }, { replace: true });
+                  go({ name: "session", id: session.id, ...(court ? { court: true } : {}) }, { replace: true });
                 }}
               />
             </>
@@ -299,6 +315,9 @@ export default function ShootingLab() {
             playersById={playersById}
             allPlayers={players}
             settings={settings}
+            features={home?.schema}
+            court={Boolean(view.court)}
+            onCourtChange={setCourt}
             onBack={() => (inAppNav.current ? window.history.back() : go({ name: "inicio" }))}
             onChanged={refresh}
             onOpenSession={(id) => go({ name: "session", id })}

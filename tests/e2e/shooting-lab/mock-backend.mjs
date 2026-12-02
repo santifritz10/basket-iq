@@ -1,7 +1,8 @@
 // Supabase falso (Auth + un subconjunto de PostgREST en memoria) para probar
 // Shooting Lab de punta a punta sin tocar el proyecto real.
 // Uso: node tests/e2e/shooting-lab/mock-backend.mjs [puerto]
-// Escenarios: POST /__scenario { name } → sin-jugadores | sin-sesiones | pendiente | finalizada
+// Escenarios: POST /__scenario { name } → sin-jugadores | sin-sesiones | pendiente | finalizada | sin-018
+// («sin-018» simula que la migración 018 no se corrió: no existe shooting_sessions.session_mode).
 import http from "node:http";
 import crypto from "node:crypto";
 
@@ -22,7 +23,22 @@ function base() {
     shooting_sessions: [],
     shooting_session_players: [],
     shooting_entries: [],
-    training_routines: [],
+    training_routines: [
+      {
+        id: "40000000-0000-4000-8000-000000000001",
+        owner_user_id: USER_ID,
+        name: "Triples por zonas",
+        description: null,
+        focus: "Lanzamiento",
+        items: [
+          { type: "custom", title: "Esquina izquierda", minutes: 5, zone_id: "t3_corner_l", attempts: 4, notes: "" },
+          { type: "custom", title: "Frontal", minutes: 5, zone_id: "t3_front", attempts: 4, notes: "" }
+        ],
+        archived_at: null,
+        created_at: "2026-11-20T10:00:00Z",
+        updated_at: "2026-11-20T10:00:00Z"
+      }
+    ],
     user_app_data: []
   };
 }
@@ -52,6 +68,7 @@ function zonesOf(list) {
 const SCENARIOS = {
   "sin-jugadores": () => ({ ...base(), players: [], player_members: [], player_goals: [] }),
   "sin-sesiones": () => base(),
+  "sin-018": () => ({ ...base(), __no018: true }),
   finalizada: () => {
     const db = base();
     const e = entries(S(1), P(1), [["t3_corner_l", 20, 13], ["t3_left45", 15, 7], ["t3_front", 20, 9], ["t3_right45", 25, 9], ["t3_corner_r", 20, 7], ["mid_l", 15, 7], ["mid_r", 15, 5], ["paint", 15, 9]]);
@@ -157,6 +174,14 @@ const server = http.createServer(async (req, res) => {
     const match = filtersFrom(url);
     const prefer = String(req.headers.prefer || "");
     const representation = /return=representation/.test(prefer);
+    if (tables.__no018 && table === "shooting_sessions") {
+      const sel = String(url.searchParams.get("select") || "");
+      const body = req.method === "POST" || req.method === "PATCH" ? JSON.stringify((await readBody(req)) || {}) : "";
+      if (/session_mode|config|client_request_id|paused_at|cancelled_at/.test(sel) || /"(session_mode|config|client_request_id)"/.test(body)) {
+        return send(res, 400, { code: "42703", message: "column shooting_sessions.session_mode does not exist" });
+      }
+      if (body) req.__body = JSON.parse(body);
+    }
     if (req.method === "GET" || req.method === "HEAD") {
       let rows = tables[table].filter(match).map((r) => ({ ...r }));
       const order = url.searchParams.get("order");
@@ -169,7 +194,7 @@ const server = http.createServer(async (req, res) => {
       return finish(req, res, rows);
     }
     if (req.method === "POST") {
-      const body = await readBody(req);
+      const body = req.__body ?? (await readBody(req));
       const list = (Array.isArray(body) ? body : [body]).filter(Boolean);
       const onConflict = url.searchParams.get("on_conflict");
       const ignore = /resolution=ignore-duplicates/.test(prefer);
@@ -201,7 +226,7 @@ const server = http.createServer(async (req, res) => {
       return representation ? finish(req, res, out, { status: 201 }) : send(res, 201);
     }
     if (req.method === "PATCH") {
-      const body = (await readBody(req)) || {};
+      const body = req.__body ?? ((await readBody(req)) || {});
       const rows = tables[table].filter(match);
       rows.forEach((r) => Object.assign(r, body, table === "shooting_sessions" ? { updated_at: new Date().toISOString() } : {}));
       return representation ? finish(req, res, rows.map((r) => ({ ...r }))) : send(res, 204);

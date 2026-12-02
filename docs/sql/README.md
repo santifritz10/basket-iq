@@ -46,6 +46,12 @@ Ejecutar en **Supabase SQL Editor** en este orden:
   Pasos: 1) correr la consulta de prevalidación del principio, 2) correr el archivo completo,
   3) correr las consultas de verificación comentadas al final. Se puede correr dos veces.
   Reversión: `011-shooting-lab-rollback.sql` (se niega si ya hay registros nuevos).
+- `018-shooting-lab-registro.sql` — Shooting Lab 2.0, registro: estados «pausada» y «cancelada»,
+  modalidad y configuración de la sesión (`session_mode`, `config`), creación sin duplicados
+  (`client_request_id`) y estación de cada registro (`shooting_entries.station_key`). Solo agrega;
+  no cambia sesiones ni registros existentes. Sin esta migración Shooting Lab sigue funcionando,
+  pero sin pausar/cancelar, sin estaciones y sin guardar la configuración del asistente.
+  Verificación: `018-shooting-lab-registro-verificacion.sql`. Reversión: `018-shooting-lab-registro-rollback.sql`.
 
 ## Jugadores Lab (desarrollo del jugador)
 

@@ -9,7 +9,9 @@ const STATUS_FILTERS = [
   { id: "active", label: "Todas (sin archivadas)" },
   { id: "draft", label: STATUS_LABEL.draft },
   { id: "in_progress", label: STATUS_LABEL.in_progress },
+  { id: "paused", label: STATUS_LABEL.paused },
   { id: "completed", label: STATUS_LABEL.completed },
+  { id: "cancelled", label: "Canceladas" },
   { id: "archived", label: "Archivadas" }
 ];
 
@@ -29,7 +31,7 @@ export default function History({ data, playersById, onOpenSession }) {
   const list = useMemo(() => {
     const term = q.trim().toLowerCase();
     return data.sessions
-      .filter((s) => (status === "active" ? s.status !== "archived" : s.status === status))
+      .filter((s) => (status === "active" ? s.status !== "archived" && s.status !== "cancelled" : s.status === status))
       .filter((s) => (source === "all" ? true : source === "entries" ? s.recording_mode === "entries" : s.recording_mode !== "entries"))
       .filter((s) => !player || s.player_ids.includes(player))
       .filter((s) => !term || String(s.nombre).toLowerCase().includes(term) || s.player_ids.some((id) => String(playersById[id]?.display_name || "").toLowerCase().includes(term)))

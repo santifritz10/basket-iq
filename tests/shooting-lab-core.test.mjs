@@ -242,3 +242,129 @@ test("aviso claro si falta la migración 011", async () => {
   assert.deepEqual(await schemaStatus(db), { installed: false });
   await assert.rejects(loadOverview(db, COACH).then(() => createSession(db, COACH, { player_ids: [P1] })), (e) => e.code === "shooting_lab_not_installed" && e.status === 503);
 });
+
+// ---------------------------------------------------------------------------
+// Etapa 2 (migración 018): asistente, pausa, cancelación y estaciones
+// ---------------------------------------------------------------------------
+
+const REQ = "30000000-0000-4000-8000-000000000001";
+const STATIONS = { goal: "volume", stations: [{ name: "Esquinas", zones: ["t3_corner_l", "t3_corner_r"], target_attempts: 2 }, { name: "Libres", zones: ["ft"], target_attempts: 1 }] };
+
+test("crear con el mismo client_request_id devuelve la misma sesión (sin duplicar)", async () => {
+  const db = seed();
+  const body = { nombre: "Asistente", player_ids: [P1, P2], session_mode: "stations", config: STATIONS, client_request_id: REQ };
+  const a = await createSession(db, COACH, body);
+  const b = await createSession(db, COACH, body);
+  assert.equal(a.session.id, b.session.id);
+  assert.equal(b.reused, true);
+  assert.equal(db.tables.shooting_sessions.filter((s) => s.client_request_id === REQ).length, 1);
+  assert.equal(a.session.session_mode, "stations");
+  assert.deepEqual(a.session.config.stations.map((s) => s.key), ["e1", "e2"]);
+  // Otro entrenador con el mismo id de solicitud no recibe la sesión ajena.
+  const c = await createSession(db, OTHER, { player_ids: [P1], client_request_id: REQ });
+  assert.notEqual(c.session.id, a.session.id);
+});
+
+test("configuración inválida o individual con varios jugadores se rechaza", async () => {
+  const db = seed();
+  await assert.rejects(createSession(db, COACH, { player_ids: [P1], config: { target_attempts: 0 } }), (e) => e.code === "invalid_config");
+  await assert.rejects(createSession(db, COACH, { player_ids: [P1, P2], session_mode: "individual" }), (e) => e.code === "individual_single_player");
+  const { session } = await createSession(db, COACH, { player_ids: [P1, P2] });
+  assert.equal(session.session_mode, "group");
+});
+
+test("pausar bloquea registros; reanudar los vuelve a permitir; finalizar desde pausa", async () => {
+  const db = seed();
+  const { session } = await createSession(db, COACH, { player_ids: [P1] });
+  await addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 1, client_entry_id: cid() }]);
+  const paused = await updateSession(db, COACH, session.id, { action: "pause" });
+  assert.equal(paused.session.status, "paused");
+  assert.ok(paused.session.paused_at);
+  await assert.rejects(
+    addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 2, client_entry_id: cid() }]),
+    (e) => e.code === "session_paused"
+  );
+  await assert.rejects(updateSession(db, COACH, session.id, { action: "pause" }));
+  const resumed = await updateSession(db, COACH, session.id, { action: "resume" });
+  assert.equal(resumed.session.status, "in_progress");
+  await addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: false, seq: 2, client_entry_id: cid() }]);
+  await updateSession(db, COACH, session.id, { action: "pause" });
+  const done = await updateSession(db, COACH, session.id, { action: "finish" });
+  assert.equal(done.session.status, "completed");
+  assert.equal(done.entries.filter((e) => !e.voided_at).length, 2);
+});
+
+test("cancelar conserva los registros y no se puede reactivar", async () => {
+  const db = seed();
+  const { session } = await createSession(db, COACH, { player_ids: [P1] });
+  await addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 1, client_entry_id: cid() }]);
+  const res = await updateSession(db, COACH, session.id, { action: "cancel" });
+  assert.equal(res.session.status, "cancelled");
+  assert.ok(res.session.cancelled_at);
+  assert.equal(res.entries.length, 1);
+  await assert.rejects(updateSession(db, COACH, session.id, { action: "resume" }));
+  await assert.rejects(updateSession(db, COACH, session.id, { action: "unarchive" }));
+  await assert.rejects(addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 2, client_entry_id: cid() }]));
+  // Un lector no puede cancelar.
+  const other = await createSession(db, COACH, { player_ids: [P1] });
+  await assert.rejects(updateSession(db, VIEWER, other.session.id, { action: "cancel" }));
+});
+
+test("estaciones: se valida station_key contra la configuración de la sesión", async () => {
+  const db = seed();
+  const { session } = await createSession(db, COACH, { player_ids: [P1, P2], session_mode: "stations", config: STATIONS });
+  await addEntries(db, COACH, session.id, [
+    { entry_type: "shot", player_id: P1, zone_id: "t3_corner_l", made: true, seq: 1, station_key: "e1", client_entry_id: cid() },
+    { entry_type: "series", player_id: P2, zone_id: "ft", attempts: 5, made: 4, station_key: "e2", client_entry_id: cid() },
+    { entry_type: "shot", player_id: P2, zone_id: "rim", made: true, seq: 2, client_entry_id: cid() }
+  ]);
+  const { entries } = await loadSession(db, COACH, session.id);
+  assert.deepEqual(entries.map((e) => e.station_key), ["e1", "e2", null]);
+  await assert.rejects(
+    addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 3, station_key: "e9", client_entry_id: cid() }])
+  );
+  await assert.rejects(
+    addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 3, station_key: "Mala clave", client_entry_id: cid() }])
+  );
+});
+
+test("duplicar copia modalidad y configuración, nunca resultados", async () => {
+  const db = seed();
+  const { session } = await createSession(db, COACH, { player_ids: [P1, P2], session_mode: "stations", config: STATIONS });
+  await addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "t3_corner_l", made: true, seq: 1, station_key: "e1", client_entry_id: cid() }]);
+  const copy = await duplicateSession(db, COACH, session.id);
+  assert.equal(copy.session.session_mode, "stations");
+  assert.deepEqual(copy.session.config, session.config);
+  assert.equal(copy.entries.length, 0);
+});
+
+test("sin la migración 018: se detecta, se crea igual sin configuración y no se puede pausar", async () => {
+  const db = seed();
+  db.dropColumn("shooting_sessions", "session_mode");
+  assert.deepEqual(await schemaStatus(db), { installed: true, registro: false });
+  const features = { registro: false };
+  const { session } = await createSession(db, COACH, { player_ids: [P1], session_mode: "stations", config: STATIONS, client_request_id: REQ }, { features });
+  const row = db.tables.shooting_sessions.find((s) => s.id === session.id);
+  assert.equal(row.session_mode, undefined);
+  assert.equal(row.config, undefined);
+  assert.equal(row.client_request_id, undefined);
+  await assert.rejects(updateSession(db, COACH, session.id, { action: "pause" }, { features }), (e) => e.code === "registro_not_installed");
+  await assert.rejects(updateSession(db, COACH, session.id, { action: "cancel" }, { features }), (e) => e.code === "registro_not_installed");
+});
+
+test("con la migración 018 instalada, schemaStatus lo informa", async () => {
+  assert.deepEqual(await schemaStatus(seed()), { installed: true, registro: true });
+});
+
+test("si la base rechaza las columnas de 018 al crear, el aviso nombra la 018", async () => {
+  const db = seed();
+  const realFrom = db.from;
+  db.from = (table) => {
+    const b = realFrom(table);
+    if (table !== "shooting_sessions") return b;
+    const insert = b.insert;
+    b.insert = (row) => (row.session_mode ? { select: () => ({ single: async () => ({ data: null, error: { code: "42703", message: "column shooting_sessions.session_mode does not exist" } }) }) } : insert(row));
+    return b;
+  };
+  await assert.rejects(createSession(db, COACH, { player_ids: [P1], session_mode: "individual" }), (e) => e.code === "registro_not_installed");
+});
