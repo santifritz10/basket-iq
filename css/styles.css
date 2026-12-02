@@ -1,15 +1,15 @@
 /* ===== Basket Lab — Base ===== */
 :root {
     --bg-dark: #0d0d0f;
-    --bg-content: #12121a;
-    --sidebar-bg: #16161e;
+    --bg-content: #131313;
+    --sidebar-bg: #171717;
     --sidebar-border: rgba(255, 152, 0, 0.15);
     --accent: #ff9800;
     --accent-soft: #ffb74d;
     --accent-deep: #e65100;
     --text: #e8e8ec;
     --text-muted: #9a9aa8;
-    --card-bg: #1a1a24;
+    --card-bg: #1b1b1b;
     --card-border: rgba(255, 255, 255, 0.06);
     --radius: 10px;
     --radius-sm: 6px;
@@ -880,7 +880,7 @@ body {
 
 /* Redes sociales dashboard */
 .dashboard-card-social {
-    background: linear-gradient(145deg, rgba(255, 152, 0, 0.12), rgba(26, 26, 36, 0.95));
+    background: linear-gradient(145deg, rgba(255, 152, 0, 0.12), rgba(27, 27, 27, 0.95));
     border-color: rgba(255, 152, 0, 0.24);
 }
 
@@ -1005,12 +1005,12 @@ body {
 
 /* ===== Restored UI baseline (post-migration stable look) ===== */
 :root {
-    --bg-dark: #090e18;
-    --bg-content: #0e1524;
-    --sidebar-bg: rgba(12, 18, 32, 0.82);
-    --sidebar-border: rgba(89, 111, 160, 0.25);
-    --card-bg: rgba(17, 27, 44, 0.78);
-    --card-border: rgba(123, 148, 201, 0.2);
+    --bg-dark: #0e0e0e;
+    --bg-content: #151515;
+    --sidebar-bg: rgba(18, 18, 18, 0.82);
+    --sidebar-border: rgba(150, 150, 150, 0.25);
+    --card-bg: rgba(26, 26, 26, 0.78);
+    --card-border: rgba(150, 150, 150, 0.2);
     --text: #e8eefb;
     --text-muted: #a4b2cf;
     --accent: #ff8b2b;
@@ -1021,8 +1021,8 @@ body {
 body.app-body {
     background:
         radial-gradient(1100px 600px at -10% -20%, rgba(255, 139, 43, 0.13), transparent 60%),
-        radial-gradient(1200px 700px at 110% 120%, rgba(74, 118, 255, 0.16), transparent 62%),
-        linear-gradient(180deg, #090e18 0%, #070b14 100%);
+        radial-gradient(1200px 700px at 110% 120%, rgba(150, 150, 150, 0.04), transparent 62%),
+        linear-gradient(180deg, #0e0e0e 0%, #0b0b0b 100%);
 }
 
 .container {
@@ -1043,14 +1043,14 @@ body.app-body {
     -webkit-backdrop-filter: blur(14px);
     border: 1px solid var(--sidebar-border);
     box-shadow: 0 16px 34px rgba(0, 0, 0, 0.38);
-    background: linear-gradient(180deg, rgba(14, 23, 42, 0.94) 0%, rgba(9, 17, 33, 0.9) 100%);
+    background: linear-gradient(180deg, rgba(22, 22, 22, 0.94) 0%, rgba(16, 16, 16, 0.9) 100%);
 }
 
 .sidebar-brand {
     margin: 0 14px 12px;
     padding: 12px;
     border-radius: 14px;
-    border: 1px solid rgba(123, 148, 201, 0.18);
+    border: 1px solid rgba(150, 150, 150, 0.18);
     background: rgba(255, 255, 255, 0.03);
 }
 
@@ -1138,11 +1138,11 @@ body.app-body {
 
 .content {
     border-radius: 18px;
-    border: 1px solid rgba(123, 148, 201, 0.18);
+    border: 1px solid rgba(150, 150, 150, 0.18);
     background:
         radial-gradient(900px 500px at 100% -10%, rgba(255, 139, 43, 0.08), transparent 62%),
-        radial-gradient(800px 500px at -10% 120%, rgba(91, 124, 255, 0.1), transparent 62%),
-        linear-gradient(165deg, rgba(11, 20, 36, 0.95), rgba(7, 14, 27, 0.92));
+        radial-gradient(800px 500px at -10% 120%, rgba(150, 150, 150, 0.01), transparent 62%),
+        linear-gradient(165deg, rgba(19, 19, 19, 0.95), rgba(13, 13, 13, 0.92));
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
     padding: 24px;
     position: relative;
@@ -1191,8 +1191,8 @@ body.app-body {
     z-index: 0;
     pointer-events: none;
     background:
-        linear-gradient(180deg, rgba(8, 12, 21, 0.62) 0%, rgba(7, 11, 20, 0.78) 100%),
-        radial-gradient(120% 120% at 50% 0%, rgba(255, 139, 43, 0.08), rgba(7, 11, 20, 0.1) 55%, rgba(7, 11, 20, 0.22) 100%);
+        linear-gradient(180deg, rgba(12, 12, 12, 0.62) 0%, rgba(11, 11, 11, 0.78) 100%),
+        radial-gradient(120% 120% at 50% 0%, rgba(255, 139, 43, 0.08), rgba(11, 11, 11, 0.1) 55%, rgba(11, 11, 11, 0.22) 100%);
 }
 
 .dashboard > * {
@@ -1222,8 +1222,8 @@ body.app-body {
     height: 38px;
     padding: 0 12px;
     border-radius: 10px;
-    border: 1px solid rgba(123, 148, 201, 0.26);
-    background: rgba(9, 15, 27, 0.75);
+    border: 1px solid rgba(150, 150, 150, 0.26);
+    background: rgba(15, 15, 15, 0.75);
     color: var(--text);
 }
 
@@ -1247,7 +1247,7 @@ body.app-body {
     align-items: center;
     gap: 10px;
     padding: 6px 10px 6px 6px;
-    border: 1px solid rgba(123, 148, 201, 0.24);
+    border: 1px solid rgba(150, 150, 150, 0.24);
     border-radius: 12px;
     background: rgba(255, 255, 255, 0.03);
     color: inherit;
@@ -1365,7 +1365,7 @@ body.app-body {
 
 .dashboard-card--support {
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
-    border-color: rgba(123, 148, 201, 0.14);
+    border-color: rgba(150, 150, 150, 0.14);
 }
 
 .quick-action-btn {
@@ -1480,7 +1480,7 @@ body.app-body {
 
 .fundamentos-mega-col {
     padding: 14px 14px 12px;
-    border: 1px solid rgba(123, 148, 201, 0.2);
+    border: 1px solid rgba(150, 150, 150, 0.2);
     border-radius: 12px;
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(255, 139, 43, 0.05));
 }
@@ -1508,8 +1508,8 @@ body.app-body {
 
 .fundamentos-mega-link {
     appearance: none;
-    border: 1px solid rgba(123, 148, 201, 0.28);
-    background: rgba(12, 20, 35, 0.8);
+    border: 1px solid rgba(150, 150, 150, 0.28);
+    background: rgba(19, 19, 19, 0.8);
     color: #eaf1ff;
     border-radius: 999px;
     padding: 7px 10px;
@@ -1539,7 +1539,7 @@ body.app-body {
 }
 
 .fundamentos-subcat-card {
-    border: 1px solid rgba(123, 148, 201, 0.24);
+    border: 1px solid rgba(150, 150, 150, 0.24);
     border-radius: 12px;
     padding: 14px 12px;
     background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(255, 139, 43, 0.06));
@@ -1576,7 +1576,7 @@ body.app-body {
 :root {
     --btn-text-dark: #1d1206;
     --btn-secondary-bg: rgba(255, 255, 255, 0.06);
-    --btn-secondary-border: rgba(123, 148, 201, 0.3);
+    --btn-secondary-border: rgba(150, 150, 150, 0.3);
     --btn-secondary-hover: rgba(255, 255, 255, 0.1);
     --btn-danger-bg: linear-gradient(130deg, rgba(255, 87, 87, 0.24), rgba(255, 60, 60, 0.2));
     --btn-danger-border: rgba(255, 108, 108, 0.4);
@@ -1661,7 +1661,7 @@ body.app-body {
 
 .quick-action-btn {
     border-radius: 10px;
-    border: 1px solid rgba(123, 148, 201, 0.24);
+    border: 1px solid rgba(150, 150, 150, 0.24);
     background: linear-gradient(150deg, rgba(255, 255, 255, 0.055), rgba(255, 139, 43, 0.09));
 }
 
@@ -1870,7 +1870,7 @@ button:focus-visible,
     font-size: 0.88rem;
     line-height: 1.45;
     color: var(--text);
-    background: rgba(30, 58, 95, 0.12);
+    background: rgba(55, 55, 55, 0.12);
     border-left: 3px solid var(--accent);
     border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
     white-space: pre-wrap;
@@ -2975,7 +2975,7 @@ button:focus-visible,
 }
 
 .sh-court-card {
-    background: linear-gradient(165deg, rgba(255, 152, 0, 0.12), rgba(20, 20, 28, 0.96));
+    background: linear-gradient(165deg, rgba(255, 152, 0, 0.12), rgba(21, 21, 21, 0.96));
     border: 1px solid rgba(255, 152, 0, 0.22);
     border-radius: 16px;
     padding: 12px;
@@ -3430,7 +3430,7 @@ button:focus-visible,
     padding: 8px;
     border-radius: 12px;
     border: 1px solid var(--card-border);
-    background: #12141b;
+    background: #141414;
     box-shadow: 0 14px 28px rgba(0, 0, 0, 0.4);
 }
 
@@ -3852,9 +3852,9 @@ button:focus-visible,
 }
 
 .shx-btn-miss {
-    background: #2b2f38;
+    background: #2f2f2f;
     color: #f3f4f6;
-    border: 1px solid #404756;
+    border: 1px solid #474747;
 }
 
 .shx-btn-undo-make {
@@ -3966,7 +3966,7 @@ button:focus-visible,
     min-height: 44px;
     border-radius: 10px;
     border: 1px solid var(--card-border);
-    background: #151822;
+    background: #181818;
     color: var(--text);
     padding: 10px 12px;
 }
@@ -4037,12 +4037,12 @@ button:focus-visible,
 
 /* ===== UI Premium Skin (inspirado en dashboard deportivo moderno) ===== */
 :root {
-    --bg-dark: #090e18;
-    --bg-content: #0e1524;
-    --sidebar-bg: rgba(12, 18, 32, 0.82);
-    --sidebar-border: rgba(89, 111, 160, 0.25);
-    --card-bg: rgba(17, 27, 44, 0.78);
-    --card-border: rgba(123, 148, 201, 0.2);
+    --bg-dark: #0e0e0e;
+    --bg-content: #151515;
+    --sidebar-bg: rgba(18, 18, 18, 0.82);
+    --sidebar-border: rgba(150, 150, 150, 0.25);
+    --card-bg: rgba(26, 26, 26, 0.78);
+    --card-border: rgba(150, 150, 150, 0.2);
     --text: #e8eefb;
     --text-muted: #a4b2cf;
     --accent: #ff8b2b;
@@ -4053,8 +4053,8 @@ button:focus-visible,
 body.app-body {
     background:
         radial-gradient(1100px 600px at -10% -20%, rgba(255, 139, 43, 0.13), transparent 60%),
-        radial-gradient(1200px 700px at 110% 120%, rgba(74, 118, 255, 0.16), transparent 62%),
-        linear-gradient(180deg, #090e18 0%, #070b14 100%);
+        radial-gradient(1200px 700px at 110% 120%, rgba(150, 150, 150, 0.04), transparent 62%),
+        linear-gradient(180deg, #0e0e0e 0%, #0b0b0b 100%);
 }
 
 .container {
@@ -4078,7 +4078,7 @@ body.app-body {
     margin: 0 14px 12px;
     padding: 12px;
     border-radius: 14px;
-    border: 1px solid rgba(123, 148, 201, 0.18);
+    border: 1px solid rgba(150, 150, 150, 0.18);
     background: rgba(255, 255, 255, 0.03);
 }
 
@@ -4127,8 +4127,8 @@ body.app-body {
 
 .content {
     border-radius: 18px;
-    border: 1px solid rgba(123, 148, 201, 0.18);
-    background: linear-gradient(165deg, rgba(11, 20, 36, 0.94), rgba(9, 15, 28, 0.88));
+    border: 1px solid rgba(150, 150, 150, 0.18);
+    background: linear-gradient(165deg, rgba(19, 19, 19, 0.94), rgba(15, 15, 15, 0.88));
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.32);
     padding: 24px;
 }
@@ -4184,8 +4184,8 @@ input,
 select,
 textarea {
     border-radius: 10px;
-    border: 1px solid rgba(123, 148, 201, 0.28);
-    background: rgba(11, 18, 31, 0.82);
+    border: 1px solid rgba(150, 150, 150, 0.28);
+    background: rgba(17, 17, 17, 0.82);
     color: var(--text);
 }
 
@@ -4230,7 +4230,7 @@ table th {
 
 .sidebar {
     background:
-        linear-gradient(180deg, rgba(14, 23, 42, 0.94) 0%, rgba(9, 17, 33, 0.9) 100%);
+        linear-gradient(180deg, rgba(22, 22, 22, 0.94) 0%, rgba(16, 16, 16, 0.9) 100%);
 }
 
 .sidebar-submenu li {
@@ -4246,8 +4246,8 @@ table th {
     position: relative;
     background:
         radial-gradient(900px 500px at 100% -10%, rgba(255, 139, 43, 0.08), transparent 62%),
-        radial-gradient(800px 500px at -10% 120%, rgba(91, 124, 255, 0.1), transparent 62%),
-        linear-gradient(165deg, rgba(11, 20, 36, 0.95), rgba(7, 14, 27, 0.92));
+        radial-gradient(800px 500px at -10% 120%, rgba(150, 150, 150, 0.01), transparent 62%),
+        linear-gradient(165deg, rgba(19, 19, 19, 0.95), rgba(13, 13, 13, 0.92));
 }
 
 .content::before {
@@ -4277,7 +4277,7 @@ table th {
 .dashboard-card,
 .entrenamiento-card,
 .planificacion-anual-card {
-    background: linear-gradient(165deg, rgba(23, 33, 54, 0.75), rgba(17, 26, 43, 0.8));
+    background: linear-gradient(165deg, rgba(32, 32, 32, 0.75), rgba(25, 25, 25, 0.8));
 }
 
 .quick-action-btn {
@@ -4373,7 +4373,7 @@ table th {
     border: 1px solid var(--card-border);
     border-radius: 18px;
     padding: 16px;
-    background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(91, 124, 255, 0.08));
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.03), rgba(150, 150, 150, 0.008));
     margin-bottom: 14px;
 }
 
@@ -4425,7 +4425,7 @@ table th {
     font-weight: 800;
     font-size: 0.82rem;
     color: #d6deef;
-    background: linear-gradient(140deg, rgba(91, 124, 255, 0.22), rgba(255, 139, 43, 0.14));
+    background: linear-gradient(140deg, rgba(150, 150, 150, 0.022), rgba(255, 139, 43, 0.14));
 }
 
 .player-profile-photo,
@@ -4771,8 +4771,8 @@ table th {
 :root {
     --surface-soft: rgba(255, 255, 255, 0.02);
     --surface-soft-strong: rgba(255, 255, 255, 0.035);
-    --divider-soft: rgba(123, 148, 201, 0.16);
-    --divider-faint: rgba(123, 148, 201, 0.1);
+    --divider-soft: rgba(150, 150, 150, 0.16);
+    --divider-faint: rgba(150, 150, 150, 0.1);
 }
 
 /* Keep visual structure with spacing + subtle surfaces */
@@ -4874,8 +4874,8 @@ table th {
 
 .dashboard::after {
     background:
-        linear-gradient(180deg, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.82) 100%),
-        radial-gradient(120% 120% at 50% 0%, rgba(255, 139, 43, 0.04), rgba(7, 11, 20, 0.09) 55%, rgba(7, 11, 20, 0.24) 100%);
+        linear-gradient(180deg, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.82) 100%),
+        radial-gradient(120% 120% at 50% 0%, rgba(255, 139, 43, 0.04), rgba(11, 11, 11, 0.09) 55%, rgba(11, 11, 11, 0.24) 100%);
 }
 
 /* Dashboard structure: clear left/right balance */
@@ -5552,7 +5552,7 @@ table th {
 #content > .sh-wrap .toolbar-button,
 #content > .shx-wrap .toolbar-button {
     border-radius: 10px !important;
-    border: 1px solid rgba(123, 148, 201, 0.28) !important;
+    border: 1px solid rgba(150, 150, 150, 0.28) !important;
     background: rgba(255, 255, 255, 0.04) !important;
     color: #edf3ff !important;
     box-shadow: none !important;
@@ -5958,7 +5958,7 @@ body.app-body::after {
 
 /* ===== Neutralize remaining blue tones (black/zinc) ===== */
 :root {
-    --bg-content: #0b0b0b !important;
+    --bg-content: #111111 !important;
     --card-bg: #111111 !important;
     --card-border: #27272a !important;
     --sidebar-border: #27272a !important;
