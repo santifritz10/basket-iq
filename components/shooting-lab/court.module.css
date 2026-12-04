@@ -707,9 +707,15 @@
   }
 }
 
+/* Pantallas táctiles: todo control del modo cancha mide 44 px o más (sección 34). */
 @media (pointer: coarse) {
   .keys {
     display: none;
+  }
+  .topBtn,
+  .tag,
+  .modeBtn {
+    min-height: 44px;
   }
 }
 

@@ -153,3 +153,56 @@ Sin migraciones. El vínculo de Season Lab vive en `annual_plans` (campo aditivo
 
 - `tests/shooting-lab-ecosistema.test.mjs` (16): historial y CSV, resumen del perfil, `loadProfile`, vínculo del ciclo (guarda y vuelve a leer igual), previsto vs realizado con permisos y sin escrituras, informes, asistente (sin nombres, claves validadas, límite).
 - `tests/e2e/shooting-lab/suite-etapa5.cjs` (33, escenario `ecosistema`): historial, perfil, los tres informes con PDF, asistente sin clave de Gemini, Season Lab real guardando el vínculo, celular.
+
+## Etapa 6 — Validación (rendimiento, seguridad, responsive, accesibilidad, regresión)
+
+### Rendimiento
+
+PostgREST devuelve como máximo 1000 filas por consulta. Varias lecturas no paginaban y se cortaban en silencio. Ahora todas usan `fetchAll` (páginas de 1000 con orden estable) y las listas `in (…)` van en tandas de 100 ids (`chunks`), así la URL no crece con el plantel.
+
+| Lectura | Antes | Ahora |
+| --- | --- | --- |
+| `loadSession` (registros de una sesión grupal grande) | se cortaba en 1000 tiros | completa, ordenada por `recorded_at, id` |
+| `refreshZonesCache` (resumen guardado de la sesión) | contaba solo los primeros 1000 | cuenta todo; columnas mínimas |
+| `loadHomeSummary` | vínculos, sesiones y objetivos sin paginar | paginado y en tandas; `truncated` real |
+| `loadRoster` (FG 30 días del plantel) | porcentajes incompletos y contaba canceladas | paginado; sin canceladas, archivadas ni borradores |
+| `loadProfile`, `loadOverview` (objetivos), `accessMap`, `listPlayersForLab`, `season-core` | sin paginar / `in` sin límite | paginado y en tandas |
+
+Índices: los existentes cubren las consultas (`player_members` por usuario y jugador, `shooting_session_players` por jugador, `shooting_entries` por sesión y jugador, `player_goals` por jugador, `training_routines` por dueño). No hace falta una migración de índices. No hay imágenes en base64 guardadas. El inicio sigue sin cargar registros individuales.
+
+### Seguridad
+
+- Cada ruta de `app/api/shooting-lab` pasa por `withLabUser` (sesión obligatoria) y delega en el servicio con el id del usuario. Ninguna ruta toca la base ni claves directamente (prueba estática).
+- Permisos con datos: un entrenador sin acceso no ve sesiones, perfiles ni datos del ciclo ajenos y no puede registrar. Un lector ve solo a su jugador y sus registros, y no puede registrar ni crear sesiones.
+- La clave de Gemini y el service role no aparecen en código del navegador.
+- `shooting_session_legacy_id_map` era la única tabla de Shooting Lab sin RLS. La migración **020** (opcional, no destructiva, con verificación y reversión) la activa sin políticas: solo la usa el servidor.
+- Dependencias: `next` 15.5.14 → 15.5.29 (parche, mismo major, vía `npm audit fix` sin `--force`). Quedan dos avisos que solo se resuelven con cambios de versión mayor: `zod` 3 → 4 (lo usan la validación del asistente y las rutas de datos) y el `postcss` interno de Next (solo en el build). Quedan documentados; no se actualizan sin pruebas propias.
+
+### Responsive y accesibilidad
+
+- `tests/e2e/shooting-lab/suite-etapa6.cjs` recorre 9 pantallas (inicio, registrar, análisis, rutinas, plan sugerido, historial, informe, perfil y plantel) en 6 tamaños: escritorio 1440, notebook 1280×800, tablet horizontal y vertical, celular y celular chico de 360 px. Comprueba que nada desborde a lo ancho y que no haya errores en la consola.
+- Modo cancha: la grilla de zonas entra completa, Convertido y Fallado se ven sin desplazar y miden 44 px o más. En pantallas táctiles todos los botones del modo cancha (Progreso, Pausar, Finalizar, Salir, etiquetas y Tiro a tiro/Serie) miden ahora 44 px o más; antes medían 36 a 40 px (`court.module.css`, `@media (pointer: coarse)`).
+- axe-core (WCAG 2.1 A y AA) en las 9 pantallas y en el modo cancha: sin problemas graves ni críticos. `axe-core` se agregó solo como dependencia de desarrollo.
+- Teclado: el foco se ve en la navegación, Enter abre el área y un tiro se registra sin mouse. La zona elegida se anuncia con `aria-pressed` y los resultados se leen en texto, no solo con color.
+
+### Pruebas obligatorias (sección 36)
+
+| # | Prueba | Dónde |
+| --- | --- | --- |
+| 1–2 | Entrar desde la sidebar; layout principal | `suite.cjs` 1, 1b, 2, 2b–2d |
+| 3–5 | Sin sesiones, con pendiente, con finalizadas | `suite.cjs` 3, 4, 5 |
+| 6–9 | Individual, convertidos/fallados, deshacer, serie | `suite-etapa2.cjs` 6–9 |
+| 10–12 | Grupal, resultados independientes, cambiar de jugador | `suite-etapa2.cjs` 10–12 |
+| 13–16 | Pausar/reanudar, recargar, finalizar, no reactivar | `suite-etapa2.cjs` 13–16; `suite.cjs` 15–16 |
+| 17–21 | Estadísticas, período, mapa, libres aparte, comparar períodos | `suite-etapa3.cjs`; libres: `shooting-lab-analisis.test.mjs` |
+| 22–24 | Rutina, ejercicios de la Academia, a Training Lab | `suite-etapa4.cjs` 5–10, 23–27 |
+| 25 | Descargar el entrenamiento con pizarras | Las copias llevan la pizarra (`suite-etapa4.cjs` 26) y la descarga la incluye (`training-pdf.test.mjs`) |
+| 26 | Evolución desde el perfil | `suite-etapa5.cjs` 7–11 |
+| 27 | Permisos | `shooting-lab-validacion.test.mjs`, `shooting-lab-core.test.mjs` |
+| 28 | Datos históricos | `suite.cjs` 5c–5d, `suite-etapa3.cjs` 1 |
+| 29 | Celular y tablet | `suite-etapa6.cjs` (6 tamaños) y las secciones de celular de cada suite |
+| 30 | Sin regresiones en otros módulos | `npm test` completo; `suite-etapa6.cjs` (Season Lab, Training Lab, Academia) |
+
+### Hallazgo fuera del alcance
+
+`app/page.js` arma el script `sidebar-ui-enhancer` con comillas sin escapar en el enlace de «Seguimiento de Jugadores» (desde el commit «arreglos bugs en players»). El script no llega a ejecutarse y el navegador registra `SyntaxError … appendChild`. No se corrige acá: arreglarlo activaría un código viejo que reescribe la barra lateral, y la navegación actual la maneja el AppShell. Las suites lo filtran con nombre propio. Conviene decidir aparte si se borra ese script.

@@ -52,6 +52,12 @@ Ejecutar en **Supabase SQL Editor** en este orden:
   no cambia sesiones ni registros existentes. Sin esta migración Shooting Lab sigue funcionando,
   pero sin pausar/cancelar, sin estaciones y sin guardar la configuración del asistente.
   Verificación: `018-shooting-lab-registro-verificacion.sql`. Reversión: `018-shooting-lab-registro-rollback.sql`.
+- `019-shooting-lab-rutinas.sql` — datos generales de las rutinas de lanzamiento en `training_routines`
+  (`details`, `module`, `template_key`, `source_routine_id`, `client_request_id`). Solo agrega.
+  Verificación y reversión en los archivos `-verificacion` y `-rollback`.
+- `020-shooting-lab-seguridad.sql` — activa RLS en `shooting_session_legacy_id_map` (la única tabla
+  sin RLS). Sin políticas: solo la usa el servidor. No toca filas.
+  Verificación: `020-shooting-lab-seguridad-verificacion.sql`. Reversión: `020-shooting-lab-seguridad-rollback.sql`.
 
 ## Jugadores Lab (desarrollo del jugador)
 
