@@ -1279,6 +1279,7 @@
             var q = ed.root.querySelector('.trl-lib input[name="q"]');
             if (q) setTimeout(function () { q.focus(); }, 60);
         }
+        consumeRoutineImport();
     }
 
     function editorTitle() { return ed.t.nombre || (ed.mode === "template" ? "Plantilla sin nombre" : "Entrenamiento sin nombre"); }
@@ -3293,7 +3294,7 @@
         host.api("/api/player-dev/planning").then(function (r) {
             var list = r.ok && r.data && Array.isArray(r.data.routines) ? r.data.routines.filter(function (x) { return !x.archived_at; }) : null;
             if (!list) { box.innerHTML = '<p class="ac-muted">No se pudieron leer las rutinas. Se crean en Jugadores Lab › Entrenamiento (necesita el modo de jugadores activo).</p>'; return; }
-            if (!list.length) { box.innerHTML = '<p class="ac-muted">Todavía no tenés rutinas. Se crean en Jugadores Lab › Entrenamiento, por ejemplo una rutina de lanzamiento por zonas.</p>'; return; }
+            if (!list.length) { box.innerHTML = '<p class="ac-muted">Todavía no tenés rutinas. Se crean en Shooting Lab › Rutinas (con ejercicios de la Academia) o en Jugadores Lab › Entrenamiento.</p>'; return; }
             box.innerHTML = '<p class="ac-muted">Se agrega una copia al bloque elegido. La rutina original y Shooting Lab no cambian, y los tiros que registres allá no se mezclan con la evaluación de esta sesión.</p><ul class="trl-routine-list">' + list.map(function (x, i) {
                 var items = Array.isArray(x.items) ? x.items : [];
                 var mins = items.reduce(function (s, it) { return s + (Number(it.minutes) || 0); }, 0);
@@ -3309,30 +3310,79 @@
         }).catch(function () { box.innerHTML = '<p class="ac-muted">Sin conexión: las rutinas se leen del servidor.</p>'; });
     }
 
-    function addRoutine(rt) {
-        if (!ed || !rt) return;
+    // Texto de trabajo de un ítem de rutina (series, descanso, zonas, meta): va a las observaciones de la copia.
+    function routineItemText(it) {
+        var zones = (Array.isArray(it.zone_ids) && it.zone_ids.length ? it.zone_ids : it.zone_id ? [it.zone_id] : []).map(function (z) { return C().shotZoneLabel(z) || z; });
+        var dose = it.sets && it.reps ? "Series: " + it.sets + " × " + it.reps + (it.rest_seconds ? " · Descanso " + it.rest_seconds + " s" : "") : it.attempts ? it.attempts + " lanzamientos" : "";
+        return [dose, zones.length ? "Zonas: " + zones.join(", ") : "", it.station ? "Estación: " + it.station : "", it.goal ? "Meta: " + it.goal : "", it.notes || ""].filter(Boolean).join("\n");
+    }
+
+    /**
+     * Agrega una copia de la rutina al entrenamiento abierto. opts.sectionId elige el bloque y
+     * opts.op identifica el pedido (desde Shooting Lab): el mismo op nunca se agrega dos veces.
+     */
+    function addRoutine(rt, opts) {
+        opts = opts || {};
+        if (!ed || !rt) return 0;
+        if (opts.op && (ed.t.bloques || []).some(function (b) { return b.rutina_ref && b.rutina_ref.op === opts.op; })) return 0;
         var before = C().clone(ed.t);
-        var sec = C().findSection(ed.t, ed.targetSection) || (ed.t.secciones || [])[0] || null;
+        var secs = ed.t.secciones || [];
+        // Desde Shooting Lab sin bloque elegido: «al final del entrenamiento» (el último bloque).
+        var sec = (opts.sectionId && C().findSection(ed.t, opts.sectionId)) || (opts.op ? secs[secs.length - 1] : C().findSection(ed.t, ed.targetSection) || secs[0]) || null;
         var t = ed.t;
-        var zoneTxt = function (it) { return [it.zone_id ? "Zona: " + (C().shotZoneLabel(it.zone_id) || it.zone_id) : "", it.attempts ? it.attempts + " lanzamientos" : ""].filter(Boolean).join(" · "); };
         var n = 0;
         (Array.isArray(rt.items) ? rt.items : []).forEach(function (it) {
             var hit = it.exercise_key ? catalog().byKey[it.exercise_key] : null;
+            var text = routineItemText(it);
             var block;
             if (hit) {
-                block = Ex().buildBlock(hit.item, { minutes: it.minutes || (hit.item.ex.meta.minutes ? hit.item.ex.meta.minutes[1] : 10), notes: it.notes || "", blockType: (sec && sec.tipo) || "ejercicio" });
+                block = Ex().buildBlock(hit.item, { minutes: it.minutes || (hit.item.ex.meta.minutes ? hit.item.ex.meta.minutes[1] : 10), notes: text, variantKey: it.variant_key || null, blockType: (sec && sec.tipo) || "ejercicio" });
                 block.play_ids = [];
             } else {
-                block = C().customItem({ titulo: it.title || "Ejercicio de la rutina", duracion_minutos: it.minutes || 10, tipo_bloque: (sec && sec.tipo) || "tiro", descripcion: [zoneTxt(it), it.notes || ""].filter(Boolean).join("\n") });
+                block = C().customItem({ titulo: it.title || "Ejercicio de la rutina", duracion_minutos: it.minutes || 10, tipo_bloque: (sec && sec.tipo) || "tiro", descripcion: text });
             }
             block.rutina_ref = { id: rt.id || null, nombre: String(rt.name || "").slice(0, 120) };
+            if (opts.op) block.rutina_ref.op = opts.op;
+            if (it.exercise_key) block.rutina_ref.ejercicio = it.exercise_key;
             block.added_at = new Date().toISOString();
             t = C().addItem(t, block, sec ? sec.id : null).training;
             n++;
         });
-        if (!n) { toast("Esa rutina no tiene ejercicios."); return; }
+        if (!n) { toast("Esa rutina no tiene ejercicios."); return 0; }
         commit(t, { lib: true });
-        toast("Rutina «" + rt.name + "» agregada (" + n + (n === 1 ? " ejercicio" : " ejercicios") + ").", { label: "Deshacer", run: function () { if (ed) commit(before, { lib: true }); } });
+        toast("Rutina «" + rt.name + "» agregada" + (sec ? " en «" + (sec.nombre || "el bloque") + "»" : "") + " (" + n + (n === 1 ? " ejercicio" : " ejercicios") + ").", { label: "Deshacer", run: function () { if (ed) commit(before, { lib: true }); } });
+        return n;
+    }
+
+    /**
+     * Shooting Lab › Rutina › «Añadir al entrenamiento» abre este editor con
+     * ?rutina=<id>&op=<uuid>[&parte=<bloque>]. Se lee una sola vez, se limpia la dirección y se agrega
+     * la copia (Training Lab es el único que escribe los entrenamientos).
+     */
+    function consumeRoutineImport() {
+        if (!ed || ed.mode !== "training" || !host.api) return;
+        var params;
+        try { params = new root.URLSearchParams(root.location.search); } catch (e) { return; }
+        var rid = params.get("rutina");
+        var op = params.get("op");
+        if (!rid || !op) return;
+        var part = params.get("parte");
+        try {
+            ["rutina", "op", "parte"].forEach(function (k) { params.delete(k); });
+            var qs = params.toString();
+            root.history.replaceState(root.history.state, "", root.location.pathname + (qs ? "?" + qs : "") + root.location.hash);
+        } catch (e) { /* sin historial: el op evita duplicar igual */ }
+        if (!/^[0-9a-f-]{36}$/i.test(rid) || !/^[0-9a-f-]{36}$/i.test(op)) return;
+        var trainingId = ed.t.id;
+        host.api("/api/player-dev/planning").then(function (r) {
+            if (!ed || String(ed.t.id) !== String(trainingId)) return;
+            var list = r.ok && r.data && Array.isArray(r.data.routines) ? r.data.routines : [];
+            var rt = list.filter(function (x) { return x.id === rid && !x.archived_at; })[0];
+            if (!rt) { toast("No encontramos esa rutina: puede haberse archivado."); return; }
+            if (!addRoutine(rt, { sectionId: part, op: op }) && (ed.t.bloques || []).some(function (b) { return b.rutina_ref && b.rutina_ref.op === op; })) {
+                toast("Esa rutina ya estaba agregada a este entrenamiento.");
+            }
+        }).catch(function () { toast("Sin conexión: no se pudo leer la rutina."); });
     }
 
     // ---------------- Copia para usar sin conexión ----------------

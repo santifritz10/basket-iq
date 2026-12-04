@@ -3,6 +3,9 @@ import { createSupabaseServiceServerClient } from "@/lib/server/supabase";
 import { playerDomainFlags } from "@/lib/server/player-domain-flags";
 import { recordActivityEvent } from "@/services/server/activity-service";
 import * as core from "@/lib/shooting/lab-core";
+import * as trainingCore from "@/lib/shooting/training-core";
+import { SHOOTING_AREAS, catalogList } from "@/lib/shooting/routines";
+import { LIBRARY_ARTICLES, getShootingCatalog } from "@/lib/server/academy-library";
 
 /**
  * Shooting Lab escribe solo en el modelo relacional. Si el modo relacional
@@ -129,4 +132,52 @@ export async function voidShootingLabEntry(userId, sessionId, entryId) {
 export async function getShootingAssessments(userId, playerId) {
   requireRelationalMode();
   return core.loadShootingAssessments(db(), userId, playerId);
+}
+
+// --- Etapa 4: rutinas, desafíos y plan sugerido ---
+// Las rutinas son las de training_routines (las mismas de Jugadores Lab y Training Lab) y los
+// desafíos son objetivos de player_goals: no hay estructuras paralelas.
+
+function trainingDeps() {
+  return { articles: LIBRARY_ARTICLES, catalog: getShootingCatalog() };
+}
+
+export function getShootingCatalogList() {
+  return { areas: SHOOTING_AREAS, exercises: catalogList(getShootingCatalog()) };
+}
+
+export function getShootingExercise(key) {
+  const entry = getShootingCatalog().find((x) => x.key === key);
+  if (!entry) throw new core.LabError("Ese ejercicio no está en la Academia.", 404, "not_found");
+  return { exercise: entry };
+}
+
+export async function getShootingRoutines(userId) {
+  requireRelationalMode();
+  return trainingCore.loadShootingRoutines(db(), userId, { catalog: getShootingCatalog() });
+}
+
+export async function createShootingRoutine(userId, body) {
+  requireRelationalMode();
+  return trainingCore.createShootingRoutine(db(), userId, body, trainingDeps());
+}
+
+export async function updateShootingRoutine(userId, routineId, body) {
+  requireRelationalMode();
+  return trainingCore.updateShootingRoutine(db(), userId, routineId, body, trainingDeps());
+}
+
+export async function duplicateShootingRoutine(userId, routineId, body) {
+  requireRelationalMode();
+  return trainingCore.duplicateShootingRoutine(db(), userId, routineId, body, trainingDeps());
+}
+
+export async function getShootingChallenges(userId, playerId) {
+  requireRelationalMode();
+  return trainingCore.loadChallenges(db(), userId, playerId);
+}
+
+export async function getShootingPlan(userId, playerId, query) {
+  requireRelationalMode();
+  return trainingCore.suggestPlan(db(), userId, playerId, query, { catalog: getShootingCatalog() });
 }

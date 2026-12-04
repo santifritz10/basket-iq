@@ -205,6 +205,11 @@ export function createFakeDb(seed = {}) {
         const missing = selectCols.split(",").map((c) => c.trim()).find((c) => missingColumns.has(`${table}.${c}`));
         if (missing) return { data: null, error: { code: "42703", message: `column ${table}.${missing} does not exist` } };
       }
+      if ((op === "insert" || op === "upsert" || op === "update") && missingColumns.size) {
+        const keys = (Array.isArray(payload) ? payload : [payload]).flatMap((x) => Object.keys(x || {}));
+        const missing = keys.find((c) => missingColumns.has(`${table}.${c}`));
+        if (missing) return { data: null, error: { code: "PGRST204", message: `Could not find the '${missing}' column of '${table}' in the schema cache` } };
+      }
       if (op === "insert" || op === "upsert") {
         const r = insertRows(table, payload, { upsert: op === "upsert", onConflict: options.onConflict, ignoreDuplicates: options.ignoreDuplicates });
         if (r.error) return r;

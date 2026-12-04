@@ -41,10 +41,17 @@ export default function SessionWizard({ players, preset, features, onCancel, onC
   const [selected, setSelected] = useState(() => (preset?.player_ids || []).filter((id) => allowed.has(id)));
   const [filter, setFilter] = useState("");
   const [group, setGroup] = useState("");
-  const [nombre, setNombre] = useState("");
+  const [nombre, setNombre] = useState(() => (preset?.routine?.name ? `${preset.routine.name} ${defaultName(today, "routine").split(" ").pop()}`.slice(0, 120) : ""));
   const [fecha, setFecha] = useState(today);
   const [notes, setNotes] = useState(preset?.notes || "");
-  const [config, setConfig] = useState({ goal: preset?.mode === "evaluation" ? "technical" : "free" });
+  const [config, setConfig] = useState(() => {
+    // Desde Rutinas › «Iniciar sesión»: la rutina ya viene elegida (con sus estaciones).
+    if (preset?.routine?.id) {
+      const stations = stationsFromRoutine(preset.routine);
+      return { goal: "routine", routine_ref: { id: preset.routine.id, name: preset.routine.name }, ...(stations.length ? { stations } : {}) };
+    }
+    return { goal: preset?.mode === "evaluation" ? "technical" : "free" };
+  });
   const [routines, setRoutines] = useState({ loading: false, list: [], error: null, loaded: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);

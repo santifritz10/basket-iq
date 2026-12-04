@@ -109,3 +109,24 @@ sesiones con aviso visible (`meta.truncated`).
 
 ### Sin migraciones
 La etapa 3 no agrega columnas ni tablas.
+
+## Etapa 4 — Rutinas, constructor, desafíos, plan sugerido, Academia y Training Lab
+
+### Qué cambia
+
+- **Rutinas** (`Shooting Lab › Rutinas`): pestañas Mis rutinas, Modelos, Desafíos y Plan sugerido (`?view=rutinas&tab=…`). Las rutinas son las mismas de `training_routines` (Jugadores Lab y Training Lab las siguen leyendo); no hay una biblioteca paralela.
+- **Constructor** (`components/shooting-lab/RoutineBuilder.js`): ejercicios de la Academia (catálogo de lanzamiento de `lib/server/academy-library.js`, clave estable `artículo:ejercicio`) o propios; series, intentos, descansos, zonas, estación, meta, variante de dificultad de la Academia; reordenar. Resumen con duración estimada, intentos por jugador, estaciones, material y compatibilidad con jugadores y aros. Las estimaciones se rotulan como tales.
+- **Modelos** (`ROUTINE_MODELS` en `lib/shooting/routines.js`): diez, solo con ejercicios que existen. «Tiro después de bloqueo» declara que la Academia no tiene ese ejercicio.
+- **Desafíos**: son objetivos de `player_goals` con métricas de lanzamiento nuevas (`shoot.made`, `shoot.three_made`, `shoot.zone_made:<zona>`, `shoot.eval_fg_pct`, `shoot.tag_pct:<característica>`). Progreso con lo registrado; nunca se cumplen solos; sin rankings. Las sesiones canceladas ya no cuentan para los objetivos.
+- **Plan sugerido** (`lib/shooting/plan.js`): reglas explícitas (medir antes de corregir con poca muestra, objetivos primero, zonas por debajo de la referencia con muestra suficiente, contexto recepción/dribbling, tiros libres, mantenimiento), filtrado por nivel, jugadores, aros y tiempo. Editable; solo se guarda si el entrenador lo pide (como rutina).
+- **Training Lab**: «Añadir al entrenamiento» abre el editor con `?rutina=&op=&parte=`; Training Lab agrega copias editables (con pizarra, objetivos, correcciones, series y zonas en observaciones) en el bloque elegido. El `op` evita duplicar si se repite la confirmación. `rutina_ref` guarda la rutina y el ejercicio de la Academia.
+- **Sesión desde una rutina**: «Iniciar sesión» abre el asistente con la rutina y sus estaciones ya elegidas.
+
+### Persistencia — migración 019 (aditiva)
+
+`docs/sql/019-shooting-lab-rutinas.sql` agrega a `training_routines` `details`, `module`, `template_key`, `source_routine_id` y `client_request_id` (índice único por dueño). Sin la 019 las rutinas se guardan igual (nombre y ejercicios) y la app avisa. Verificación y reversión en los archivos `-verificacion` y `-rollback` (la reversión se niega si las columnas tienen datos).
+
+### Pruebas
+
+- `tests/shooting-lab-rutinas.test.mjs` (13): catálogo y modelos, validación, resumen, estaciones, plan, métricas de desafíos, idempotencia y la 019 ausente.
+- `tests/e2e/shooting-lab/suite-etapa4.cjs` (30, escenario `rutinas`): incluye Training Lab real (sin CDN) recibiendo la rutina sin duplicar.

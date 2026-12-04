@@ -13,7 +13,7 @@ export class ApiError extends Error {
 async function call(path, { method = "GET", body } = {}) {
   let res;
   try {
-    res = await fetch(`/api/shooting-lab${path}`, {
+    res = await fetch(path.startsWith("/api/") ? path : `/api/shooting-lab${path}`, {
       method,
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
@@ -46,7 +46,19 @@ export const labApi = {
   duplicate: (id, body = {}) => call(`/sessions/${id}/duplicate`, { method: "POST", body }),
   remove: (id, confirmName) => call(`/sessions/${id}`, { method: "DELETE", body: { confirm_name: confirmName } }),
   addEntries: (id, entries) => call(`/sessions/${id}/entries`, { method: "POST", body: { entries } }),
-  voidEntry: (id, entryId) => call(`/sessions/${id}/entries/${entryId}`, { method: "DELETE" })
+  voidEntry: (id, entryId) => call(`/sessions/${id}/entries/${entryId}`, { method: "DELETE" }),
+  // Etapa 4: rutinas (training_routines), catálogo de la Academia, desafíos y plan sugerido.
+  routines: () => call("/routines"),
+  createRoutine: (body) => call("/routines", { method: "POST", body }),
+  updateRoutine: (id, body) => call(`/routines/${id}`, { method: "PATCH", body }),
+  duplicateRoutine: (id, body = {}) => call(`/routines/${id}/duplicate`, { method: "POST", body }),
+  catalog: () => call("/catalog"),
+  exercise: (key) => call(`/catalog?key=${encodeURIComponent(key)}`),
+  challenges: (playerId) => call(`/challenges?player=${encodeURIComponent(playerId)}`),
+  plan: (playerId, query = {}) => call(`/plan?${new URLSearchParams({ player: playerId, ...query }).toString()}`),
+  // Los desafíos son objetivos del sistema de Jugadores Lab: se guardan con su misma API.
+  createGoal: (playerId, body) => call(`/api/player-dev/players/${playerId}/goals`, { method: "POST", body }),
+  updateGoal: (playerId, goalId, body) => call(`/api/player-dev/players/${playerId}/goals/${goalId}`, { method: "PATCH", body })
 };
 
 export function newClientId() {

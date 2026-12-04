@@ -75,7 +75,7 @@ function seed() {
 test("planificador: se lee sin modificar y la biblioteca usa claves estables", () => {
   const list = plannerTrainings([{ id: 5, nombre: "A", fecha: "2026-11-01", bloques: [{ duracion_minutos: 15 }] }, { foo: 1 }, null]);
   assert.equal(list.length, 1);
-  assert.deepEqual(list[0], { ref: "5", name: "A", date: "2026-11-01", category: null, blocks: 1, minutes: 15 });
+  assert.deepEqual(list[0], { ref: "5", name: "A", date: "2026-11-01", category: null, blocks: 1, minutes: 15, sections: [] });
   const lib = libraryList(ARTICLES);
   assert.ok(lib.length >= 3);
   assert.ok(lib.every((x) => x.key.includes(":")));

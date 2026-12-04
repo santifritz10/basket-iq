@@ -330,7 +330,17 @@ export default function ShootingLab() {
           </>
         ) : null}
 
-        {ready && view?.name === "rutinas" ? <Routines /> : null}
+        {ready && view?.name === "rutinas" ? (
+          <Routines
+            tab={view.tab || "rutinas"}
+            onTab={(tab) => go({ name: "rutinas", ...(tab !== "rutinas" ? { tab } : {}) }, { replace: true })}
+            players={players}
+            editablePlayers={editablePlayers}
+            playerId={playerId}
+            onPlayer={changePlayer}
+            onStartRoutine={(routine) => startNew({ mode: "routine", routine })}
+          />
+        ) : null}
 
         {ready && view?.name === "session" ? (
           <LiveSession

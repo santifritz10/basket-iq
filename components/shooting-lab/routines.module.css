@@ -1,0 +1,422 @@
+/* Shooting Lab · Rutinas, constructor, desafíos y plan (etapa 4). Usa las variables de lab.module.css. */
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cards {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rcard {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 16px;
+  border: 1px solid var(--l-border);
+  border-radius: 14px;
+  background: var(--l-surface);
+  min-width: 0;
+}
+
+.rcardHead {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.rname {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--l-text);
+  overflow-wrap: anywhere;
+}
+
+.rtext {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--l-muted);
+  overflow-wrap: anywhere;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--l-muted);
+}
+
+.facts strong {
+  color: var(--l-text);
+  font-weight: 650;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--l-border-strong);
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--l-muted);
+  white-space: nowrap;
+}
+
+.tagAccent {
+  color: var(--l-accent);
+  border-color: rgba(255, 138, 31, 0.45);
+}
+
+.exList {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--l-muted);
+}
+
+/* ---- constructor */
+.builder {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  align-items: start;
+}
+
+@media (max-width: 1100px) {
+  .builder {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.side {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 1100px) {
+  .side {
+    position: static;
+  }
+}
+
+.items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--l-border);
+  border-radius: 12px;
+  background: var(--l-surface-2);
+  min-width: 0;
+}
+
+.itemHead {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.itemNum {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--l-surface-3);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--l-text);
+}
+
+.itemTitle {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.itemName {
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--l-text);
+  overflow-wrap: anywhere;
+}
+
+.itemMeta {
+  font-size: 12.5px;
+  color: var(--l-muted);
+}
+
+.itemTools {
+  display: flex;
+  gap: 4px;
+  flex: none;
+}
+
+.iconBtn {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--l-border-strong);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--l-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.iconBtn:hover:not(:disabled) {
+  border-color: var(--l-accent);
+}
+
+.iconBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.numGrid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+}
+
+.zoneChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.zoneChip {
+  appearance: none;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--l-border-strong);
+  background: transparent;
+  color: var(--l-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.zoneChipOn {
+  color: var(--l-text);
+  border-color: var(--l-accent);
+  background: var(--l-accent-soft);
+}
+
+.academy {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--l-border);
+  background: var(--l-surface);
+  font-size: 13px;
+  color: var(--l-muted);
+}
+
+.academy h4 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--l-subtle);
+}
+
+.academy ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.summary {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.summaryRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--l-muted);
+}
+
+.summaryRow dd {
+  margin: 0;
+  color: var(--l-text);
+  font-weight: 650;
+  text-align: right;
+}
+
+.estimate {
+  font-size: 12px;
+  color: var(--l-subtle);
+}
+
+.issue {
+  margin: 0;
+  font-size: 13px;
+  color: var(--l-warn);
+}
+
+.issueHard {
+  color: var(--l-miss);
+}
+
+/* ---- buscador de ejercicios */
+.picker {
+  display: grid;
+  gap: 10px;
+}
+
+.pickList {
+  display: grid;
+  gap: 6px;
+  max-height: 420px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pickItem {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--l-border);
+  border-radius: 10px;
+  background: var(--l-surface-2);
+}
+
+.pickText {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+/* ---- desafíos */
+.progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--l-surface-3);
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--l-accent);
+}
+
+.progressDone {
+  background: var(--l-made);
+}
+
+.templates {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+}
+
+.template {
+  appearance: none;
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid var(--l-border);
+  border-radius: 12px;
+  background: var(--l-surface-2);
+  color: var(--l-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.template:hover,
+.templateOn {
+  border-color: var(--l-accent);
+}
+
+/* ---- plan sugerido */
+.why {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--l-muted);
+}
+
+.why li + li {
+  margin-top: 3px;
+}
+
+.trainList {
+  display: grid;
+  gap: 6px;
+  max-height: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trainBtn {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  text-align: left;
+  border: 1px solid var(--l-border);
+  border-radius: 10px;
+  background: var(--l-surface-2);
+  color: var(--l-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.trainBtnOn {
+  border-color: var(--l-accent);
+  background: var(--l-accent-soft);
+}
