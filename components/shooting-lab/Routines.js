@@ -317,6 +317,9 @@ function RoutineCard({ routine, index, busy, canStart, onEdit, onDuplicate, onSt
             <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnSmall)} disabled={busy} onClick={onDuplicate}>
               Duplicar
             </button>
+            <a className={cx(styles.btn, styles.btnGhost, styles.btnSmall)} href={`/shooting/informe?tipo=rutina&routine=${routine.id}`} target="_blank" rel="noreferrer">
+              PDF
+            </a>
             <button type="button" className={cx(styles.btn, styles.btnGhost, styles.btnSmall)} disabled={busy} onClick={() => onArchive(true)}>
               Archivar
             </button>

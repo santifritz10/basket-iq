@@ -209,9 +209,9 @@ export default async function HomePage() {
       <Script src="/assets/js/training-lab-core.js?v=20261130s4" strategy="afterInteractive" />
       <Script src="/assets/js/training-pdf.js?v=20261130c" strategy="afterInteractive" />
       <Script src="/assets/js/training-lab.js?v=20261201sc" strategy="afterInteractive" />
-      <Script src="/assets/js/season-lab-core.js?v=20261130s4" strategy="afterInteractive" />
-      <Script src="/assets/js/season-lab-export.js?v=20261130s4" strategy="afterInteractive" />
-      <Script src="/assets/js/season-lab.js?v=20261130s4" strategy="afterInteractive" />
+      <Script src="/assets/js/season-lab-core.js?v=20261204e5" strategy="afterInteractive" />
+      <Script src="/assets/js/season-lab-export.js?v=20261204e5" strategy="afterInteractive" />
+      <Script src="/assets/js/season-lab.js?v=20261204e5" strategy="afterInteractive" />
       <Script src="/assets/js/exercise-ficha.js?v=20261128z" strategy="afterInteractive" />
       <Script src="/assets/js/assistant-bridge.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/challenges.js?v=20261126i" strategy="afterInteractive" />

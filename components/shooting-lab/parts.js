@@ -51,7 +51,7 @@ export function playerNames(ids, playersById, max = 3) {
  * playerId: si se está viendo un jugador, muestra solo sus números.
  * En una sesión grupal histórica el número es del grupo y se aclara.
  */
-export function SessionItem({ session, entries, playersById, onOpen, playerId = null }) {
+export function SessionItem({ session, entries, playersById, onOpen, playerId = null, details = null }) {
   const t = sessionTotals(session, entries, playerId);
   const groupOnly = session.provenance === "legacy_group";
   const whose = groupOnly ? " del grupo" : playerId && session.recording_mode === "entries" ? ` de ${playersById[playerId]?.display_name?.split(" ")[0] || "jugador"}` : "";
@@ -66,6 +66,7 @@ export function SessionItem({ session, entries, playersById, onOpen, playerId = 
           <span>{playerNames(session.player_ids, playersById)}</span>
           {session.hidden_participants ? <span>+{session.hidden_participants} sin acceso</span> : null}
         </div>
+        {details && details.length ? <div className={styles.sessionMeta}>{details.map((d) => <span key={d}>{d}</span>)}</div> : null}
       </button>
       <div className={styles.sessionStat}>
         {t.fg.attempts ? (

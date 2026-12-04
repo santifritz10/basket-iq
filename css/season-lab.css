@@ -2242,3 +2242,38 @@ button.ssl-cal-slot {
     .ssl-charts { grid-template-columns: 1fr; }
 }
 .ssl-ai-cycles .trl-check small { display: block; }
+
+/* Lanzamiento del ciclo (Shooting Lab, etapa 5) */
+.ssl-shoot {
+    display: grid;
+    gap: 16px;
+}
+
+.ssl-shoot-kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 8px 0 12px;
+}
+
+.ssl-shoot h4 {
+    margin: 16px 0 6px;
+    font-size: 0.95rem;
+}
+
+.ssl-shoot-eval {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.ssl-shoot-eval select,
+.ssl-shoot-eval input {
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+    .ssl-shoot-kpis {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

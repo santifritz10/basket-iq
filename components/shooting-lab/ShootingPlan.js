@@ -6,6 +6,7 @@ import { zoneById } from "@/lib/shooting/model";
 import { fichaHref } from "@/lib/shooting/routines";
 import { labApi, newClientId, todayISO } from "./api";
 import { Notice, cx } from "./parts";
+import ShootingAssistant from "./ShootingAssistant";
 import styles from "./lab.module.css";
 import r from "./routines.module.css";
 
@@ -264,6 +265,8 @@ export default function ShootingPlan({ players, playerId, onPlayer, catalog, onO
           ) : null}
         </>
       ) : null}
+
+      {pid ? <ShootingAssistant playerId={pid} conditions={cond} onOpenBuilder={onOpenBuilder} /> : null}
     </div>
   );
 }

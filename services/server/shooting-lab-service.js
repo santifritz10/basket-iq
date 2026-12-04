@@ -4,6 +4,11 @@ import { playerDomainFlags } from "@/lib/server/player-domain-flags";
 import { recordActivityEvent } from "@/services/server/activity-service";
 import * as core from "@/lib/shooting/lab-core";
 import * as trainingCore from "@/lib/shooting/training-core";
+import * as seasonCore from "@/lib/shooting/season-core";
+import * as assistantCore from "@/lib/shooting/assistant-core";
+import { generateAssistantReply } from "@/lib/server/assistant/gemini";
+import { checkRateLimit } from "@/lib/server/assistant/rate-limit";
+import { buildSystemInstruction } from "@/lib/server/assistant/prompts";
 import { SHOOTING_AREAS, catalogList } from "@/lib/shooting/routines";
 import { LIBRARY_ARTICLES, getShootingCatalog } from "@/lib/server/academy-library";
 
@@ -180,4 +185,27 @@ export async function getShootingChallenges(userId, playerId) {
 export async function getShootingPlan(userId, playerId, query) {
   requireRelationalMode();
   return trainingCore.suggestPlan(db(), userId, playerId, query, { catalog: getShootingCatalog() });
+}
+
+// --- Etapa 5: Season Lab, asistente ---
+
+/** Lanzamiento previsto vs realizado en un ciclo de Season Lab (solo lectura). */
+export async function getSeasonShooting(userId, query) {
+  requireRelationalMode();
+  return seasonCore.loadSeasonShooting(db(), userId, query, { today: new Date().toISOString().slice(0, 10) });
+}
+
+/** Asistente opcional: solo a pedido, con datos anonimizados y ejercicios validados contra la Academia. */
+export async function askShootingAssistant(userId, body) {
+  requireRelationalMode();
+  const client = db();
+  const catalog = getShootingCatalog();
+  return assistantCore.askShootingAssistant(userId, body, {
+    generate: generateAssistantReply,
+    rateLimit: checkRateLimit,
+    buildInstruction: (sections) => buildSystemInstruction("tecnico", sections, { persistent: false }),
+    catalog,
+    loadPlan: (playerId, c) =>
+      trainingCore.suggestPlan(client, userId, playerId, { minutes: c.minutes ?? undefined, players: c.players ?? undefined, hoops: c.hoops ?? undefined, days: 90 }, { catalog })
+  });
 }

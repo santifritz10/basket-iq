@@ -9,11 +9,13 @@ export async function withLabUser(handler) {
     return NextResponse.json({ ok: true, ...data }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     const status = Number(error?.status) || 500;
-    if (status >= 500 && !/_not_installed$/.test(String(error?.code || ""))) console.error("[ShootingLab]", error);
+    // Mensajes pensados para mostrarse (migración sin correr, asistente sin configurar o sin respuesta).
+    const expose = /_not_installed$/.test(String(error?.code || "")) || error?.expose === true;
+    if (status >= 500 && !expose) console.error("[ShootingLab]", error);
     return NextResponse.json(
       {
         ok: false,
-        error: status >= 500 && !/_not_installed$/.test(String(error?.code || "")) ? "Error del servidor. Probá de nuevo." : error.message,
+        error: status >= 500 && !expose ? "Error del servidor. Probá de nuevo." : error.message,
         code: error?.code || "server_error",
         details: error?.details
       },

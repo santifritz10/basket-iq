@@ -130,3 +130,26 @@ La etapa 3 no agrega columnas ni tablas.
 
 - `tests/shooting-lab-rutinas.test.mjs` (13): catálogo y modelos, validación, resumen, estaciones, plan, métricas de desafíos, idempotencia y la 019 ausente.
 - `tests/e2e/shooting-lab/suite-etapa4.cjs` (30, escenario `rutinas`): incluye Training Lab real (sin CDN) recibiendo la rutina sin duplicar.
+
+## Etapa 5 — Ecosistema (Season Lab, perfil del jugador, historial, informes y asistente)
+
+### Qué cambia
+
+- **Historial** (`lib/shooting/history.js`, `components/shooting-lab/History.js`): cada sesión muestra modalidad, duración, rutina, objetivo, intentos y conversiones, además de fecha, estado, participantes y procedencia. Filtros nuevos por modalidad y período (más búsqueda por rutina); «Exportar CSV» con los filtros actuales (BOM, `;`, coma decimal, celdas protegidas contra fórmulas). Duplicar configuración, archivar y eliminar con confirmación ya estaban en el detalle de la sesión. Las activas excluyen archivadas y canceladas; en curso siguen en Inicio.
+- **Perfil del jugador** (Jugadores Lab › Lanzamiento, `lib/shooting/player-summary.js`): última sesión, evaluaciones de lanzamiento, rutinas realizadas, objetivos de lanzamiento medidos (nunca se marcan cumplidos solos) y accesos a Shooting Lab, plan sugerido e informe. Se aclara que los números salen de Shooting Lab y que estadísticas de partido y notas no se modifican. Las sesiones canceladas ya no cuentan en el perfil. `loadProfile` devuelve la configuración de cada sesión (rutina, objetivo, duración), sin datos de otros jugadores.
+- **Season Lab** (pestaña «Lanzamiento» del ciclo, `js/season-lab.js`): el ciclo guarda solo referencias en `ciclo.lanzamiento` (`rutina_ids`, `goal_ids`, `evaluaciones` con tipo inicial/seguimiento/final y fecha) dentro del mismo `annual_plans` (`setCycleShooting`/`normalizeShooting` en `js/season-lab-core.js`). Lo realizado lo calcula `GET /api/shooting-lab/season` (`lib/shooting/season-core.js`): sesiones del ciclo de los jugadores del plan (categoría o equipo) con acceso, sin archivadas, borradores ni canceladas; sesiones por rutina vinculada; evaluaciones; objetivos medidos. Solo lectura: no crea sesiones ni cambia objetivos.
+- **Informes** (`/shooting/informe`, `components/shooting-lab/Report.js`, `lib/shooting/report.js`): hoja clara para imprimir o guardar PDF, sin barra lateral.
+  - Jugador: identidad, período, sesiones, KPIs, mapa y tabla por zona, evolución, objetivos, evaluaciones (incluye las técnicas de Jugadores Lab), rutinas realizadas, observaciones compartidas (opcional; nunca las privadas) y rutina sugerida.
+  - Grupo: solo jugadores con acceso, filtro por equipo o categoría, volumen colectivo, comparación con el período anterior de igual duración, distribución por zona, resultados individuales y observaciones del entrenador (se escriben antes de imprimir, no se guardan).
+  - Rutina: objetivo, organización, material, avisos de compatibilidad, series, repeticiones, pausas, zonas, puntos a corregir (de la Academia y del entrenador) y la pizarra de cada ejercicio, dibujada con el mismo motor de la app (`tactical-board.js` + `academy.js`).
+  - Accesos: perfil del jugador, Análisis (jugador o grupo) y cada rutina («PDF»).
+- **Asistente opcional** (`lib/shooting/assistant-core.js`, `POST /api/shooting-lab/assistant`, `ShootingAssistant.js` en Plan sugerido): solo con el botón; nunca al abrir. Consultas rápidas (adaptar a condiciones, interpretar tendencia, formular objetivo, qué falta) o pregunta libre. Se envían las condiciones, los ejercicios compatibles de la Academia y, si se elige, un resumen anonimizado (categoría, nivel, posición, totales por zona y la propuesta calculada; sin nombre ni id). Las claves de ejercicios que menciona el modelo se validan: las inventadas se descartan. La respuesta se rotula «Sugerencia» y solo puede abrirse como borrador sin guardar en el constructor. Clave de Gemini solo en el servidor, límite de consultas existente, sin historial guardado.
+
+### Persistencia
+
+Sin migraciones. El vínculo de Season Lab vive en `annual_plans` (campo aditivo del ciclo; las planificaciones anteriores no cambian). Nada de lo nuevo escribe en las tablas de Shooting Lab.
+
+### Pruebas
+
+- `tests/shooting-lab-ecosistema.test.mjs` (16): historial y CSV, resumen del perfil, `loadProfile`, vínculo del ciclo (guarda y vuelve a leer igual), previsto vs realizado con permisos y sin escrituras, informes, asistente (sin nombres, claves validadas, límite).
+- `tests/e2e/shooting-lab/suite-etapa5.cjs` (33, escenario `ecosistema`): historial, perfil, los tres informes con PDF, asistente sin clave de Gemini, Season Lab real guardando el vínculo, celular.
