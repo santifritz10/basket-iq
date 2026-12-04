@@ -351,6 +351,7 @@
             x.progresion = Array.isArray(x.progresion) ? x.progresion : [];
             x.objetivo_ids = Array.isArray(x.objetivo_ids) ? x.objetivo_ids : [];
             x.presupuesto = x.presupuesto || {};
+            if (x.lanzamiento != null) x.lanzamiento = normalizeShooting(x.lanzamiento);
             x.color = x.color || COLORS[i % COLORS.length];
             return x;
         });
@@ -1499,6 +1500,41 @@
     }
 
     /** Guarda (o borra con null) la intensidad prevista de una semana o de un ciclo. Devuelve una copia. */
+    // ------------------------------------------------------------------
+    // Shooting Lab (etapa 5): rutinas, objetivos y evaluaciones de lanzamiento vinculados a un ciclo.
+    // Solo referencias: los resultados se leen de Shooting Lab y nunca se generan sesiones solas.
+    // ------------------------------------------------------------------
+    var SHOOTING_EVAL_TYPES = [["inicial", "Evaluación inicial"], ["seguimiento", "Evaluación de seguimiento"], ["final", "Evaluación final"]];
+
+    function normalizeShooting(raw) {
+        var x = raw && typeof raw === "object" ? raw : {};
+        var ids = function (a) {
+            var seen = {};
+            return (Array.isArray(a) ? a : []).map(function (v) { return String(v || "").slice(0, 64); }).filter(function (v) {
+                if (!v || seen[v]) return false;
+                seen[v] = true;
+                return true;
+            }).slice(0, 40);
+        };
+        var tipos = SHOOTING_EVAL_TYPES.map(function (t) { return t[0]; });
+        var evals = (Array.isArray(x.evaluaciones) ? x.evaluaciones : []).filter(function (e) {
+            return e && tipos.indexOf(e.tipo) >= 0 && isDate(e.fecha);
+        }).map(function (e) { return { tipo: e.tipo, fecha: e.fecha }; }).slice(0, 12);
+        evals.sort(function (a, b) { return a.fecha.localeCompare(b.fecha); });
+        return { rutina_ids: ids(x.rutina_ids), goal_ids: ids(x.goal_ids), evaluaciones: evals };
+    }
+
+    /** Devuelve una copia del plan con el vínculo de lanzamiento del ciclo actualizado (null lo quita). */
+    function setCycleShooting(plan, cycleId, link) {
+        var p = clone(plan);
+        var c = (p.ciclos || []).filter(function (x) { return String(x.id) === String(cycleId); })[0];
+        if (!c) return p;
+        var n = link == null ? null : normalizeShooting(link);
+        if (!n || (!n.rutina_ids.length && !n.goal_ids.length && !n.evaluaciones.length)) delete c.lanzamiento;
+        else c.lanzamiento = n;
+        return p;
+    }
+
     function setIntensity(plan, target, id, value) {
         var p = clone(plan);
         var v = intensityValue(value);
@@ -1696,6 +1732,8 @@
         // plantillas
         templateFromPlan: templateFromPlan, planFromTemplate: planFromTemplate, isTemplate: isTemplate,
         // fase 6
-        intensityValue: intensityValue, plannedIntensity: plannedIntensity, setIntensity: setIntensity, loadReport: loadReport, LOAD_CHANGE_NOTICE: LOAD_CHANGE_NOTICE
+        intensityValue: intensityValue, plannedIntensity: plannedIntensity, setIntensity: setIntensity, loadReport: loadReport, LOAD_CHANGE_NOTICE: LOAD_CHANGE_NOTICE,
+        // Shooting Lab
+        SHOOTING_EVAL_TYPES: SHOOTING_EVAL_TYPES, normalizeShooting: normalizeShooting, setCycleShooting: setCycleShooting
     };
 });

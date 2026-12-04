@@ -123,6 +123,59 @@ SCENARIOS.rutinas = () => {
   return db;
 };
 
+// Ecosistema (etapa 5): sesión con rutina, cancelada, objetivo de lanzamiento, nota y una
+// planificación de Season Lab con un ciclo que cubre esas fechas.
+SCENARIOS.ecosistema = () => {
+  const db = SCENARIOS.rutinas();
+  const R1 = "40000000-0000-4000-8000-000000000001";
+  const e = entries(S(5), P(1), [["t3_front", 10, 5], ["t3_corner_l", 10, 4]]);
+  db.shooting_sessions.push({ id: S(5), nombre: "Rutina de triples", fecha: "2026-11-25", status: "completed", recording_mode: "entries", session_mode: "routine", config: { goal: "routine", duration_min: 30, routine_ref: { id: R1, name: "Triples por zonas" } }, zones: zonesOf(e), created_at: "2026-11-25T19:00:00Z", updated_at: "2026-11-25T20:00:00Z", created_by_user_id: USER_ID, session_type: "individual" });
+  db.shooting_session_players.push({ session_id: S(5), player_id: P(1) });
+  db.shooting_entries.push(...e);
+  const c = entries(S(6), P(1), [["t3_front", 30, 30]]);
+  db.shooting_sessions.push({ id: S(6), nombre: "Cancelada", fecha: "2026-11-26", status: "cancelled", recording_mode: "entries", config: {}, zones: zonesOf(c), created_at: "2026-11-26T19:00:00Z", updated_at: "2026-11-26T19:10:00Z", created_by_user_id: USER_ID, session_type: "individual" });
+  db.shooting_session_players.push({ session_id: S(6), player_id: P(1) });
+  db.shooting_entries.push(...c);
+  db.training_routines[0].module = "shooting";
+  db.training_routines[0].details = { objective: "Volumen de triples en las cinco posiciones", level: "intermedio", players: 4, hoops: 2 };
+  db.training_routines[0].items = [
+    { exercise_key: "biblioteca-lanzamiento:ej-tiro-una-mano", title: "Tiro a una mano", sets: 2, reps: 8, rest_seconds: 30, zone_ids: ["rim"] },
+    { type: "custom", title: "Frontal", minutes: 5, zone_id: "t3_front", attempts: 4, notes: "Pies hacia el aro antes de recibir." }
+  ];
+  db.player_goals.push({ id: "50000000-0000-4000-8000-000000000001", player_id: P(1), title: "40% de campo en entrenamiento", body: "40% de campo en entrenamiento", metric_key: "shoot.fg_pct", target_value: 40, comparison: "gte", min_sample: 50, status: "active", start_on: "2026-11-01", created_at: "2026-11-01T10:00:00Z" });
+  db.player_notes = [{ id: "60000000-0000-4000-8000-000000000001", player_id: P(1), body: "Mejoró el equilibrio al recibir.", note_type: "technical", visibility: "collaborators", created_by_user_id: USER_ID, created_at: "2026-11-27T22:00:00Z" }];
+  db.user_app_data.push({
+    user_id: USER_ID,
+    data_type: "annual_plans",
+    payload: [
+      {
+        id: 1765000000001,
+        version: 2,
+        estado: "activa",
+        nombre: "Temporada U15",
+        categoria: "U15",
+        equipo: "U15 Femenino",
+        temporada: 2026,
+        fecha_inicio: "2026-08-01",
+        fecha_fin: "2027-03-31",
+        modelo: "personalizado",
+        modo: "simple",
+        contexto: {},
+        disponibilidad: { dias: [{ dow: 2, hora: "19:00", minutos: 90 }, { dow: 4, hora: "19:00", minutos: 90 }] },
+        eventos: [],
+        diagnostico: {},
+        objetivos: [],
+        periodos: [],
+        ciclos: [{ id: "c1", nombre: "Ciclo de lanzamiento", fecha_inicio: "2026-11-01", fecha_fin: "2026-12-31", estado: "en_curso", contenidos: [], recursos: [], progresion: [], objetivo_ids: [], presupuesto: {}, color: "#ff8a1f" }],
+        semanas: {},
+        created_at: "2026-08-01T10:00:00Z",
+        updated_at: "2026-11-01T10:00:00Z"
+      }
+    ]
+  });
+  return db;
+};
+
 // Análisis (etapa 3): varios meses, características, puntos, evaluaciones y > 1000 registros.
 SCENARIOS.analisis = () => {
   const db = SCENARIOS.finalizada();

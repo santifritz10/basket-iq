@@ -101,11 +101,25 @@ export default function Dashboard({ data, playersById, playerId, onPlayerChange,
             Análisis de los lanzamientos registrados, con su procedencia. Los tiros libres se muestran aparte y no entran en el porcentaje de campo.
           </p>
         </div>
-        {canCreate ? (
-          <button type="button" className={cx(styles.btn, styles.btnPrimary)} onClick={() => onNewSession(pid ? { player_ids: [pid] } : null)}>
-            + Nueva sesión
-          </button>
-        ) : null}
+        <div className={styles.btnRow}>
+          <a
+            className={cx(styles.btn, styles.btnGhost)}
+            href={
+              pid
+                ? `/shooting/informe?tipo=jugador&player=${pid}`
+                : `/shooting/informe?tipo=grupo${group ? `&${group.kind}=${encodeURIComponent(group.label)}` : ""}`
+            }
+            target="_blank"
+            rel="noreferrer"
+          >
+            {pid ? "Informe PDF" : "Informe grupal PDF"}
+          </a>
+          {canCreate ? (
+            <button type="button" className={cx(styles.btn, styles.btnPrimary)} onClick={() => onNewSession(pid ? { player_ids: [pid] } : null)}>
+              + Nueva sesión
+            </button>
+          ) : null}
+        </div>
       </div>
 
       {data.meta?.truncated ? (

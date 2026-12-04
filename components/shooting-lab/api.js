@@ -56,6 +56,8 @@ export const labApi = {
   exercise: (key) => call(`/catalog?key=${encodeURIComponent(key)}`),
   challenges: (playerId) => call(`/challenges?player=${encodeURIComponent(playerId)}`),
   plan: (playerId, query = {}) => call(`/plan?${new URLSearchParams({ player: playerId, ...query }).toString()}`),
+  // Etapa 5: asistente opcional (solo cuando el entrenador lo pide).
+  assistant: (body) => call("/assistant", { method: "POST", body }),
   // Los desafíos son objetivos del sistema de Jugadores Lab: se guardan con su misma API.
   createGoal: (playerId, body) => call(`/api/player-dev/players/${playerId}/goals`, { method: "POST", body }),
   updateGoal: (playerId, goalId, body) => call(`/api/player-dev/players/${playerId}/goals/${goalId}`, { method: "PATCH", body })

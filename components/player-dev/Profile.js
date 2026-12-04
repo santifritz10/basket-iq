@@ -11,6 +11,8 @@ import { Kpi, Notice, ProvenanceBadge, StatusBadge, cx } from "@/components/shoo
 import ShotChart, { ShotChartLegend } from "@/components/shooting-lab/ShotChart";
 import TrendCharts from "@/components/shooting-lab/TrendCharts";
 import lab from "@/components/shooting-lab/lab.module.css";
+import { playerShootingSummary } from "@/lib/shooting/player-summary";
+import { formatValue } from "@/lib/player-dev/goals";
 import { ACCESS_LABEL, devApi } from "./api";
 import Fundamentals from "./Fundamentals";
 import PlayerForm from "./PlayerForm";
@@ -54,7 +56,8 @@ export function playerShooting(profile, { from = null, to = null } = {}) {
   const bySession = {};
   profile.entries.forEach((e) => (bySession[e.session_id] = bySession[e.session_id] || []).push(e));
   profile.sessions.forEach((sess) => {
-    if (sess.status === "archived" || sess.status === "draft") return;
+    // Canceladas: los registros se conservan pero no cuentan (igual que en Shooting Lab).
+    if (sess.status === "archived" || sess.status === "draft" || sess.status === "cancelled") return;
     if (from && sess.fecha < from) return;
     if (to && sess.fecha > to) return;
     let map = null;
@@ -364,7 +367,12 @@ function ShootingTab({ profile, canEdit }) {
       <div className={lab.btnRow}>
         <a className={cx(lab.btn, lab.btnPrimary, lab.btnSmall)} href={`/shooting?player=${pid}`}>Abrir en Shooting Lab</a>
         {canEdit ? <a className={cx(lab.btn, lab.btnGhost, lab.btnSmall)} href={`/shooting?view=new&player=${pid}`}>+ Sesión de tiro</a> : null}
+        <a className={cx(lab.btn, lab.btnGhost, lab.btnSmall)} href={`/shooting?view=rutinas&tab=plan&player=${pid}`}>Plan sugerido</a>
+        <a className={cx(lab.btn, lab.btnGhost, lab.btnSmall)} href={`/shooting/informe?tipo=jugador&player=${pid}`} target="_blank" rel="noreferrer">Informe PDF</a>
       </div>
+      <p className={lab.subtle} style={{ margin: 0 }}>
+        Los números de esta pestaña salen de lo registrado en Shooting Lab. Las estadísticas de partido y las notas del entrenador se cargan aparte y no se modifican desde acá.
+      </p>
       {data.excludedGroup ? (
         <Notice kind="info">{data.excludedGroup} sesión(es) grupales históricas no se incluyen: se cargaron como total del grupo y no se sabe cuánto tiró este jugador.</Notice>
       ) : null}
@@ -375,6 +383,7 @@ function ShootingTab({ profile, canEdit }) {
         <Kpi label="Libres" made={t.ft.made} attempts={t.ft.attempts} />
         <Kpi label="Sesiones" value={String(data.timeline.length)} sub="Con tiros propios" />
       </div>
+      <ShootingEcosystem profile={profile} />
       <div className={cx(lab.grid, lab.gridMain)}>
         <section className={lab.card}>
           <div className={lab.cardHead}>
@@ -394,6 +403,87 @@ function ShootingTab({ profile, canEdit }) {
         </section>
       </div>
       <SessionsList profile={profile} />
+    </div>
+  );
+}
+
+/** Última sesión, evaluaciones, rutinas realizadas y objetivos de lanzamiento (etapa 5). */
+function ShootingEcosystem({ profile }) {
+  const sum = useMemo(() => playerShootingSummary(profile, { today: todayISO(), criteria: profile.criteria || [] }), [profile]);
+  const pid = profile.player.id;
+  const fgText = (fg) => (fg && fg.attempts ? `${pctText(fg.made, fg.attempts)} (${fg.made}/${fg.attempts})` : "sin tiros de campo propios");
+  return (
+    <div className={cx(lab.grid, lab.gridMain)}>
+      <section className={lab.card} aria-labelledby="sh-last">
+        <h2 className={lab.cardTitle} id="sh-last">Última sesión</h2>
+        {sum.last ? (
+          <a className={lab.sessionItemBtn} style={{ textDecoration: "none", color: "inherit", paddingLeft: 0 }} href={`/shooting?session=${sum.last.id}`}>
+            <div className={lab.sessionName}>{sum.last.name}</div>
+            <div className={lab.sessionMeta}>
+              <span>{formatDate(sum.last.date)}</span>
+              {sum.last.modeLabel ? <span>{sum.last.modeLabel}</span> : null}
+              {sum.last.routine ? <span>Rutina: {sum.last.routine.name}</span> : null}
+              {sum.last.goal ? <span>Objetivo: {sum.last.goal}</span> : null}
+              <span>Campo {fgText(sum.last.fg)}</span>
+            </div>
+          </a>
+        ) : (
+          <p className={lab.subtle}>Todavía no hay sesiones finalizadas o en curso.</p>
+        )}
+        <h3 className={lab.cardTitle} style={{ marginTop: 16, fontSize: 15 }}>Evaluaciones de lanzamiento</h3>
+        {sum.evaluations.length ? (
+          <ul className={lab.list}>
+            {sum.evaluations.slice(0, 6).map((e) => (
+              <li key={e.id} className={lab.sessionMeta}>
+                <a href={`/shooting?session=${e.id}`} style={{ color: "inherit" }}>{formatDate(e.date)}</a>
+                <span>{e.name}</span>
+                <span>Campo {fgText(e.fg)}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={lab.subtle}>Sin evaluaciones. Se crean desde Shooting Lab con la modalidad «Evaluación de lanzamiento».</p>
+        )}
+      </section>
+      <section className={lab.card} aria-labelledby="sh-goals">
+        <h2 className={lab.cardTitle} id="sh-goals">Objetivos de lanzamiento</h2>
+        {sum.goals.length ? (
+          <ul className={lab.list}>
+            {sum.goals.map(({ goal, measure }) => (
+              <li key={goal.id}>
+                <div className={lab.sessionName}>{goal.title || goal.body}</div>
+                <div className={lab.sessionMeta}>
+                  <span>{goal.status === "completed" ? "Cumplido (confirmado por el entrenador)" : goal.status === "active" ? "Activo" : goal.status}</span>
+                  <span>
+                    Medido {formatValue(measure.value, measure.metric?.unit)} · meta {formatValue(goal.target_value, measure.metric?.unit)}
+                  </span>
+                  {!measure.enough ? <span>Muestra insuficiente ({measure.sample} {measure.sampleUnit})</span> : measure.reached && goal.status === "active" ? <span>La medición alcanza la meta: falta tu confirmación</span> : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={lab.subtle}>No tiene objetivos medidos con datos de lanzamiento.</p>
+        )}
+        <h3 className={lab.cardTitle} style={{ marginTop: 16, fontSize: 15 }}>Rutinas realizadas</h3>
+        {sum.routines.length ? (
+          <ul className={lab.list}>
+            {sum.routines.map((r) => (
+              <li key={r.id} className={lab.sessionMeta}>
+                <strong>{r.name}</strong>
+                <span>{r.sessions} sesión(es)</span>
+                <span>última {formatDate(r.last)}</span>
+                {r.attempts ? <span>Campo {pctText(r.made, r.attempts)} ({r.made}/{r.attempts})</span> : null}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className={lab.subtle}>Ninguna sesión registrada con una rutina guardada.</p>
+        )}
+        <p className={lab.subtle}>
+          Completar una rutina no marca un objetivo como cumplido. <a href={`/shooting?view=rutinas&tab=desafios&player=${pid}`}>Ver desafíos</a>
+        </p>
+      </section>
     </div>
   );
 }

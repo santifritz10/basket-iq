@@ -1265,7 +1265,7 @@
     }
 
     // ---------------------------------------------------------- Ficha de ciclo
-    var CTABS = [["general", "General"], ["contenidos", "Focos y contenidos"], ["semanas", "Semanas y entrenamientos"], ["ejercicios", "Ejercicios y progresión"], ["tiempo", "Tiempo"], ["evaluacion", "Evaluación"]];
+    var CTABS = [["general", "General"], ["contenidos", "Focos y contenidos"], ["semanas", "Semanas y entrenamientos"], ["ejercicios", "Ejercicios y progresión"], ["tiempo", "Tiempo"], ["lanzamiento", "Lanzamiento"], ["evaluacion", "Evaluación"]];
 
     function renderCycle(plan, cid, tab) {
         var c = plan.ciclos.filter(function (x) { return String(x.id) === String(cid); })[0];
@@ -1287,7 +1287,7 @@
         sec.querySelector("[data-edit-cycle]").onclick = function () { cycleModal(plan, c.id, function () { renderCycle(loadPlan(plan.id), cid, tab); }); };
         sec.querySelector("[data-del-cycle]").onclick = function () { removeCycleFlow(plan, c); };
         var b = sec.querySelector(".ssl-body");
-        ({ general: cycleGeneral, contenidos: cycleContents, semanas: cycleWeeks, ejercicios: cycleExercises, tiempo: cycleTime, evaluacion: cycleEvaluation }[tab] || cycleGeneral)(plan, c, b, a);
+        ({ general: cycleGeneral, contenidos: cycleContents, semanas: cycleWeeks, ejercicios: cycleExercises, tiempo: cycleTime, lanzamiento: cycleShooting, evaluacion: cycleEvaluation }[tab] || cycleGeneral)(plan, c, b, a);
     }
 
     function removeCycleFlow(plan, c) {
@@ -1915,6 +1915,92 @@
     function reportOpts() {
         var E = Ex();
         return { deps: deps(), TL: host.TL, Ex: E, items: E ? E.collect(host.articles()) : null, today: S().todayISO() };
+    }
+
+    // ---------------------------------------------------------- Lanzamiento (Shooting Lab)
+    // El ciclo guarda solo referencias (rutinas, objetivos y fechas de evaluación). Lo realizado se lee de
+    // Shooting Lab. No se generan sesiones ni se marca ningún objetivo como cumplido desde acá.
+    function shootPct(made, att) { return att ? (Math.round((made / att) * 1000) / 10).toLocaleString("es-AR") + "%" : "—"; }
+
+    function cycleShooting(plan, c, body) {
+        var link = S().normalizeShooting(c.lanzamiento || {});
+        body.innerHTML = '<p class="ssl-note">Vinculá rutinas, objetivos y evaluaciones de lanzamiento de Shooting Lab con este ciclo para comparar lo previsto con lo realizado. Nada se crea solo: las sesiones se registran en Shooting Lab cuando decidas hacerlas.</p><div class="ssl-shoot-data"><p class="ac-muted">Cargando lo registrado en Shooting Lab…</p></div>';
+        if (!host.api) { body.querySelector(".ssl-shoot-data").innerHTML = '<p class="ssl-dl-warn">Shooting Lab no está disponible en esta versión.</p>'; return; }
+        if (!S().isDate(c.fecha_inicio) || !S().isDate(c.fecha_fin)) { body.querySelector(".ssl-shoot-data").innerHTML = '<p class="ssl-dl-warn">El ciclo necesita fechas de inicio y fin.</p>'; return; }
+        var q = new URLSearchParams({ from: c.fecha_inicio, to: c.fecha_fin, routines: link.rutina_ids.join(","), goals: link.goal_ids.join(","), category: plan.categoria || "", team: plan.equipo || "" });
+        host.api("/api/shooting-lab/season?" + q.toString()).then(function (r) {
+            var box = body.querySelector(".ssl-shoot-data");
+            if (!box) return;
+            if (!r.ok) { box.innerHTML = '<p class="ssl-dl-warn">' + esc((r.data && r.data.error) || "No se pudo leer Shooting Lab.") + "</p>"; return; }
+            shootingView(plan, c, link, r.data, box);
+        }).catch(function () {
+            var box = body.querySelector(".ssl-shoot-data");
+            if (box) box.innerHTML = '<p class="ssl-dl-warn">No se pudo conectar con Shooting Lab.</p>';
+        });
+    }
+
+    function shootingView(plan, c, link, d, box) {
+        var t = d.totals || {};
+        var evalTypes = S().SHOOTING_EVAL_TYPES;
+        var evalLabel = function (id) { return (evalTypes.filter(function (x) { return x[0] === id; })[0] || [0, id])[1]; };
+        var done = '<section class="trl-panel"><div class="trl-panel-head"><h3>' + icon("check") + "Realizado en el ciclo</h3></div>" +
+            '<p class="ac-muted">' + esc(fdy(d.range.from)) + " – " + esc(fdy(d.range.to)) + " · " + plural(d.players || 0, "jugador del plan", "jugadores del plan") + (plan.categoria || plan.equipo ? "" : " (el plan no tiene categoría ni equipo: se cuentan todos tus jugadores)") + "</p>" +
+            '<div class="ssl-kpis ssl-shoot-kpis">' + [["Sesiones", String(t.sessions || 0), "sin archivadas ni canceladas"], ["Tiros de campo", String(t.attempts || 0), (t.made || 0) + " convertidos"], ["Efectividad", shootPct(t.made || 0, t.attempts || 0), "de campo"], ["Tiros libres", String(t.ftAttempts || 0), (t.ftMade || 0) + " convertidos"]].map(function (k) { return '<div class="trl-kpi"><span class="trl-kpi-label">' + esc(k[0]) + '</span><strong class="trl-kpi-value ssl-kpi-value">' + esc(k[1]) + '</strong><span class="trl-kpi-sub">' + esc(k[2]) + "</span></div>"; }).join("") + "</div>" +
+            (t.unattributed ? '<p class="ac-muted">' + plural(t.unattributed, "sesión grupal histórica no se reparte", "sesiones grupales históricas no se reparten") + " entre jugadores.</p>" : "") +
+            "<h4>Rutinas previstas</h4>" +
+            (d.linkedRoutines.length ? '<div class="ssl-table-wrap"><table class="ssl-table"><thead><tr><th scope="col">Rutina</th><th scope="col">Sesiones realizadas</th><th scope="col">Última</th><th scope="col">Campo</th></tr></thead><tbody>' +
+                d.linkedRoutines.map(function (x) { return "<tr><td>" + esc(x.name) + "</td><td>" + (x.sessions ? x.sessions : "Ninguna todavía") + "</td><td>" + (x.last ? esc(fdy(x.last)) : "—") + "</td><td>" + (x.attempts ? shootPct(x.made, x.attempts) + " (" + x.made + "/" + x.attempts + ")" : "—") + "</td></tr>"; }).join("") +
+                "</tbody></table></div>" : '<p class="ac-muted">No hay rutinas vinculadas a este ciclo.</p>') +
+            (d.otherRoutineSessions ? '<p class="ac-muted">Además, ' + plural(d.otherRoutineSessions, "sesión usó", "sesiones usaron") + " otras rutinas.</p>" : "") +
+            "<h4>Evaluaciones</h4>" +
+            (link.evaluaciones.length ? "<ul>" + link.evaluaciones.map(function (e) { return "<li>" + esc(evalLabel(e.tipo)) + " · prevista " + esc(fdy(e.fecha)) + "</li>"; }).join("") + "</ul>" : '<p class="ac-muted">Sin evaluaciones previstas.</p>') +
+            (d.evaluations.length ? "<p>Realizadas en el ciclo:</p><ul>" + d.evaluations.map(function (e) { return "<li>" + esc(fdy(e.date)) + " · " + esc(e.name) + (e.fg && e.fg.attempts ? " · " + shootPct(e.fg.made, e.fg.attempts) + " (" + e.fg.made + "/" + e.fg.attempts + ")" : "") + "</li>"; }).join("") + "</ul>" : '<p class="ac-muted">Todavía no se registró ninguna evaluación de lanzamiento en estas fechas.</p>') +
+            "<h4>Objetivos vinculados</h4>" +
+            (d.goals.length ? "<ul>" + d.goals.map(function (g) {
+                var val = g.value == null ? "sin datos" : (Math.round(g.value * 10) / 10).toLocaleString("es-AR") + (g.unit === "%" ? "%" : " " + g.unit);
+                var st = g.status === "completed" ? "cumplido (confirmado)" : !g.enough ? "muestra insuficiente (" + g.sample + " " + g.sampleUnit + ")" : g.reached ? "la medición alcanza la meta; confirmalo en el perfil" : "en progreso";
+                return "<li><strong>" + esc(g.player_name) + "</strong> · " + esc(g.title) + " · medido " + esc(val) + (g.target != null ? " / meta " + esc(String(g.target)) : "") + " · " + esc(st) + "</li>";
+            }).join("") + "</ul>" : '<p class="ac-muted">No hay objetivos de lanzamiento vinculados.</p>') +
+            '<p class="ac-muted">Completar una rutina no marca un objetivo como cumplido: lo confirma el entrenador en el perfil del jugador.</p>' +
+            '<div class="ssl-row-actions"><a class="tb-btn" href="/shooting">' + icon("open") + "Abrir Shooting Lab</a></div></section>";
+
+        var routines = d.available.routines || [];
+        var goals = d.available.goals || [];
+        var form = '<section class="trl-panel"><div class="trl-panel-head"><h3>' + icon("edit") + "Previsto para el ciclo</h3></div>" +
+            '<form class="ssl-shoot-form" novalidate>' +
+            '<fieldset class="ssl-checks"><legend>Rutinas de lanzamiento</legend>' + (routines.length ? routines.map(function (x) { return '<label><input type="checkbox" name="rut" value="' + esc(x.id) + '"' + (link.rutina_ids.indexOf(x.id) >= 0 ? " checked" : "") + "> " + esc(x.name) + (x.shooting ? "" : ' <span class="ac-muted">(Jugadores Lab)</span>') + "</label>"; }).join("") : '<span class="ac-muted">No tenés rutinas guardadas. Se crean en Shooting Lab › Rutinas.</span>') + "</fieldset>" +
+            '<fieldset class="ssl-checks"><legend>Objetivos de lanzamiento de los jugadores</legend>' + (goals.length ? goals.map(function (g) { return '<label><input type="checkbox" name="goal" value="' + esc(g.id) + '"' + (link.goal_ids.indexOf(g.id) >= 0 ? " checked" : "") + "> " + esc(g.player_name) + " · " + esc(g.title) + "</label>"; }).join("") : '<span class="ac-muted">Los jugadores del plan no tienen objetivos con métricas de lanzamiento.</span>') + "</fieldset>" +
+            '<fieldset class="ssl-checks"><legend>Evaluaciones previstas</legend><div class="ssl-shoot-evals">' + link.evaluaciones.map(function (e, i) { return evalRow(e, i); }).join("") + "</div>" +
+            '<button type="button" class="tb-btn" data-add-eval>' + icon("plus") + "Agregar evaluación</button></fieldset>" +
+            '<p class="ssl-werr" hidden></p><div class="ssl-row-actions"><button type="submit" class="tb-btn tb-btn--accent">' + icon("check") + "Guardar vínculos</button></div></form></section>";
+
+        function evalRow(e, i) {
+            return '<div class="ssl-shoot-eval"><select name="etipo" aria-label="Tipo de evaluación">' + evalTypes.map(function (x) { return opt(x[0], x[1], e.tipo); }).join("") + '</select><input type="date" name="efecha" aria-label="Fecha de la evaluación" min="' + esc(c.fecha_inicio) + '" max="' + esc(c.fecha_fin) + '" value="' + esc(e.fecha || "") + '"><button type="button" class="tb-btn" data-del-eval="' + i + '" aria-label="Quitar evaluación">' + icon("trash") + "</button></div>";
+        }
+
+        box.innerHTML = '<div class="ssl-shoot">' + done + form + "</div>";
+        var f = box.querySelector(".ssl-shoot-form");
+        var evalsBox = f.querySelector(".ssl-shoot-evals");
+        f.querySelector("[data-add-eval]").onclick = function () {
+            var tipo = evalsBox.children.length ? "seguimiento" : "inicial";
+            evalsBox.insertAdjacentHTML("beforeend", evalRow({ tipo: tipo, fecha: "" }, evalsBox.children.length));
+        };
+        evalsBox.addEventListener("click", function (ev) {
+            var b = ev.target.closest("[data-del-eval]");
+            if (b) b.closest(".ssl-shoot-eval").remove();
+        });
+        f.addEventListener("submit", function (ev) {
+            ev.preventDefault();
+            var er = f.querySelector(".ssl-werr");
+            var checked = function (n) { return Array.prototype.map.call(f.querySelectorAll('[name="' + n + '"]:checked'), function (x) { return x.value; }); };
+            var evals = Array.prototype.map.call(evalsBox.querySelectorAll(".ssl-shoot-eval"), function (row) { return { tipo: row.querySelector('[name="etipo"]').value, fecha: row.querySelector('[name="efecha"]').value }; });
+            var bad = evals.filter(function (e) { return !S().isDate(e.fecha) || e.fecha < c.fecha_inicio || e.fecha > c.fecha_fin; });
+            if (bad.length) { er.hidden = false; er.textContent = "Cada evaluación necesita una fecha dentro del ciclo (" + fdy(c.fecha_inicio) + " – " + fdy(c.fecha_fin) + ")."; return; }
+            er.hidden = true;
+            var np = S().setCycleShooting(plan, c.id, { rutina_ids: checked("rut"), goal_ids: checked("goal"), evaluaciones: evals });
+            Object.assign(plan, np);
+            commit(plan).then(function () { toast("Vínculos de lanzamiento guardados."); renderCycle(plan, c.id, "lanzamiento"); });
+        });
     }
 
     function cycleEvaluation(plan, c, body, a) {
