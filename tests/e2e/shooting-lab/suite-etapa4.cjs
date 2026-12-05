@@ -227,7 +227,7 @@ async function open(ctx, url) {
   db = await dump();
   const again = (((db.user_app_data.find((x) => x.data_type === "trainings") || {}).payload || []).find((t) => String(t.id) === TRAINING)?.bloques || []).filter((b) => b.rutina_ref && b.rutina_ref.id === created.id);
   check("27. Repetir la confirmación no duplica", again.length === 3, `${again.length} bloques`);
-  check("28. Sin errores de la app", !appErrors.filter((e) => !/appendChild/.test(e)).length, appErrors.join(" | ").slice(0, 300));
+  check("28. Sin errores de la app", !appErrors.length, appErrors.join(" | ").slice(0, 300));
   await app.close();
 
   // ------------------------------------------------ celular
