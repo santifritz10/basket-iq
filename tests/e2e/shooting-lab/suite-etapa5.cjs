@@ -215,7 +215,7 @@ const overflowOf = (page) => page.evaluate(() => document.documentElement.scroll
   const cyc = (plans.find((p) => String(p.id) === PLAN)?.ciclos || [])[0] || {};
   check("29. Se guarda solo el vínculo en el ciclo (sin migración, sin sesiones nuevas)", cyc.lanzamiento?.rutina_ids?.[0] === R1 && cyc.lanzamiento?.evaluaciones?.[0]?.fecha === "2026-12-20" && d2.shooting_sessions.length === 5, JSON.stringify(cyc.lanzamiento));
   await shot(ap, "08-season-lab-vinculado.png", { fullPage: true });
-  check("30. Season Lab sin errores", !appErrors.filter((e) => !/appendChild/.test(e)).length, appErrors.join(" | ").slice(0, 300));
+  check("30. Season Lab sin errores", !appErrors.length, appErrors.join(" | ").slice(0, 300));
   await app.close();
 
   // ------------------------------------------------ celular
