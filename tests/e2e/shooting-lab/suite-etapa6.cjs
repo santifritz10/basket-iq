@@ -238,7 +238,7 @@ async function axe(page, selector = "main") {
       await p.waitForTimeout(800);
       const textLen = await p.evaluate((q) => (document.querySelector(q)?.innerText || "").trim().length, sel);
       const ov = await overflowOf(p);
-      check(`${size.label} · ${label}: carga, sin desborde ni errores`, found && textLen > 80 && ov <= 1 && !errs.filter((e) => !/appendChild/.test(e)).length, `${found && textLen > 80 ? "" : "no cargó "}${ov > 1 ? `+${ov}px ${await wideOnes(p)} ` : ""}${errs.join(" | ").slice(0, 160)}`);
+      check(`${size.label} · ${label}: carga, sin desborde ni errores`, found && textLen > 80 && ov <= 1 && !errs.length, `${found && textLen > 80 ? "" : "no cargó "}${ov > 1 ? `+${ov}px ${await wideOnes(p)} ` : ""}${errs.join(" | ").slice(0, 160)}`);
       if (size.id === "celular") await p.screenshot({ path: path.join(OUT, `celular-app-${sec.split("__")[0]}.png`) });
       await p.close();
     }
