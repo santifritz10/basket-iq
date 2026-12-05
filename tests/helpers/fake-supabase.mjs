@@ -107,12 +107,13 @@ export function createFakeDb(seed = {}) {
     let op = "select";
     let payload = null;
     let options = {};
-    let order = null;
+    const orders = []; // varios .order() encadenados, como PostgREST
     let limit = null;
     let mode = "many";
     let returning = false;
     let selectCols = "";
     let offset = 0;
+    let inSize = 0; // largo de la lista «in» más larga (la URL real tiene un límite)
 
     const api = {
       select(cols = "*") {
@@ -149,6 +150,7 @@ export function createFakeDb(seed = {}) {
         return api;
       },
       in(col, vals) {
+        inSize = Math.max(inSize, vals.length);
         const set = new Set(vals);
         filters.push((r) => set.has(r[col]));
         return api;
@@ -158,7 +160,7 @@ export function createFakeDb(seed = {}) {
         return api;
       },
       order(col, { ascending = true } = {}) {
-        order = { col, ascending };
+        orders.push({ col, ascending });
         return api;
       },
       limit(n) {
@@ -200,7 +202,7 @@ export function createFakeDb(seed = {}) {
 
     function run() {
       if (!tables[table]) return { data: null, error: { code: "PGRST205", message: `Could not find the table '${table}' in the schema cache` } };
-      log.push({ table, op });
+      log.push({ table, op, inSize });
       if (op === "select" && missingColumns.size) {
         const missing = selectCols.split(",").map((c) => c.trim()).find((c) => missingColumns.has(`${table}.${c}`));
         if (missing) return { data: null, error: { code: "42703", message: `column ${table}.${missing} does not exist` } };
@@ -222,11 +224,15 @@ export function createFakeDb(seed = {}) {
       }
       if (op === "delete") return deleteRows(table, match);
       let rows = tables[table].filter(match).map((r) => ({ ...r }));
-      if (order) {
+      if (orders.length) {
         rows.sort((a, b) => {
-          const x = String(a[order.col] ?? "");
-          const y = String(b[order.col] ?? "");
-          return order.ascending ? x.localeCompare(y) : y.localeCompare(x);
+          for (const o of orders) {
+            const x = String(a[o.col] ?? "");
+            const y = String(b[o.col] ?? "");
+            const c = o.ascending ? x.localeCompare(y) : y.localeCompare(x);
+            if (c) return c;
+          }
+          return 0;
         });
       }
       if (offset) rows = rows.slice(offset);

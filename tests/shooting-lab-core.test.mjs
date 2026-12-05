@@ -319,7 +319,8 @@ test("estaciones: se valida station_key contra la configuración de la sesión",
     { entry_type: "shot", player_id: P2, zone_id: "rim", made: true, seq: 2, client_entry_id: cid() }
   ]);
   const { entries } = await loadSession(db, COACH, session.id);
-  assert.deepEqual(entries.map((e) => e.station_key), ["e1", "e2", null]);
+  // Los tres se guardan en el mismo envío (misma hora): el orden entre ellos no está garantizado.
+  assert.deepEqual(entries.map((e) => e.station_key ?? "-").sort(), ["-", "e1", "e2"]);
   await assert.rejects(
     addEntries(db, COACH, session.id, [{ entry_type: "shot", player_id: P1, zone_id: "rim", made: true, seq: 3, station_key: "e9", client_entry_id: cid() }])
   );

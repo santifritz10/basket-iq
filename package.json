@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "autoprefixer": "^10.4.27",
+    "axe-core": "^4.10.3",
     "postcss": "^8.5.8",
     "tailwindcss": "^4.2.2"
   }
