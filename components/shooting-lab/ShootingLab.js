@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_MIN_SAMPLE, DEFAULT_THRESHOLDS } from "@/lib/shooting/model";
 import { AREAS, urlForView, viewFromSearch } from "@/lib/shooting/navigation";
+import { scrollToSectionTop } from "@/lib/app-shell/scroll";
 import { labApi, safeStorage } from "./api";
 import Dashboard from "./Dashboard";
 import History from "./History";
@@ -29,18 +30,6 @@ function readSettings() {
   } catch {
     return fallback;
   }
-}
-
-/** Arriba de la sección: #content en escritorio; en celular, el comienzo del contenido. */
-function scrollToSectionTop() {
-  const content = document.getElementById("content");
-  if (!content) return window.scrollTo({ top: 0 });
-  if (/(auto|scroll)/.test(getComputedStyle(content).overflowY)) {
-    content.scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-  const top = content.getBoundingClientRect().top + window.scrollY;
-  if (window.scrollY > top) window.scrollTo({ top, behavior: "smooth" });
 }
 
 export default function ShootingLab() {
