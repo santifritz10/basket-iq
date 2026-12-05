@@ -125,6 +125,22 @@ async function axe(page, selector = "main") {
     await ctx.close();
   }
 
+  // ------------------------------------------------ 1b. Encabezado de Jugadores Lab (sus estilos viven en lab.module.css)
+  for (const size of [SIZES[0], SIZES[4]]) {
+    const ctx = await context(browser, size.opts);
+    const { page } = await open(ctx, "/players", "text=Sofía Pereyra");
+    const h = await page.evaluate(() => {
+      const top = document.querySelector("header");
+      const link = top?.querySelector("a");
+      const btn = top?.querySelector("nav a"); // «Shooting Lab»: no es la pestaña activa
+      const cs = (el) => (el ? getComputedStyle(el) : {});
+      return { display: cs(top).display, position: cs(top).position, underline: cs(link).textDecorationLine, btnBg: cs(btn).backgroundColor, btnBorder: cs(btn).borderTopStyle };
+    });
+    check(`${size.label}: encabezado de Jugadores Lab con estilos (fijo arriba, sin subrayado, botones sin fondo gris)`, h.display === "flex" && h.position === "sticky" && h.underline === "none" && /rgba\(0, 0, 0, 0\)|transparent/.test(h.btnBg), JSON.stringify(h));
+    await page.screenshot({ path: path.join(OUT, `${size.id}-jugadores-encabezado.png`), clip: { x: 0, y: 0, width: page.viewportSize().width, height: 220 } });
+    await ctx.close();
+  }
+
   // ------------------------------------------------ 2. Modo cancha: nunca se corta, controles táctiles grandes
   await scenario("pendiente");
   for (const size of SIZES) {

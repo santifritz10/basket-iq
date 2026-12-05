@@ -168,6 +168,118 @@
   text-decoration-color: currentColor;
 }
 
+/* ----------------------------------------------------------- encabezado */
+/* Encabezado propio de Jugadores Lab (/players). Shooting Lab usa la barra lateral de la app
+   y no lo necesita, pero Jugadores Lab sí: se había borrado en la etapa 1 de Shooting Lab 2.0. */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  background: rgba(17, 17, 17, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--l-border);
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--l-text);
+  text-decoration: none;
+  min-width: 0;
+}
+
+.brandLogo {
+  width: 36px;
+  height: 36px;
+  flex: none;
+}
+
+.brandText {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  min-width: 0;
+}
+
+.brandTitle {
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+}
+
+.brandTitle span {
+  color: var(--l-accent);
+}
+
+.brandSub {
+  font-size: 11.5px;
+  color: var(--l-subtle);
+}
+
+.topNav {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.topNav::-webkit-scrollbar {
+  display: none;
+}
+
+.navBtn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--l-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.navBtn:hover {
+  color: var(--l-text);
+  background: var(--l-surface-2);
+}
+
+.navBtnActive {
+  color: var(--l-text);
+  background: var(--l-surface-2);
+  border-color: var(--l-border);
+}
+
+@media (max-width: 520px) {
+  .topbar {
+    gap: 8px;
+    padding: 8px 12px;
+  }
+  .brandSub {
+    display: none;
+  }
+  .navBtn {
+    padding: 8px 9px;
+    font-size: 13.5px;
+  }
+}
+
+@media (max-width: 420px) {
+  .brandText {
+    display: none;
+  }
+}
+
 /* --------------------------------------------------------------- layout */
 
 .main {
