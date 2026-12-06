@@ -125,6 +125,40 @@ async function axe(page, selector = "main") {
     await ctx.close();
   }
 
+  // ------------------------------------------------ 1b. Jugadores Lab dentro de la estructura principal (como Shooting Lab)
+  for (const size of [SIZES[0], SIZES[3], SIZES[4]]) {
+    const ctx = await context(browser, size.opts);
+    const { page, errors } = await open(ctx, "/players", "text=Sofía Pereyra");
+    const h = await page.evaluate(() => {
+      const side = document.querySelector(".bl-next-shell .sidebar");
+      const active = side?.querySelector(".sidebar-submenu li.is-active");
+      const head = document.querySelector("#content header");
+      const brand = head?.querySelector("button");
+      const tab = head?.querySelector("nav a[aria-current=page]");
+      const other = head?.querySelector("nav a:not([aria-current])");
+      const cs = (el) => (el ? getComputedStyle(el) : {});
+      return {
+        sidebar: Boolean(side) && side.getBoundingClientRect().height > 100,
+        active: active?.textContent.trim() || null,
+        brand: brand?.textContent.trim().replace(/\s+/g, " "),
+        tab: tab?.textContent.trim(),
+        underline: cs(other).textDecorationLine,
+        otherBg: cs(other).backgroundColor,
+        mains: document.querySelectorAll("main").length
+      };
+    });
+    check(`${size.label}: Jugadores con la barra lateral de Basket Lab y su sección marcada`, h.sidebar && h.active === "Perfiles y evolución", JSON.stringify(h));
+    check(`${size.label}: encabezado de Jugadores como el de Shooting Lab (nombre + áreas, sin estilos del navegador)`, h.brand === "Jugadores Lab" && h.tab === "Plantel" && h.underline === "none" && /rgba\(0, 0, 0, 0\)/.test(h.otherBg) && h.mains === 1, JSON.stringify(h));
+    await page.click("#content header nav a:has-text('Comparar')");
+    await page.waitForTimeout(300);
+    check(`${size.label}: las áreas de Jugadores cambian la vista y la dirección`, /view=compare/.test(page.url()));
+    check(`${size.label}: Jugadores sin errores`, !errors.length, errors.join(" | ").slice(0, 200));
+    await page.goto(BASE + "/players", { waitUntil: "networkidle" });
+    await page.waitForSelector("text=Sofía Pereyra");
+    await page.screenshot({ path: path.join(OUT, `${size.id}-jugadores.png`) });
+    await ctx.close();
+  }
+
   // ------------------------------------------------ 2. Modo cancha: nunca se corta, controles táctiles grandes
   await scenario("pendiente");
   for (const size of SIZES) {

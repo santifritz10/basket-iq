@@ -8,7 +8,7 @@ Reforma por etapas de Shooting Lab. Cada etapa se revisa y aprueba antes de pasa
 
 | Tema | Hallazgo |
 |---|---|
-| Ruta `/shooting` | Página de Next en `app/(lab)/` con layout propio de pantalla completa (`#lab-scroll`, 100dvh) y su propio encabezado (logo, Panel/Historial/+Sesión). No usaba la barra lateral. |
+| Ruta `/shooting` | Página de Next en `app/(lab)/` (ya no existe: Jugadores también pasó a `app/(shell)/`) con layout propio de pantalla completa (`#lab-scroll`, 100dvh) y su propio encabezado (logo, Panel/Historial/+Sesión). No usaba la barra lateral. |
 | Por qué era "otra app" | La barra lateral solo existe en el marcado de `index.html`, que `app/page.js` inyecta en `/`. Las páginas de Next (`/shooting`, `/players`, `/assistant`, `/trainings`…) se construyeron aparte, cada una con su marco. |
 | Estado inicial | La vista por defecto era el **panel de estadísticas** (todos los jugadores, 90 días) con «Para retomar» y «Sesiones recientes» mezclados con los números. No se abría ni creaba ninguna sesión sola, no se restauraba una sesión desde el navegador: la sensación de "sesión abierta" venía del diseño de la entrada. |
 | Persistencia local | Solo los umbrales de color (`shootingLab.settings`) y la cola de registros pendientes de cada sesión (`lib/shooting/offline-queue.js`, dentro de la sesión abierta). |

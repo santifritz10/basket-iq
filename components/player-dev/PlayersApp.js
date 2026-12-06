@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { BrandLogo } from "@/components/auth/BrandLogo";
 import { Notice, cx } from "@/components/shooting-lab/parts";
 import lab from "@/components/shooting-lab/lab.module.css";
+import { scrollToSectionTop } from "@/lib/app-shell/scroll";
 import { devApi } from "./api";
 import PlayerForm from "./PlayerForm";
 import Profile from "./Profile";
@@ -72,46 +72,55 @@ export default function PlayersApp() {
     } catch {
       /* igual cambia la vista */
     }
-    if (scroll) (document.getElementById("lab-scroll") || window).scrollTo({ top: 0, behavior: "smooth" });
+    if (scroll) scrollToSectionTop();
   }, []);
+
+  // «Perfiles y evolución» en la barra lateral estando ya acá: vuelve al plantel.
+  useEffect(() => {
+    const toHome = () => go({ name: "roster" });
+    window.addEventListener("basketlab:section-home", toHome);
+    return () => window.removeEventListener("basketlab:section-home", toHome);
+  }, [go]);
 
   const relational = roster?.mode?.relational;
 
   return (
     <div className={lab.root}>
-      <header className={lab.topbar}>
-        <a href="/" className={lab.brandLink} aria-label="Volver a Basket Lab">
-          <BrandLogo size={36} className={lab.brandLogo} />
-          <span className={lab.brandText}>
-            <span className={lab.brandTitle}>
-              Jugadores <span>Lab</span>
-            </span>
-            <span className={lab.brandSub}>Basket Lab — By Coach Fritz</span>
+      <header className={lab.labHead}>
+        <button type="button" className={lab.labBrand} onClick={() => go({ name: "roster" })} aria-label="Plantel de Jugadores Lab">
+          <span>
+            Jugadores <span className={lab.labBrandAccent}>Lab</span>
           </span>
-        </a>
-        <nav className={lab.topNav} aria-label="Secciones">
-          <button type="button" className={cx(lab.navBtn, view.name === "roster" && lab.navBtnActive)} onClick={() => go({ name: "roster" })}>
-            Plantel
-          </button>
-          {relational ? (
-            <button type="button" className={cx(lab.navBtn, view.name === "compare" && lab.navBtnActive)} onClick={() => go({ name: "compare", ids: [] })}>
-              Comparar
-            </button>
-          ) : null}
-          {relational && roster?.schema?.installed ? (
-            <button type="button" className={cx(lab.navBtn, view.name === "attendance" && lab.navBtnActive)} onClick={() => go({ name: "attendance" })}>
-              Asistencia
-            </button>
-          ) : null}
-          <a className={lab.navBtn} href="/shooting">Shooting Lab</a>
-          {relational ? (
-            <button type="button" className={cx(lab.navBtn, view.name === "new" && lab.navBtnActive)} onClick={() => go({ name: "new" })}>
-              + Jugador
-            </button>
-          ) : null}
+        </button>
+        <nav className={lab.areaNav} aria-label="Áreas de Jugadores Lab">
+          {[
+            { id: "roster", label: "Plantel", view: { name: "roster" }, show: true },
+            { id: "compare", label: "Comparar", view: { name: "compare", ids: [] }, show: relational },
+            { id: "attendance", label: "Asistencia", view: { name: "attendance" }, show: relational && roster?.schema?.installed },
+            { id: "new", label: "+ Jugador", view: { name: "new" }, show: relational }
+          ]
+            .filter((a) => a.show)
+            .map((a) => {
+              const active = view.name === a.id || (a.id === "roster" && view.name === "profile");
+              return (
+                <a
+                  key={a.id}
+                  href={urlFor(a.view)}
+                  className={cx(lab.areaBtn, active && lab.areaBtnActive)}
+                  aria-current={active ? "page" : undefined}
+                  onClick={(e) => {
+                    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1) return;
+                    e.preventDefault();
+                    go(a.view);
+                  }}
+                >
+                  {a.label}
+                </a>
+              );
+            })}
         </nav>
       </header>
-      <main className={lab.main}>
+      <div className={lab.main}>
         {error && !roster ? (
           <Notice kind="error">
             <strong>No se pudo cargar el plantel.</strong> {error.message}{" "}
@@ -188,7 +197,7 @@ export default function PlayersApp() {
             ) : null}
           </>
         ) : null}
-      </main>
+      </div>
     </div>
   );
 }
