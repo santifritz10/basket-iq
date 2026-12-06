@@ -4283,6 +4283,7 @@ function renderDashboard() {
         '          <span class="dashboard-social-text">Instagram</span>' +
         '        </a>' +
         '      </div>' +
+        buildDashboardFeedbackHtml() +
         '    </div>' +
         '    </div>' +
         '  </div>' +
@@ -4322,6 +4323,151 @@ function renderDashboard() {
 
     attachDashboardWeekEvents();
     bindDashboardUserMenu();
+    bindDashboardFeedback();
+}
+
+// ===============================
+// OPINIONES DE LA APP (tarjeta "Redes Basket Lab")
+// ===============================
+var DASHBOARD_FEEDBACK_LABELS = ["", "Muy mala", "Mala", "Normal", "Buena", "Excelente"];
+
+function buildDashboardFeedbackHtml() {
+    var stars = "";
+    for (var i = 1; i <= 5; i++) {
+        stars +=
+            '<button type="button" class="feedback-star" role="radio" aria-checked="false" data-value="' + i + '"' +
+            ' aria-label="' + i + (i === 1 ? " estrella" : " estrellas") + ' (' + DASHBOARD_FEEDBACK_LABELS[i] + ')" tabindex="' + (i === 1 ? "0" : "-1") + '">' +
+            '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6l2.9 5.9 6.5.95-4.7 4.58 1.1 6.47L12 17.45l-5.8 3.05 1.1-6.47L2.6 9.45l6.5-.95z"/></svg>' +
+            '</button>';
+    }
+    return (
+        '      <form id="dashboard-feedback" class="dashboard-feedback" novalidate>' +
+        '        <h4 class="dashboard-feedback-title">¿Qué te parece Basket Lab?</h4>' +
+        '        <p class="dashboard-feedback-subtitle">Calificá la app y contanos qué mejorarías.</p>' +
+        '        <div class="dashboard-feedback-rating">' +
+        '          <div class="feedback-stars" role="radiogroup" aria-label="Calificación de la app">' + stars + '</div>' +
+        '          <span id="dashboard-feedback-rating-label" class="dashboard-feedback-rating-label"></span>' +
+        '        </div>' +
+        '        <label class="dashboard-feedback-sr" for="dashboard-feedback-comment">Tu opinión (opcional)</label>' +
+        '        <textarea id="dashboard-feedback-comment" class="dashboard-feedback-comment" rows="3" maxlength="1000" placeholder="Tu opinión (opcional)"></textarea>' +
+        '        <div class="dashboard-feedback-footer">' +
+        '          <button type="submit" id="dashboard-feedback-submit" class="dashboard-btn dashboard-btn-accent" disabled>Enviar opinión</button>' +
+        '          <p id="dashboard-feedback-status" class="dashboard-feedback-status" role="status" aria-live="polite"></p>' +
+        '        </div>' +
+        '      </form>'
+    );
+}
+
+function bindDashboardFeedback() {
+    var form = document.getElementById("dashboard-feedback");
+    if (!form) return;
+    var starButtons = Array.prototype.slice.call(form.querySelectorAll(".feedback-star"));
+    var comment = document.getElementById("dashboard-feedback-comment");
+    var submit = document.getElementById("dashboard-feedback-submit");
+    var status = document.getElementById("dashboard-feedback-status");
+    var ratingLabel = document.getElementById("dashboard-feedback-rating-label");
+    var rating = 0;
+    var saved = null;
+
+    function setStatus(text, kind) {
+        status.textContent = text || "";
+        status.className = "dashboard-feedback-status" + (kind ? " is-" + kind : "");
+    }
+
+    function paint(value, preview) {
+        starButtons.forEach(function (btn) {
+            var v = Number(btn.getAttribute("data-value"));
+            btn.classList.toggle("is-on", v <= value);
+            if (!preview) {
+                btn.setAttribute("aria-checked", v === rating ? "true" : "false");
+                btn.tabIndex = v === (rating || 1) ? 0 : -1;
+            }
+        });
+        ratingLabel.textContent = value ? DASHBOARD_FEEDBACK_LABELS[value] : "";
+    }
+
+    function refreshSubmit() {
+        var text = comment.value.trim();
+        var unchanged = saved && saved.rating === rating && (saved.comment || "") === text;
+        submit.disabled = !rating || !!unchanged;
+        submit.textContent = saved ? "Actualizar opinión" : "Enviar opinión";
+    }
+
+    function choose(value) {
+        rating = value;
+        paint(rating);
+        refreshSubmit();
+    }
+
+    starButtons.forEach(function (btn) {
+        var v = Number(btn.getAttribute("data-value"));
+        btn.addEventListener("click", function () { choose(v); setStatus(""); });
+        btn.addEventListener("mouseenter", function () { paint(v, true); });
+        btn.addEventListener("mouseleave", function () { paint(rating, true); });
+        btn.addEventListener("keydown", function (ev) {
+            var next = null;
+            if (ev.key === "ArrowRight" || ev.key === "ArrowUp") next = Math.min(5, (rating || 0) + 1);
+            if (ev.key === "ArrowLeft" || ev.key === "ArrowDown") next = Math.max(1, (rating || 2) - 1);
+            if (next === null) return;
+            ev.preventDefault();
+            choose(next);
+            starButtons[next - 1].focus();
+        });
+    });
+    comment.addEventListener("input", refreshSubmit);
+
+    fetch("/api/feedback", { credentials: "same-origin" })
+        .then(function (res) { return res.json().catch(function () { return {}; }); })
+        .then(function (data) {
+            if (!data || !data.ok || !data.feedback) return;
+            if (!document.body.contains(form) || rating) return;
+            saved = { rating: Number(data.feedback.rating) || 0, comment: data.feedback.comment || "" };
+            rating = saved.rating;
+            comment.value = saved.comment;
+            paint(rating);
+            refreshSubmit();
+            setStatus("Gracias por tu opinión. Podés cambiarla cuando quieras.", "ok");
+        })
+        .catch(function () {});
+
+    form.addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (!rating) {
+            setStatus("Elegí de 1 a 5 estrellas.", "error");
+            return;
+        }
+        submit.disabled = true;
+        setStatus("Enviando…");
+        var payload = { rating: rating, comment: comment.value.trim() };
+        fetch("/api/feedback", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        })
+            .then(function (res) {
+                return res.json().catch(function () { return {}; }).then(function (data) { return { res: res, data: data }; });
+            })
+            .then(function (r) {
+                if (r.res.ok && r.data && r.data.ok) {
+                    saved = { rating: payload.rating, comment: payload.comment };
+                    setStatus("¡Gracias! Tu opinión quedó guardada.", "ok");
+                } else if (r.res.status === 503) {
+                    setStatus("Las opiniones todavía no están disponibles. Probá más tarde.", "error");
+                } else if (r.res.status === 401) {
+                    setStatus("Tu sesión venció. Volvé a iniciar sesión para opinar.", "error");
+                } else {
+                    setStatus((r.data && typeof r.data.error === "string" && r.data.error.length > 3) ? r.data.error : "No se pudo enviar. Probá de nuevo.", "error");
+                }
+                refreshSubmit();
+            })
+            .catch(function () {
+                setStatus("No hay conexión. Probá de nuevo.", "error");
+                refreshSubmit();
+            });
+    });
+
+    paint(0);
 }
 
 

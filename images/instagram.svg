@@ -1,15 +1,21 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-labelledby="title">
-  <title>Instagram</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-labelledby="ig-title">
+  <title id="ig-title">Instagram</title>
   <defs>
-    <radialGradient id="ig-gradient-local" cx="30%" cy="107%" r="130%">
-      <stop offset="0%" stop-color="#FDF497"/>
-      <stop offset="5%" stop-color="#FDF497"/>
-      <stop offset="45%" stop-color="#FD5949"/>
-      <stop offset="60%" stop-color="#D6249F"/>
-      <stop offset="90%" stop-color="#285AEB"/>
+    <radialGradient id="ig-warm" cx="6.4" cy="25.85" r="25.8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFDD55"/>
+      <stop offset="0.1" stop-color="#FFDD55"/>
+      <stop offset="0.5" stop-color="#FF543E"/>
+      <stop offset="1" stop-color="#C837AB"/>
+    </radialGradient>
+    <radialGradient id="ig-cool" cx="-4.05" cy="1.73" r="11.5" gradientUnits="userSpaceOnUse" gradientTransform="matrix(.2 1 -4.12 .82 3.9 4.4)">
+      <stop offset="0" stop-color="#3771C8"/>
+      <stop offset="0.128" stop-color="#3771C8"/>
+      <stop offset="1" stop-color="#6600FF" stop-opacity="0"/>
     </radialGradient>
   </defs>
-  <rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#ig-gradient-local)"/>
-  <rect x="7" y="7" width="10" height="10" rx="5" fill="none" stroke="#FFFFFF" stroke-width="2"/>
-  <circle cx="17.2" cy="6.8" r="1.25" fill="#FFFFFF"/>
+  <rect width="24" height="24" rx="5.6" fill="url(#ig-warm)"/>
+  <rect width="24" height="24" rx="5.6" fill="url(#ig-cool)"/>
+  <rect x="5" y="5" width="14" height="14" rx="4.1" fill="none" stroke="#FFFFFF" stroke-width="1.85"/>
+  <circle cx="12" cy="12" r="3.35" fill="none" stroke="#FFFFFF" stroke-width="1.85"/>
+  <circle cx="16.15" cy="7.85" r="1.05" fill="#FFFFFF"/>
 </svg>
