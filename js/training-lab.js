@@ -3415,6 +3415,14 @@
             if (!host && typeof window.getTrainingLabHost === "function") host = window.getTrainingLabHost();
             return host ? openNewModal(opts) : null;
         },
+        /** Evaluación de una sesión desde afuera de Training Lab (por ejemplo, el panel principal). */
+        openEvaluation: function (id, after) {
+            if ((!host || host.mode !== "training") && typeof window.getTrainingLabHost === "function") host = window.getTrainingLabHost();
+            var t = host && host.get(id);
+            if (t) openEvaluationModal(t, after);
+            return !!t;
+        },
+        toast: function (msg, action) { toast(msg, action); },
         _state: function () { return ed; }
     };
 });

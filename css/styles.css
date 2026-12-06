@@ -6343,3 +6343,459 @@ a.dashboard-user-menu-item {
     font-weight: 700;
     padding: 0 4px;
 }
+
+/* ===== Panel principal · Hoy y la semana real (dashboard-core.js) ===== */
+.dashboard-grid > .dash-today,
+.dashboard-grid > .dash-week,
+.dashboard-grid > .dashboard-card-actions--wide {
+    grid-column: 1 / -1;
+}
+
+.dash-today,
+.dash-week {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dashboard-card.dash-today:hover,
+.dashboard-card.dash-week:hover {
+    transform: none;
+}
+
+.dash-today {
+    background: linear-gradient(140deg, rgba(255, 139, 43, 0.12), rgba(26, 26, 26, 0.85) 55%);
+    border-color: rgba(255, 139, 43, 0.28);
+}
+
+.dash-next {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.dash-next-when {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.dash-next-when.is-today {
+    color: var(--accent);
+}
+
+.dash-next-name {
+    margin: 0;
+    font-size: 1.45rem;
+    line-height: 1.25;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.dash-next-meta,
+.dash-next-goal {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+}
+
+.dash-next-goal span {
+    font-weight: 700;
+    color: var(--text);
+    margin-right: 4px;
+}
+
+.dash-next-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.dash-next-actions .dashboard-btn,
+.dash-close .dashboard-btn,
+.dash-wk-gap .dashboard-btn {
+    margin-top: 0;
+    align-self: auto;
+}
+
+.dashboard-btn.dashboard-btn-ghost {
+    background: transparent;
+    border-color: transparent;
+    color: var(--text-muted);
+}
+
+.dashboard-btn.dashboard-btn-ghost:hover {
+    color: var(--text);
+    border-color: var(--card-border);
+}
+
+.dashboard-btn.dashboard-btn-sm {
+    padding: 7px 12px;
+    font-size: 0.84rem;
+}
+
+.dash-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background: rgba(255, 139, 43, 0.16);
+    color: var(--accent);
+}
+
+.dash-pill--warn {
+    background: rgba(245, 197, 66, 0.16);
+    color: #f5c542;
+}
+
+.dash-pill--live {
+    background: rgba(52, 195, 143, 0.16);
+    color: #34c38f;
+}
+
+.dash-close {
+    border-top: 1px solid var(--card-border);
+    padding-top: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dash-close-title {
+    margin: 0;
+    font-size: 1rem;
+    color: #f5c542;
+}
+
+.dash-close-help {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--text-muted);
+}
+
+.dash-close-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dash-close-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--card-border);
+}
+
+.dash-close-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dash-close-main strong {
+    font-size: 0.92rem;
+    overflow-wrap: anywhere;
+}
+
+.dash-close-main span {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.dash-close-main:hover strong {
+    color: var(--accent-soft);
+}
+
+.dash-close-btns {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.dash-link {
+    align-self: flex-start;
+    padding: 4px 0;
+    background: none;
+    border: none;
+    color: var(--accent);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.dash-link:hover {
+    text-decoration: underline;
+}
+
+.dash-week-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dash-week-head .dashboard-card-title {
+    margin: 0 0 2px;
+}
+
+.dash-week-summary {
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+
+.dash-week-summary strong {
+    color: var(--text);
+}
+
+.dash-week-summary strong.is-warn {
+    color: #f5c542;
+}
+
+.dash-wk-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.dash-wk-day {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.025);
+    border: 1px solid var(--card-border);
+}
+
+.dash-wk-day.is-today {
+    border-color: rgba(255, 139, 43, 0.5);
+    background: rgba(255, 139, 43, 0.06);
+}
+
+.dash-wk-day.is-past {
+    opacity: 0.62;
+}
+
+.dash-wk-day-h {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+}
+
+.dash-wk-rest {
+    margin: 0;
+    font-size: 0.8rem;
+    color: rgba(154, 154, 168, 0.7);
+}
+
+.dash-wk-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dash-wk-item {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 8px 9px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-left: 3px solid #34c38f;
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dash-wk-item:hover {
+    border-color: rgba(255, 139, 43, 0.4);
+}
+
+.dash-wk-item.is-warn {
+    border-left-color: #f5c542;
+}
+
+.dash-wk-item.is-open {
+    border-left-color: #8a97b1;
+}
+
+.dash-wk-item.is-done {
+    border-left-color: #4f8cff;
+}
+
+.dash-wk-item.is-cancel {
+    border-left-color: #8a97b1;
+    text-decoration: line-through;
+    opacity: 0.7;
+}
+
+.dash-wk-time {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+}
+
+.dash-wk-name {
+    font-size: 0.84rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.dash-wk-status,
+.dash-wk-focus {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.dash-wk-item.is-warn .dash-wk-status {
+    color: #f5c542;
+}
+
+.dash-wk-gap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    padding: 8px 9px;
+    border-radius: 8px;
+    border: 1px dashed rgba(245, 197, 66, 0.55);
+    background: rgba(245, 197, 66, 0.05);
+}
+
+.dash-wk-gap .dashboard-btn {
+    margin-top: 4px;
+    width: 100%;
+    padding: 6px 8px;
+    font-size: 0.78rem;
+}
+
+.dash-wk-legacy {
+    border-top: 1px solid var(--card-border);
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.dashboard-card-actions.dashboard-card-actions--wide .dashboard-quick-actions {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+@media (max-width: 1100px) {
+    .dash-wk-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 899px) {
+    .dashboard-grid > .dash-today,
+    .dashboard-grid > .dash-week,
+    .dashboard-grid > .dashboard-card-actions--wide {
+        grid-column: 1 / -1;
+    }
+
+    .dashboard-card-actions.dashboard-card-actions--wide .dashboard-quick-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .dash-next-name {
+        font-size: 1.2rem;
+    }
+
+    .dash-next-actions .dashboard-btn {
+        flex: 1 1 auto;
+    }
+
+    .dash-close-item {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dash-close-btns .dashboard-btn {
+        flex: 1;
+    }
+
+    /* Una sola columna: los contadores no deben abrir columnas de más (angostaban todo el panel). */
+    .dashboard-grid > .dashboard-card--stat {
+        grid-column: 1 / -1;
+    }
+
+    /* En el celular la semana es una lista: los días libres no ocupan lugar. */
+    .dash-wk-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dash-wk-day.is-empty {
+        display: none;
+    }
+
+    .dash-wk-day {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    .dash-wk-day-h {
+        width: 64px;
+        flex-shrink: 0;
+        flex-direction: column;
+        align-items: flex-start;
+        padding-top: 6px;
+    }
+
+    .dash-wk-list {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .dashboard-card-actions.dashboard-card-actions--wide .dashboard-quick-actions {
+        grid-template-columns: 1fr;
+    }
+}

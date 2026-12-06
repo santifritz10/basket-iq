@@ -4162,6 +4162,232 @@ function resolveDashboardSearchTarget(query) {
     return null;
 }
 
+// ===============================
+// PANEL PRINCIPAL · HOY Y LA SEMANA (js/dashboard-core.js)
+// ===============================
+function getDashboardHomeData() {
+    var D = window.BasketDashboardCore;
+    if (!D || !window.BasketTrainingLabCore) return null;
+    try {
+        return D.home({ trainings: getEntrenamientos(), plans: getPlanificacionesAnuales(), now: new Date(), S: window.BasketSeasonLabCore || null });
+    } catch (e) {
+        console.warn("[dashboard] no se pudo calcular el panel", e);
+        return null;
+    }
+}
+
+function dashboardTrainingMeta(d) {
+    var parts = [];
+    if (d.categoria) parts.push(escapeHtml(d.categoria));
+    if (d.minutos) parts.push(d.minutos + " min");
+    if (d.actividades) parts.push(d.actividades + (d.actividades === 1 ? " actividad" : " actividades"));
+    return parts.join(" · ");
+}
+
+function buildDashboardTodayHtml(h) {
+    var n = h.next;
+    var main;
+    if (n) {
+        var when = escapeHtml(n.dia) + (n.hora ? " · " + escapeHtml(n.hora) : "");
+        var primary;
+        var secondary = "";
+        if (n.faltaArmar) {
+            primary = '<button type="button" class="dashboard-btn dashboard-btn-accent" data-dash-act="open" data-id="' + escapeHtml(n.id) + '">Terminar de armar</button>';
+            if (n.cuando === "hoy") secondary = '<button type="button" class="dashboard-btn" data-dash-act="court" data-id="' + escapeHtml(n.id) + '">Ir a la cancha</button>';
+        } else if (n.cuando === "hoy") {
+            primary = '<button type="button" class="dashboard-btn dashboard-btn-accent" data-dash-act="court" data-id="' + escapeHtml(n.id) + '">' + (n.enCurso ? "Seguir en la cancha" : "Ir a la cancha") + "</button>";
+            secondary = '<button type="button" class="dashboard-btn" data-dash-act="open" data-id="' + escapeHtml(n.id) + '">Ver entrenamiento</button>';
+        } else {
+            primary = '<button type="button" class="dashboard-btn dashboard-btn-accent" data-dash-act="open" data-id="' + escapeHtml(n.id) + '">Ver entrenamiento</button>';
+            secondary = '<button type="button" class="dashboard-btn" data-dash-act="court" data-id="' + escapeHtml(n.id) + '">Modo cancha</button>';
+        }
+        main =
+            '<div class="dash-next">' +
+            '  <p class="dash-next-when' + (n.cuando === "hoy" ? " is-today" : "") + '">' + when + (n.enCurso ? ' <span class="dash-pill dash-pill--live">En curso</span>' : "") + (n.faltaArmar ? ' <span class="dash-pill dash-pill--warn">Falta armar</span>' : "") + "</p>" +
+            '  <h2 class="dash-next-name">' + escapeHtml(n.nombre) + "</h2>" +
+            (dashboardTrainingMeta(n) ? '  <p class="dash-next-meta">' + dashboardTrainingMeta(n) + "</p>" : "") +
+            (n.objetivo ? '  <p class="dash-next-goal"><span>Objetivo</span> ' + escapeHtml(n.objetivo) + "</p>" : "") +
+            '  <div class="dash-next-actions">' + primary + secondary +
+            '    <button type="button" class="dashboard-btn dashboard-btn-ghost" data-dash-act="download" data-id="' + escapeHtml(n.id) + '">Descargar</button>' +
+            "  </div>" +
+            "</div>";
+    } else {
+        main =
+            '<div class="dash-next dash-next--empty">' +
+            '  <p class="dash-next-when">Sin entrenamientos próximos</p>' +
+            '  <h2 class="dash-next-name">No tenés nada programado</h2>' +
+            '  <p class="dash-next-meta">Armá el próximo entrenamiento y lo vas a ver acá, listo para llevar a la cancha.</p>' +
+            '  <div class="dash-next-actions"><button type="button" class="dashboard-btn dashboard-btn-accent" data-dash-act="new">Planificar entrenamiento</button></div>' +
+            "</div>";
+    }
+
+    var close = "";
+    if (h.toClose.length) {
+        var shown = h.toClose.slice(0, 3);
+        close =
+            '<div class="dash-close">' +
+            '  <h3 class="dash-close-title">' + (h.toClose.length === 1 ? "Te falta cerrar un entrenamiento" : "Te faltan cerrar " + h.toClose.length + " entrenamientos") + "</h3>" +
+            '  <p class="dash-close-help">Marcá si se hizo: así cuenta como practicado en tu temporada.</p>' +
+            '  <ul class="dash-close-list">' +
+            shown.map(function (d) {
+                return '<li class="dash-close-item">' +
+                    '<button type="button" class="dash-close-main" data-dash-act="open" data-id="' + escapeHtml(d.id) + '"><strong>' + escapeHtml(d.nombre) + "</strong><span>" + escapeHtml(d.dia) + (d.categoria ? " · " + escapeHtml(d.categoria) : "") + "</span></button>" +
+                    '<span class="dash-close-btns">' +
+                    '<button type="button" class="dashboard-btn dashboard-btn-accent dashboard-btn-sm" data-dash-act="done" data-id="' + escapeHtml(d.id) + '">Se hizo</button>' +
+                    '<button type="button" class="dashboard-btn dashboard-btn-sm" data-dash-act="notdone" data-id="' + escapeHtml(d.id) + '">No se hizo</button>' +
+                    "</span></li>";
+            }).join("") +
+            "  </ul>" +
+            (h.toClose.length > shown.length ? '  <button type="button" class="dash-link" data-dash-act="history">Ver los ' + h.toClose.length + " en el historial</button>" : "") +
+            "</div>";
+    }
+
+    return '<section class="dashboard-card dash-today" aria-label="Próximo entrenamiento">' + main + close + "</section>";
+}
+
+function buildDashboardWeekHtml(h, legacy) {
+    var w = h.week;
+    var c = w.counts;
+    var bits = [];
+    if (c.sesiones) bits.push("<strong>" + c.sesiones + "</strong> " + (c.sesiones === 1 ? "entrenamiento" : "entrenamientos"));
+    if (c.realizadas) bits.push("<strong>" + c.realizadas + "</strong> " + (c.realizadas === 1 ? "hecho" : "hechos"));
+    if (c.listas) bits.push("<strong>" + c.listas + "</strong> " + (c.listas === 1 ? "listo" : "listos"));
+    if (c.faltaArmar) bits.push('<strong class="is-warn">' + c.faltaArmar + "</strong> por terminar de armar");
+    if (c.sinCrear) bits.push('<strong class="is-warn">' + c.sinCrear + "</strong> " + (c.sinCrear === 1 ? "sesión prevista sin crear" : "sesiones previstas sin crear"));
+    var summary = bits.length ? bits.join(" · ") : "No hay entrenamientos ni sesiones previstas esta semana.";
+
+    var days = w.days.map(function (d) {
+        var items = d.trainings.map(function (t) {
+            var cls = t.estado === "realizado" ? " is-done" : t.estado === "cancelado" ? " is-cancel" : d.pasado ? " is-open" : t.faltaArmar ? " is-warn" : "";
+            var status = t.estado === "realizado" ? "Hecho" : t.estado === "cancelado" ? "Cancelado" : d.pasado ? "Sin cerrar" : t.faltaArmar ? "Falta armar" : "Listo";
+            return '<li><button type="button" class="dash-wk-item' + cls + '" data-dash-act="open" data-id="' + escapeHtml(t.id) + '">' +
+                '<span class="dash-wk-time">' + (t.hora ? escapeHtml(t.hora) : "Sin hora") + "</span>" +
+                '<strong class="dash-wk-name">' + escapeHtml(t.nombre) + "</strong>" +
+                '<span class="dash-wk-status">' + status + "</span></button></li>";
+        }).join("");
+        var gaps = d.gaps.map(function (g) {
+            return '<li class="dash-wk-gap">' +
+                '<span class="dash-wk-time">' + (g.hora ? escapeHtml(g.hora) : "Sin hora") + (g.minutos ? " · " + g.minutos + " min" : "") + "</span>" +
+                '<strong class="dash-wk-name">Prevista en ' + escapeHtml(g.categoria || g.plan) + "</strong>" +
+                (g.foco ? '<span class="dash-wk-focus">' + escapeHtml(g.foco) + "</span>" : "") +
+                '<button type="button" class="dashboard-btn dashboard-btn-accent dashboard-btn-sm" data-dash-act="gap" data-plan="' + escapeHtml(g.planId) + '" data-slot="' + escapeHtml(g.slotId) + '" aria-label="Crear el entrenamiento previsto para el ' + escapeHtml(d.label) + '">Crear</button>' +
+                "</li>";
+        }).join("");
+        var empty = !items && !gaps;
+        return '<div class="dash-wk-day' + (d.hoy ? " is-today" : "") + (d.pasado ? " is-past" : "") + (empty ? " is-empty" : "") + '">' +
+            '<p class="dash-wk-day-h">' + escapeHtml(d.label) + (d.hoy ? ' <span class="dash-pill">Hoy</span>' : "") + "</p>" +
+            (empty ? '<p class="dash-wk-rest">Libre</p>' : '<ul class="dash-wk-list">' + items + gaps + "</ul>") +
+            "</div>";
+    }).join("");
+
+    // Lo que se había cargado a mano en la lista anterior de esta semana se sigue mostrando, sin formulario nuevo.
+    var legacyHtml = "";
+    var pend = legacy && legacy.pendientes ? legacy.pendientes : [];
+    if (pend.length) {
+        legacyHtml = '<div class="dash-wk-legacy"><h4 class="dashboard-week-subtitle">Recordatorios que habías anotado</h4><ul class="dashboard-week-list">' +
+            pend.map(function (row) {
+                var item = row.item;
+                var btn = row.ent
+                    ? '<button type="button" class="dashboard-week-item-btn" onclick="openEntrenamientoFromDashboard(' + escapeHtml(JSON.stringify(row.ent.id)) + ')">Planificar</button>'
+                    : '<button type="button" class="dashboard-week-item-btn" onclick="crearEntrenamientoDesdePlanItem(' + escapeHtml(JSON.stringify(item.id)) + ')">Crear</button>';
+                return '<li class="dashboard-week-item"><div class="dashboard-week-item-main"><strong>' + escapeHtml(item.nombre || "Entrenamiento") + '</strong><span class="dashboard-week-item-meta">' + escapeHtml(formatPlanItemFecha(item.fecha)) + " · " + escapeHtml(item.categoria || "General") + "</span></div>" +
+                    '<div class="dashboard-week-item-actions">' + btn + '<button type="button" class="dashboard-week-item-btn dashboard-week-item-btn--ghost" onclick="removeWeeklyPlanItemFromDashboard(' + escapeHtml(JSON.stringify(item.id)) + ')" title="Quitar" aria-label="Quitar recordatorio">✕</button></div></li>';
+            }).join("") + "</ul></div>";
+    }
+
+    return '<section class="dashboard-card dash-week" aria-label="Esta semana">' +
+        '<div class="dash-week-head"><div><h3 class="dashboard-card-title">Esta semana</h3><p class="dashboard-week-range">Del ' + escapeHtml(w.label) + "</p></div>" +
+        '<button type="button" class="dash-link" data-dash-act="calendar">Ver calendario</button></div>' +
+        '<p class="dash-week-summary">' + summary + "</p>" +
+        '<div class="dash-wk-grid">' + days + "</div>" +
+        legacyHtml +
+        "</section>";
+}
+
+function dashboardFindTraining(id) {
+    return getEntrenamientos().find(function (e) { return String(e.id) === String(id); }) || null;
+}
+
+function dashboardToast(msg, action) {
+    if (window.BasketTrainingLab && window.BasketTrainingLab.toast) window.BasketTrainingLab.toast(msg, action);
+}
+
+function dashboardSaveTraining(t) {
+    var r = saveTrainingLocal(t);
+    syncTrainingRemote(r.training, null);
+    return r;
+}
+
+function dashboardCloseTraining(id, hecho) {
+    var t = dashboardFindTraining(id);
+    var D = window.BasketDashboardCore;
+    if (!t || !D) return;
+    var before = JSON.parse(JSON.stringify(t));
+    var r = dashboardSaveTraining(D.closeTraining(t, hecho));
+    if (r && r.ok === false) { dashboardToast(r.error || "No se pudo guardar."); return; }
+    renderDashboard();
+    var undo = { label: "Deshacer", run: function () { dashboardSaveTraining(before); renderDashboard(); } };
+    if (hecho && window.BasketTrainingLab && window.BasketTrainingLab.openEvaluation) {
+        // La evaluación es opcional: «Ahora no» la cierra y el entrenamiento queda marcado como hecho igual.
+        window.BasketTrainingLab.openEvaluation(t.id, function () { if (currentNavSection === "dashboard") renderDashboard(); });
+        return;
+    }
+    dashboardToast(hecho ? "Marcado como hecho." : "Marcado como no realizado.", undo);
+}
+
+function dashboardCreateFromGap(planId, slotId) {
+    var D = window.BasketDashboardCore;
+    if (!D || !window.BasketTrainingLabCore || !window.BasketSeasonLabCore) return;
+    var t = D.trainingForGap(getPlanificacionesAnuales(), getEntrenamientos(), planId, slotId,
+        { fund: window.BasketFundCatalog, tactical: window.BasketTacticalCatalog }, window.BasketTrainingLabCore, window.BasketSeasonLabCore, Date.now());
+    if (!t) { dashboardToast("Esa sesión ya tiene entrenamiento o cambió en la temporada."); renderDashboard(); return; }
+    var r = dashboardSaveTraining(t);
+    if (r && r.ok === false) { dashboardToast(r.error || "No se pudo crear el entrenamiento."); return; }
+    loadContent("trlab_editor__" + t.id);
+}
+
+function bindDashboardHome() {
+    var root = document.querySelector(".dashboard");
+    if (!root) return;
+    root.addEventListener("click", function (e) {
+        var b = e.target.closest("[data-dash-act]");
+        if (!b || !root.contains(b)) return;
+        var act = b.getAttribute("data-dash-act");
+        var id = b.getAttribute("data-id");
+        if (act === "open") { loadContent("trlab_editor__" + id); return; }
+        if (act === "court") { loadContent("trlab_cancha__" + id); return; }
+        if (act === "download") { var t = dashboardFindTraining(id); if (t) printEntrenamientoRecord(t, {}); return; }
+        if (act === "done") { dashboardCloseTraining(id, true); return; }
+        if (act === "notdone") { dashboardCloseTraining(id, false); return; }
+        if (act === "gap") { dashboardCreateFromGap(b.getAttribute("data-plan"), b.getAttribute("data-slot")); return; }
+        if (act === "calendar") { loadContent("trlab_calendario"); return; }
+        if (act === "history") { loadContent("trlab_historial"); return; }
+        if (act === "new") {
+            loadContent("planificacion");
+            if (window.BasketTrainingLab && window.BasketTrainingLab.openNewModal) window.BasketTrainingLab.openNewModal({});
+        }
+    });
+}
+
+/** Si los motores todavía no cargaron, el panel se vuelve a dibujar cuando terminan (una sola vez). */
+var dashboardRetryScheduled = false;
+function scheduleDashboardRetry() {
+    if (dashboardRetryScheduled) return;
+    dashboardRetryScheduled = true;
+    var tries = 0;
+    var timer = setInterval(function () {
+        tries++;
+        if (window.BasketDashboardCore && window.BasketTrainingLabCore) {
+            clearInterval(timer);
+            dashboardRetryScheduled = false;
+            if (currentNavSection === "dashboard") renderDashboard();
+        } else if (tries > 40) {
+            clearInterval(timer);
+            dashboardRetryScheduled = false;
+        }
+    }, 250);
+}
+
 function renderDashboard() {
     var contentDiv = document.getElementById("content");
     if (!contentDiv) return;
@@ -4172,9 +4398,14 @@ function renderDashboard() {
     var safeUserName = escapeHtml(userName);
     var userAvatar = escapeHtml(getDashboardAvatarInitials(userName));
     var entrenamientos = getEntrenamientos();
-    var nextEnt = getNextEntrenamiento();
     var weekSummary = getDashboardWeekSummary();
-    var weekSectionHtml = buildDashboardWeekSectionHtml(weekSummary);
+    var home = getDashboardHomeData();
+    if (!home) scheduleDashboardRetry();
+    // Hoy y la semana real (Training Lab + Season Lab). Si los motores no cargaron todavía, se
+    // muestra la lista anterior y el panel se redibuja solo cuando estén.
+    var todayHtml = home ? buildDashboardTodayHtml(home) : "";
+    var weekSectionHtml = home ? buildDashboardWeekHtml(home, weekSummary) : buildDashboardWeekSectionHtml(weekSummary);
+    var porArmar = home ? home.week.counts.porArmar : weekSummary.faltanPlanificar;
     var tip = COACHING_TIPS[Math.floor(Math.random() * COACHING_TIPS.length)];
 
     contentDiv.innerHTML = (
@@ -4206,6 +4437,8 @@ function renderDashboard() {
         '    <p class="dashboard-subtitle">Panel del entrenador</p>' +
         '  </header>' +
         '  <div class="dashboard-grid">' +
+        todayHtml +
+        weekSectionHtml +
         '    <div class="dashboard-card dashboard-card--stat stat-card">' +
         '      <div class="stat-card-icon">📅</div>' +
         '      <div class="stat-card-content">' +
@@ -4216,8 +4449,8 @@ function renderDashboard() {
         '    <div class="dashboard-card dashboard-card--stat stat-card">' +
         '      <div class="stat-card-icon">⏳</div>' +
         '      <div class="stat-card-content">' +
-        '        <span class="stat-card-value">' + weekSummary.faltanPlanificar + '</span>' +
-        '        <span class="stat-card-label">Por planificar esta semana</span>' +
+        '        <span class="stat-card-value">' + porArmar + '</span>' +
+        '        <span class="stat-card-label">Por armar esta semana</span>' +
         '      </div>' +
         '    </div>' +
         '    <div class="dashboard-card dashboard-card--stat stat-card">' +
@@ -4227,23 +4460,7 @@ function renderDashboard() {
         '        <span class="stat-card-label">Jugadas guardadas</span>' +
         '      </div>' +
         '    </div>' +
-        weekSectionHtml +
-        '    <div class="dashboard-pair-row">' +
-        '    <div class="dashboard-card dashboard-card-next">' +
-        '      <h3 class="dashboard-card-title">Próximo entrenamiento</h3>' +
-        (nextEnt
-            ? (
-                '      <p class="dashboard-card-meta"><span class="dashboard-card-cat">' + (nextEnt.categoria || "General") + '</span></p>' +
-                '      <p class="dashboard-card-date">' + (nextEnt.fecha || "—") + '</p>' +
-                '      <p class="dashboard-card-duration">Duración: ' + (calcularDuracionTotal(nextEnt.bloques) || 0) + ' min</p>' +
-                '      <button type="button" class="dashboard-btn dashboard-btn-accent" onclick="loadContent(\'planificacion\')">Iniciar entrenamiento</button>'
-            )
-            : (
-                '      <p class="dashboard-card-empty">No hay entrenamientos programados</p>' +
-                '      <button type="button" class="dashboard-btn" onclick="loadContent(\'planificacion\')">Planificar entrenamiento</button>'
-            )) +
-        '    </div>' +
-        '    <div class="dashboard-card dashboard-card-actions">' +
+        '    <div class="dashboard-card dashboard-card-actions dashboard-card-actions--wide">' +
         '      <h3 class="dashboard-card-title">Acciones rápidas</h3>' +
         '      <div class="dashboard-quick-actions">' +
         '        <button type="button" class="quick-action-btn" onclick="loadContent(\'planificacion\')">' +
@@ -4263,7 +4480,6 @@ function renderDashboard() {
         '          <span class="quick-action-copy"><strong>Ir a jugadas</strong><small>Gestionar biblioteca</small></span>' +
         "        </button>" +
         '      </div>' +
-        '    </div>' +
         '    </div>' +
         '    <div class="dashboard-pair-row">' +
         '    <div class="dashboard-card dashboard-card-tip dashboard-card--support">' +
@@ -4322,6 +4538,7 @@ function renderDashboard() {
     }
 
     attachDashboardWeekEvents();
+    bindDashboardHome();
     bindDashboardUserMenu();
     bindDashboardFeedback();
 }
