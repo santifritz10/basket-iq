@@ -29,3 +29,22 @@ test("detecta que falta la migración 021", () => {
   assert.equal(isMissingFeedbackTable({ message: 'relation "public.app_feedback" does not exist' }), true);
   assert.equal(isMissingFeedbackTable({ code: "23505", message: "duplicate" }), false);
 });
+
+const { isAdminEmail, parseAdminEmails, summarizeFeedback } = await import("../lib/feedback/admin.js");
+
+test("admin: solo los mails de ADMIN_EMAILS, sin importar mayúsculas", () => {
+  assert.deepEqual(parseAdminEmails(" A@x.com, b@y.com ;c@z.com "), ["a@x.com", "b@y.com", "c@z.com"]);
+  assert.equal(isAdminEmail("B@Y.com", "a@x.com,b@y.com"), true);
+  assert.equal(isAdminEmail("otro@y.com", "a@x.com,b@y.com"), false);
+  assert.equal(isAdminEmail("a@x.com", ""), false, "sin variable nadie es admin");
+  assert.equal(isAdminEmail("", "a@x.com"), false);
+});
+
+test("resumen de opiniones: total, promedio y conteo por estrella", () => {
+  const s = summarizeFeedback([{ rating: 5, comment: "genial" }, { rating: 4 }, { rating: 3, comment: "  " }, { rating: 9 }]);
+  assert.equal(s.total, 3);
+  assert.equal(s.average, 4);
+  assert.deepEqual(s.counts, { 1: 0, 2: 0, 3: 1, 4: 1, 5: 1 });
+  assert.equal(s.withComment, 1);
+  assert.equal(summarizeFeedback([]).average, 0);
+});
