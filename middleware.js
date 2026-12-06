@@ -13,7 +13,8 @@ const PRIVATE_ROUTE_PREFIXES = [
   "/annual-plans",
   "/dashboard",
   "/bienvenida",
-  "/cuenta"
+  "/cuenta",
+  "/admin"
 ];
 
 /** Pantallas de autenticación (públicas). */

@@ -4419,6 +4419,13 @@ function bindDashboardFeedback() {
     fetch("/api/feedback", { credentials: "same-origin" })
         .then(function (res) { return res.json().catch(function () { return {}; }); })
         .then(function (data) {
+            if (data && data.isAdmin && document.body.contains(form) && !form.querySelector(".dashboard-feedback-admin")) {
+                var adminLink = document.createElement("a");
+                adminLink.className = "dashboard-feedback-admin";
+                adminLink.href = "/admin/opiniones";
+                adminLink.textContent = "Ver todas las opiniones →";
+                form.appendChild(adminLink);
+            }
             if (!data || !data.ok || !data.feedback) return;
             if (!document.body.contains(form) || rating) return;
             saved = { rating: Number(data.feedback.rating) || 0, comment: data.feedback.comment || "" };

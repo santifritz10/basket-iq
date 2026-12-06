@@ -1075,6 +1075,18 @@ body {
     color: #ff7b6b;
 }
 
+.dashboard-feedback-admin {
+    align-self: flex-start;
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #ffb84d;
+    text-decoration: none;
+}
+
+.dashboard-feedback-admin:hover {
+    text-decoration: underline;
+}
+
 .dashboard-feedback-sr {
     position: absolute;
     width: 1px;

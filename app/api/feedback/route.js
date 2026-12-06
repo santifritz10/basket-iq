@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAuthenticatedUserFromCookies, isSameOriginRequest } from "@/lib/server/auth";
 import { createSupabaseServiceServerClient } from "@/lib/server/supabase";
 import { isMissingFeedbackTable, parseFeedbackRequest } from "@/lib/feedback/validation";
+import { isAdminEmail } from "@/lib/feedback/admin";
 
 const NOT_READY = {
   ok: false,
@@ -25,8 +26,14 @@ export async function GET() {
     .select("rating, comment, updated_at")
     .eq("user_id", user.id)
     .maybeSingle();
-  if (error) return storageError(error);
-  return NextResponse.json({ ok: true, feedback: data || null });
+  const isAdmin = isAdminEmail(user.email);
+  if (error) {
+    const res = storageError(error);
+    if (!isAdmin) return res;
+    const body = await res.json();
+    return NextResponse.json({ ...body, isAdmin }, { status: res.status });
+  }
+  return NextResponse.json({ ok: true, feedback: data || null, isAdmin });
 }
 
 /** Guarda o actualiza la calificación y opinión del usuario (una por usuario). */
