@@ -155,6 +155,14 @@ export function createFakeDb(seed = {}) {
         filters.push((r) => set.has(r[col]));
         return api;
       },
+      gte(col, val) {
+        filters.push((r) => r[col] != null && r[col] >= val);
+        return api;
+      },
+      lte(col, val) {
+        filters.push((r) => r[col] != null && r[col] <= val);
+        return api;
+      },
       is(col, val) {
         filters.push((r) => (val === null ? r[col] == null : r[col] === val));
         return api;

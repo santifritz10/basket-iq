@@ -6928,6 +6928,123 @@ a.dashboard-user-menu-item {
     }
 }
 
+/* Jugadores para mirar */
+.dashboard-grid > .dash-players {
+    grid-column: 1 / -1;
+}
+
+.dash-players[hidden] {
+    display: none !important;
+}
+
+.dashboard-card.dash-players:hover {
+    transform: none;
+}
+
+.dash-players {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dash-pa-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.dash-pa-head .dashboard-card-title {
+    margin: 0;
+}
+
+.dash-pa-ok,
+.dash-pa-more {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.dash-pa-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.dash-pa-item a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.03);
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    text-decoration: none;
+}
+
+.dash-pa-head .dash-link {
+    text-decoration: none;
+}
+
+.dash-pa-item a:hover {
+    border-color: rgba(255, 139, 43, 0.4);
+}
+
+.dash-pa-item strong {
+    color: var(--text);
+}
+
+.dash-pa-text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.dash-pa-tag {
+    flex-shrink: 0;
+    min-width: 86px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-align: center;
+    text-transform: uppercase;
+    background: rgba(245, 197, 66, 0.14);
+    color: #f5c542;
+}
+
+.dash-pa-item--goal_overdue .dash-pa-tag,
+.dash-pa-item--attendance .dash-pa-tag {
+    background: rgba(255, 93, 108, 0.14);
+    color: #ff8a95;
+}
+
+.dash-pa-item--goal_stale .dash-pa-tag {
+    background: rgba(138, 151, 177, 0.16);
+    color: #b5c0d6;
+}
+
+.dash-pa-item--info a {
+    border-style: dashed;
+}
+
+@media (max-width: 640px) {
+    .dash-pa-item a {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .dash-pa-tag {
+        min-width: 0;
+    }
+}
+
 @media (max-width: 1100px) {
     .dash-wk-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));

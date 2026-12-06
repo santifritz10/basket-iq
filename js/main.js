@@ -4366,6 +4366,69 @@ function buildDashboardSeasonHtml(h) {
     return '<section class="dashboard-card dash-season" aria-label="Tu temporada">' + blocks.join("") + "</section>";
 }
 
+// Avisos de jugadores (Jugadores Lab, modo relacional): se piden al servidor y se dibujan cuando llegan.
+var dashboardPlayerAlertsCache = null; // { at, data }
+var DASHBOARD_PLAYER_ALERTS_TTL = 60000;
+
+function dashboardPlayersUrl(params) {
+    var q = [];
+    Object.keys(params || {}).forEach(function (k) { if (params[k]) q.push(encodeURIComponent(k) + "=" + encodeURIComponent(params[k])); });
+    return "/players" + (q.length ? "?" + q.join("&") : "");
+}
+
+function buildDashboardPlayerAlertsHtml(data) {
+    var alerts = data.alerts || [];
+    var c = data.counts || {};
+    var extra = [];
+    if (c.notEvaluated) {
+        extra.push('<li class="dash-pa-item dash-pa-item--info"><a href="' + dashboardPlayersUrl({}) + '"><span class="dash-pa-text"><strong>' +
+            (c.notEvaluated === c.players ? "Ningún jugador" : c.notEvaluated + (c.notEvaluated === 1 ? " jugador" : " jugadores")) +
+            "</strong> " + (c.notEvaluated === c.players ? "tiene una evaluación en los últimos 60 días" : "sin evaluar en los últimos 60 días") + "</span></a></li>");
+    }
+    if (c.drafts && data.draft) {
+        extra.push('<li class="dash-pa-item dash-pa-item--info"><a href="' + dashboardPlayersUrl({ player: data.draft.playerId, tab: "reports" }) + '"><span class="dash-pa-text">' +
+            (c.drafts === 1 ? "Tenés un informe en borrador de <strong>" + escapeHtml(data.draft.player) + "</strong>" : "Tenés <strong>" + c.drafts + " informes</strong> en borrador") + "</span></a></li>");
+    }
+    if (!alerts.length && !extra.length) {
+        return '<div class="dash-pa-head"><h3 class="dashboard-card-title">Jugadores</h3><a class="dash-link" href="/players">Ver jugadores</a></div>' +
+            '<p class="dash-pa-ok">Todo al día: nadie viene faltando y no hay objetivos vencidos ni por vencer.</p>';
+    }
+    var shown = alerts.slice(0, 5);
+    var labels = { attendance: "Asistencia", goal_overdue: "Vencido", goal_due: "Por vencer", goal_stale: "Sin revisar" };
+    var items = shown.map(function (a) {
+        return '<li class="dash-pa-item dash-pa-item--' + escapeHtml(a.kind) + '"><a href="' + dashboardPlayersUrl({ player: a.playerId, tab: a.tab }) + '">' +
+            '<span class="dash-pa-tag">' + escapeHtml(labels[a.kind] || "Aviso") + "</span>" +
+            '<span class="dash-pa-text"><strong>' + escapeHtml(a.player) + "</strong> · " + escapeHtml(a.text) + "</span></a></li>";
+    }).join("");
+    var more = alerts.length > shown.length ? '<p class="dash-pa-more">Y ' + (alerts.length - shown.length) + " avisos más en Jugadores.</p>" : "";
+    return '<div class="dash-pa-head"><h3 class="dashboard-card-title">Jugadores para mirar</h3><a class="dash-link" href="' + (c.attendance ? "/players?view=attendance" : "/players") + '">' + (c.attendance ? "Ver asistencia" : "Ver jugadores") + "</a></div>" +
+        '<ul class="dash-pa-list">' + items + extra.join("") + "</ul>" + more;
+}
+
+function paintDashboardPlayerAlerts(data) {
+    var box = document.getElementById("dash-players");
+    if (!box) return;
+    if (!data || !data.counts || !data.counts.players) { box.hidden = true; return; }
+    box.innerHTML = buildDashboardPlayerAlertsHtml(data);
+    box.hidden = false;
+}
+
+function loadDashboardPlayerAlerts() {
+    if (!playerDomainWriteEnabled()) return;
+    var cache = dashboardPlayerAlertsCache;
+    if (cache) paintDashboardPlayerAlerts(cache.data);
+    if (cache && Date.now() - cache.at < DASHBOARD_PLAYER_ALERTS_TTL) return;
+    var today = window.BasketDashboardCore ? window.BasketDashboardCore.keyOf(new Date()) : "";
+    fetch("/api/player-dev/alerts?hoy=" + encodeURIComponent(today), { credentials: "same-origin" })
+        .then(function (res) { return res.json().catch(function () { return {}; }).then(function (d) { return res.ok && d && d.ok !== false ? d : null; }); })
+        .then(function (d) {
+            if (!d) return;
+            dashboardPlayerAlertsCache = { at: Date.now(), data: d };
+            if (currentNavSection === "dashboard") paintDashboardPlayerAlerts(d);
+        })
+        .catch(function () { /* sin conexión: el panel sigue sin avisos */ });
+}
+
 function dashboardFindTraining(id) {
     return getEntrenamientos().find(function (e) { return String(e.id) === String(id); }) || null;
 }
@@ -4507,6 +4570,7 @@ function renderDashboard() {
         todayHtml +
         weekSectionHtml +
         seasonHtml +
+        '    <section class="dashboard-card dash-players" id="dash-players" aria-label="Avisos de jugadores" hidden></section>' +
         '    <div class="dashboard-card dashboard-card--stat stat-card">' +
         '      <div class="stat-card-icon">📅</div>' +
         '      <div class="stat-card-content">' +
@@ -4607,6 +4671,7 @@ function renderDashboard() {
 
     attachDashboardWeekEvents();
     bindDashboardHome();
+    loadDashboardPlayerAlerts();
     bindDashboardUserMenu();
     bindDashboardFeedback();
 }

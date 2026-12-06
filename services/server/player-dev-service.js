@@ -9,6 +9,7 @@ import * as reportsCore from "@/lib/player-dev/reports-core";
 import * as mediaCore from "@/lib/player-dev/media-core";
 import * as inviteCore from "@/lib/player-dev/invitations-core";
 import { loadTrainingNeeds } from "@/lib/player-dev/training-needs";
+import { loadPlayerAlerts } from "@/lib/player-dev/alerts";
 import { libraryList } from "@/lib/player-dev/plan";
 import { ACADEMY_ARTICLES } from "@/lib/server/assistant/academy-registry";
 import { LIBRARY_ARTICLES } from "@/lib/server/academy-library";
@@ -187,6 +188,12 @@ export async function getPlanning(userId) {
 export async function getTrainingNeeds(userId, categoria) {
   requireRelationalMode();
   return loadTrainingNeeds(db(), userId, { categoria });
+}
+
+/** Avisos para el panel principal. today = "YYYY-MM-DD" local del entrenador. */
+export async function getPlayerAlerts(userId, today) {
+  requireRelationalMode();
+  return loadPlayerAlerts(db(), userId, { today });
 }
 
 export async function addRoutine(userId, body) {
