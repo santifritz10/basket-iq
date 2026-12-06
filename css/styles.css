@@ -1200,6 +1200,13 @@ body.app-body {
     z-index: 1;
 }
 
+/* La barra superior (buscador + menú de cuenta) va por encima del resto del
+   panel: sin esto, las tarjetas que vienen después en el DOM (mismo z-index)
+   tapan el desplegable «Cambiar nombre / Mi cuenta / Cerrar sesión». */
+.dashboard > .dashboard-topbar {
+    z-index: 30;
+}
+
 .dashboard-topbar {
     display: flex;
     align-items: center;
