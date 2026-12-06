@@ -6727,6 +6727,207 @@ a.dashboard-user-menu-item {
     gap: 8px;
 }
 
+/* Tu temporada (Season Lab) */
+.dashboard-grid > .dash-season {
+    grid-column: 1 / -1;
+}
+
+.dashboard-card.dash-season:hover {
+    transform: none;
+}
+
+.dash-season {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.dash-season--empty {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.dash-season--empty .dashboard-btn {
+    margin-top: 0;
+    align-self: center;
+    flex-shrink: 0;
+}
+
+.dash-season-help {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.dash-season-plan + .dash-season-plan {
+    border-top: 1px solid var(--card-border);
+    padding-top: 18px;
+}
+
+.dash-season-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.dash-season-head .dashboard-card-title {
+    margin: 0 0 2px;
+}
+
+.dash-season-body {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 14px;
+}
+
+.dash-season-main:empty {
+    display: none;
+}
+
+.dash-cycle {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    border-left: 4px solid var(--c, #ff8b2b);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.dash-cycle-label {
+    margin: 0;
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+}
+
+.dash-cycle-name {
+    align-self: flex-start;
+    padding: 0;
+    background: none;
+    border: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dash-cycle-name:hover {
+    color: var(--accent-soft);
+}
+
+.dash-cycle-focus {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.dash-cycle-focus span {
+    color: var(--text);
+    font-weight: 600;
+    margin-right: 4px;
+}
+
+.dash-cycle-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+}
+
+.dash-cycle-bar {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+}
+
+.dash-cycle-bar span {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--accent), var(--accent-deep));
+}
+
+.dash-cycle-count {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+}
+
+.dash-cycle-count strong {
+    color: var(--text);
+}
+
+.dash-season-side {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.dash-season-alert,
+.dash-season-match {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--card-border);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.dash-season-alert {
+    border-color: rgba(166, 120, 255, 0.45);
+    background: rgba(166, 120, 255, 0.07);
+}
+
+.dash-season-alert p,
+.dash-season-match p {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+}
+
+.dash-season-alert p strong,
+.dash-season-match p strong {
+    color: var(--text);
+}
+
+.dash-season-alert .dashboard-btn {
+    margin-top: 6px;
+    align-self: flex-start;
+}
+
+@media (max-width: 899px) {
+    .dashboard-grid > .dash-season {
+        grid-column: 1 / -1;
+    }
+
+    .dash-season-body {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .dash-season--empty {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .dash-season--empty .dashboard-btn {
+        align-self: stretch;
+    }
+}
+
 @media (max-width: 1100px) {
     .dash-wk-grid {
         grid-template-columns: repeat(4, minmax(0, 1fr));

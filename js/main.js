@@ -4169,7 +4169,11 @@ function getDashboardHomeData() {
     var D = window.BasketDashboardCore;
     if (!D || !window.BasketTrainingLabCore) return null;
     try {
-        return D.home({ trainings: getEntrenamientos(), plans: getPlanificacionesAnuales(), now: new Date(), S: window.BasketSeasonLabCore || null });
+        return D.home({
+            trainings: getEntrenamientos(), plans: getPlanificacionesAnuales(), now: new Date(),
+            S: window.BasketSeasonLabCore || null, TL: window.BasketTrainingLabCore,
+            deps: { fund: window.BasketFundCatalog, tactical: window.BasketTacticalCatalog }
+        });
     } catch (e) {
         console.warn("[dashboard] no se pudo calcular el panel", e);
         return null;
@@ -4304,6 +4308,64 @@ function buildDashboardWeekHtml(h, legacy) {
         "</section>";
 }
 
+function buildDashboardSeasonHtml(h) {
+    var list = (h.seasons || []).slice(0, 2);
+    if (!list.length) {
+        return '<section class="dashboard-card dash-season dash-season--empty" aria-label="Tu temporada">' +
+            '<div><h3 class="dashboard-card-title">Tu temporada</h3>' +
+            '<p class="dash-season-help">Con una temporada en Season Lab vas a ver acá en qué ciclo estás, qué se practicó y qué sesiones faltan crear.</p></div>' +
+            '<button type="button" class="dashboard-btn" data-dash-act="seasons">Armar mi temporada</button>' +
+            "</section>";
+    }
+    var blocks = list.map(function (s) {
+        var pid = escapeHtml(s.planId);
+        var head = '<div class="dash-season-head"><div><h3 class="dashboard-card-title">' + escapeHtml(s.nombre) + "</h3>" +
+            '<p class="dashboard-week-range">' +
+            (s.semana ? escapeHtml(s.labels.semana) + " " + s.semana.n + " de " + s.semana.de + " de la temporada"
+                : s.estado === "antes" ? "Empieza el " + escapeHtml(s.inicioTxt) : "La temporada ya terminó") +
+            "</p></div>" +
+            '<button type="button" class="dash-link" data-dash-act="season" data-plan="' + pid + '">Abrir en Season Lab</button></div>';
+
+        var body = "";
+        if (s.actual) {
+            var c = s.actual;
+            var pct = c.pasadas ? Math.round((c.realizadas / c.pasadas) * 100) : 0;
+            body += '<div class="dash-cycle" style="--c:' + escapeHtml(c.color || "#ff8b2b") + '">' +
+                '<p class="dash-cycle-label">' + escapeHtml(s.labels.ciclo) + " actual · " + escapeHtml(s.labels.semana.toLowerCase()) + " " + c.semana.n + " de " + c.semana.de + " · hasta el " + escapeHtml(c.hasta) + "</p>" +
+                '<button type="button" class="dash-cycle-name" data-dash-act="cycle" data-plan="' + pid + '" data-cycle="' + escapeHtml(c.id) + '">' + escapeHtml(c.nombre) + "</button>" +
+                (c.foco ? '<p class="dash-cycle-focus"><span>Foco</span> ' + escapeHtml(c.foco) + "</p>" : "") +
+                (c.contenidos.length ? '<p class="dash-cycle-focus"><span>Contenidos principales</span> ' + c.contenidos.map(escapeHtml).join(", ") + "</p>" : "") +
+                (c.pasadas
+                    ? '<div class="dash-cycle-progress"><div class="dash-cycle-bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + c.pasadas + '" aria-valuenow="' + c.realizadas + '" aria-label="Sesiones realizadas del ciclo"><span style="width:' + pct + '%"></span></div>' +
+                      '<p class="dash-cycle-count"><strong>' + c.realizadas + " de " + c.pasadas + "</strong> sesiones que ya pasaron están marcadas como hechas" +
+                      (c.previstas > c.pasadas ? " · quedan " + (c.previstas - c.pasadas) + " en el ciclo" : "") + "</p></div>"
+                    : '<p class="dash-cycle-count">El ciclo tiene ' + c.previstas + " sesiones previstas.</p>") +
+                "</div>";
+        } else if (s.siguiente) {
+            body += '<div class="dash-cycle"><p class="dash-cycle-label">Próximo ' + escapeHtml(s.labels.ciclo.toLowerCase()) + " · desde el " + escapeHtml(s.siguiente.desde) + "</p>" +
+                '<button type="button" class="dash-cycle-name" data-dash-act="cycle" data-plan="' + pid + '" data-cycle="' + escapeHtml(s.siguiente.id) + '">' + escapeHtml(s.siguiente.nombre) + "</button>" +
+                (s.siguiente.foco ? '<p class="dash-cycle-focus"><span>Foco</span> ' + escapeHtml(s.siguiente.foco) + "</p>" : "") + "</div>";
+        }
+
+        var side = "";
+        if (s.sinEvaluar.length) {
+            var e = s.sinEvaluar[0];
+            side += '<div class="dash-season-alert"><p><strong>' + escapeHtml(e.nombre) + "</strong> terminó el " + escapeHtml(e.termino) + " y no está evaluado" +
+                (s.sinEvaluar.length > 1 ? " (hay " + s.sinEvaluar.length + " sin evaluar)" : "") + ".</p>" +
+                '<button type="button" class="dashboard-btn dashboard-btn-accent dashboard-btn-sm" data-dash-act="evalcycle" data-plan="' + pid + '" data-cycle="' + escapeHtml(e.id) + '">Evaluar ' + escapeHtml(s.labels.ciclo.toLowerCase()) + "</button></div>";
+        }
+        if (s.competencia) {
+            var k = s.competencia;
+            side += '<div class="dash-season-match"><p class="dash-cycle-label">Próxima competencia</p>' +
+                "<p><strong>" + escapeHtml(k.dia) + (k.hora ? " · " + escapeHtml(k.hora) : "") + "</strong></p>" +
+                "<p>" + escapeHtml(k.titulo) + (k.tipo && k.tipo !== k.titulo ? " · " + escapeHtml(k.tipo) : "") + (k.confirmado ? "" : " (a confirmar)") + "</p></div>";
+        }
+        return '<div class="dash-season-plan">' + head + '<div class="dash-season-body"><div class="dash-season-main">' + body + "</div>" +
+            (side ? '<div class="dash-season-side">' + side + "</div>" : "") + "</div></div>";
+    });
+    return '<section class="dashboard-card dash-season" aria-label="Tu temporada">' + blocks.join("") + "</section>";
+}
+
 function dashboardFindTraining(id) {
     return getEntrenamientos().find(function (e) { return String(e.id) === String(id); }) || null;
 }
@@ -4362,6 +4424,10 @@ function bindDashboardHome() {
         if (act === "gap") { dashboardCreateFromGap(b.getAttribute("data-plan"), b.getAttribute("data-slot")); return; }
         if (act === "calendar") { loadContent("trlab_calendario"); return; }
         if (act === "history") { loadContent("trlab_historial"); return; }
+        if (act === "seasons") { loadContent("planificacion_anual"); return; }
+        if (act === "season") { loadContent("season__" + b.getAttribute("data-plan")); return; }
+        if (act === "cycle") { loadContent("season__" + b.getAttribute("data-plan") + "__ciclo__" + b.getAttribute("data-cycle")); return; }
+        if (act === "evalcycle") { loadContent("season__" + b.getAttribute("data-plan") + "__ciclo__" + b.getAttribute("data-cycle") + "__evaluacion"); return; }
         if (act === "new") {
             loadContent("planificacion");
             if (window.BasketTrainingLab && window.BasketTrainingLab.openNewModal) window.BasketTrainingLab.openNewModal({});
@@ -4405,6 +4471,7 @@ function renderDashboard() {
     // muestra la lista anterior y el panel se redibuja solo cuando estén.
     var todayHtml = home ? buildDashboardTodayHtml(home) : "";
     var weekSectionHtml = home ? buildDashboardWeekHtml(home, weekSummary) : buildDashboardWeekSectionHtml(weekSummary);
+    var seasonHtml = home ? buildDashboardSeasonHtml(home) : "";
     var porArmar = home ? home.week.counts.porArmar : weekSummary.faltanPlanificar;
     var tip = COACHING_TIPS[Math.floor(Math.random() * COACHING_TIPS.length)];
 
@@ -4439,6 +4506,7 @@ function renderDashboard() {
         '  <div class="dashboard-grid">' +
         todayHtml +
         weekSectionHtml +
+        seasonHtml +
         '    <div class="dashboard-card dashboard-card--stat stat-card">' +
         '      <div class="stat-card-icon">📅</div>' +
         '      <div class="stat-card-content">' +

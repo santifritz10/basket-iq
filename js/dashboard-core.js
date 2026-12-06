@@ -7,6 +7,7 @@
  *
  *   next        el próximo entrenamiento (hoy, mañana o el que siga), sin cancelados ni realizados
  *   toClose     entrenamientos de los últimos días que quedaron sin cerrar (ni realizado ni cancelado)
+ *   seasons     cómo va cada temporada activa: ciclo actual, lo practicado, ciclos sin evaluar
  *   week        la semana real (lunes a domingo): lo que está en el calendario, lo que falta armar
  *               y las sesiones que pide una temporada activa y todavía no tienen entrenamiento
  *
@@ -223,6 +224,82 @@
         };
     }
 
+
+    function diffDays(a, b) {
+        var x = parseKey(a), y = parseKey(b);
+        return x && y ? Math.round((Date.UTC(y.getFullYear(), y.getMonth(), y.getDate()) - Date.UTC(x.getFullYear(), x.getMonth(), x.getDate())) / 86400000) : 0;
+    }
+    function shortDate(fecha) {
+        var d = parseKey(fecha);
+        return d ? d.getDate() + "/" + (d.getMonth() + 1) : "";
+    }
+    /** Semana n de m dentro de un tramo [a, b] (semanas calendario de lunes a domingo). */
+    function weekIndex(a, b, todayKey) {
+        var wa = weekOf(a).start;
+        return { n: Math.floor(diffDays(wa, todayKey) / 7) + 1, de: Math.floor(diffDays(wa, weekOf(b).start) / 7) + 1 };
+    }
+
+    /**
+     * Cómo va cada temporada activa: ciclo actual (semana n de m, foco, contenidos principales y cuánto se
+     * practicó de lo que ya pasó), ciclos terminados sin evaluar y la próxima competencia.
+     * Solo lee: lo practicado cuenta entrenamientos vinculados y marcados como realizados (igual que Season Lab).
+     */
+    function seasonStatus(plans, trainings, todayKey, S, opts) {
+        if (!S) return [];
+        opts = opts || {};
+        var vis = visible(trainings);
+        return activePlans(plans, S).map(function (plan) {
+            var avail = S.computeAvailability(plan);
+            if (!avail || !avail.ok) return null;
+            var now = S.nowInfo(plan, avail, todayKey);
+            var L = S.labels(plan);
+            var out = {
+                planId: plan.id,
+                nombre: plan.nombre,
+                categoria: plan.categoria || plan.equipo || "",
+                estado: now.estado,
+                labels: { ciclo: L.ciclo, semana: L.semana },
+                semana: now.estado === "durante" ? weekIndex(plan.fecha_inicio, plan.fecha_fin, todayKey) : null,
+                inicio: plan.fecha_inicio,
+                inicioTxt: shortDate(plan.fecha_inicio),
+                actual: null,
+                siguiente: null,
+                sinEvaluar: [],
+                competencia: null
+            };
+            if (now.actual) {
+                var c = now.actual;
+                var rep = S.cycleReport(plan, c, avail, vis, { today: todayKey, deps: opts.deps, TL: opts.TL });
+                out.actual = {
+                    id: c.id,
+                    nombre: c.nombre,
+                    color: c.color || "",
+                    foco: S.cycleFocus(c),
+                    hasta: shortDate(c.fecha_fin),
+                    semana: weekIndex(c.fecha_inicio, c.fecha_fin, todayKey),
+                    contenidos: opts.deps ? S.contentLabels((c.contenidos || []).filter(function (x) { return x && x.prioridad === "principal"; }), opts.deps, 3) : [],
+                    previstas: rep.previstas,
+                    pasadas: rep.pasadas,
+                    realizadas: rep.realizadas,
+                    sinRegistro: rep.sinRegistro
+                };
+            } else if (now.siguiente) {
+                out.siguiente = { id: now.siguiente.id, nombre: now.siguiente.nombre, desde: shortDate(now.siguiente.fecha_inicio), foco: S.cycleFocus(now.siguiente) };
+            }
+            out.sinEvaluar = (plan.ciclos || []).filter(function (c) {
+                return c && c.fecha_fin && c.fecha_fin < todayKey && c.fecha_fin >= (plan.fecha_inicio || "") && !c.evaluacion && c.estado !== "cerrado";
+            }).sort(function (a, b) { return a.fecha_fin < b.fecha_fin ? 1 : -1; }).map(function (c) {
+                return { id: c.id, nombre: c.nombre, termino: shortDate(c.fecha_fin) };
+            });
+            var comp = now.competencias[0];
+            if (comp) {
+                var t = (S.EVENT_BY_ID || {})[comp.tipo] || {};
+                out.competencia = { dia: dayLabel(comp.fecha, todayKey), hora: comp.hora || "", titulo: comp.titulo || t.label || "Partido", tipo: t.label || "", confirmado: comp.confirmado !== false };
+            }
+            return out;
+        }).filter(Boolean);
+    }
+
     /** Todo lo que necesita la portada. `now` es un Date (por defecto, ahora). */
     function home(input) {
         input = input || {};
@@ -231,7 +308,8 @@
             hoy: todayKey,
             next: nextTraining(input.trainings, todayKey),
             toClose: trainingsToClose(input.trainings, todayKey),
-            week: weekView(input.trainings, input.plans, todayKey, input.S || null)
+            week: weekView(input.trainings, input.plans, todayKey, input.S || null),
+            seasons: seasonStatus(input.plans, input.trainings, todayKey, input.S || null, { deps: input.deps, TL: input.TL })
         };
     }
 
@@ -271,7 +349,7 @@
         CLOSE_WINDOW_DAYS: CLOSE_WINDOW_DAYS,
         keyOf: keyOf, addDays: addDays, weekOf: weekOf, dayLabel: dayLabel, rangeLabel: rangeLabel,
         needsWork: needsWork, describe: describe,
-        nextTraining: nextTraining, trainingsToClose: trainingsToClose, seasonGaps: seasonGaps, weekView: weekView, home: home,
+        nextTraining: nextTraining, trainingsToClose: trainingsToClose, seasonGaps: seasonGaps, weekView: weekView, seasonStatus: seasonStatus, home: home,
         trainingForGap: trainingForGap, closeTraining: closeTraining
     };
 });

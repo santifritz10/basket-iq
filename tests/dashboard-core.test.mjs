@@ -165,3 +165,48 @@ test("home junta todo con la fecha recibida", () => {
     assert.equal(h.toClose[0].id, 1);
     assert.equal(h.week.counts.sinCrear, 2);
 });
+
+test("temporada: ciclo actual con semana n de m, practicado y próxima competencia", () => {
+    const plan = seasonPlan();
+    const S0 = S.normalizePlan(plan);
+    const cur = S0.ciclos.find((c) => c.fecha_inicio <= TODAY && c.fecha_fin >= TODAY);
+    const done = training(20, "2027-03-15", { estado: "realizado", season_ref: { plan_id: plan.id, slot: "2027-03-15#lun" } });
+    const st = D.seasonStatus([plan], [done], TODAY, S, { deps, TL: T });
+    assert.equal(st.length, 1);
+    const s = st[0];
+    assert.equal(s.estado, "durante");
+    assert.deepEqual(s.semana, { n: 3, de: 40 });
+    assert.equal(s.actual.id, cur.id);
+    assert.deepEqual(s.actual.semana, { n: 3, de: 4 });
+    assert.equal(s.actual.hasta, "28/3");
+    assert.equal(s.actual.previstas, 12);
+    // Sesiones del ciclo con fecha anterior a hoy: 7. Una sola marcada como realizada.
+    assert.equal(s.actual.pasadas, 7);
+    assert.equal(s.actual.realizadas, 1);
+    assert.equal(s.actual.sinRegistro, 6);
+    assert.deepEqual(s.competencia, { dia: "Sábado 10/4", hora: "10:00", titulo: "Fecha 1", tipo: "Partido oficial", confirmado: true });
+});
+
+test("temporada: ciclos terminados sin evaluar, el más reciente primero; evaluados o cerrados no", () => {
+    const plan = seasonPlan();
+    const p = JSON.parse(JSON.stringify(plan));
+    // Mitad de mayo: los primeros ciclos ya terminaron.
+    const today = "2027-05-20";
+    const ended = p.ciclos.filter((c) => c.fecha_fin < today);
+    assert.ok(ended.length >= 2);
+    ended[0].evaluacion = { fecha: ended[0].fecha_fin, decision: "avanzar" };
+    const st = D.seasonStatus([p], [], today, S, { deps, TL: T })[0];
+    const ids = st.sinEvaluar.map((x) => x.id);
+    assert.ok(!ids.includes(ended[0].id));
+    assert.equal(ids[0], ended[ended.length - 1].id);
+    assert.equal(ids.length, ended.length - 1);
+});
+
+test("temporada antes de empezar: sin ciclo actual, muestra el siguiente", () => {
+    const plan = seasonPlan();
+    const st = D.seasonStatus([plan], [], "2027-02-10", S, { deps, TL: T })[0];
+    assert.equal(st.estado, "antes");
+    assert.equal(st.actual, null);
+    assert.ok(st.siguiente && st.siguiente.desde === "1/3");
+    assert.equal(st.semana, null);
+});
