@@ -133,3 +133,10 @@ where schemaname = 'public'
   and tablename like 'player%'
 order by tablename;
 ```
+
+## Opiniones de la app
+
+- `021-app-feedback.sql` — tabla `app_feedback` (estrellas 1 a 5 y opinión opcional, una por usuario)
+  y vista `app_feedback_resumen` (promedio y total). Solo crea objetos nuevos. Mientras no se ejecute,
+  la tarjeta de opiniones del panel se ve pero avisa que todavía no está disponible.
+  Las opiniones se leen en Supabase → Table Editor → `app_feedback`. Reversión: `021-app-feedback-rollback.sql`.
