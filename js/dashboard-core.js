@@ -300,6 +300,85 @@
         }).filter(Boolean);
     }
 
+
+    // ------------------------------------------------------------------
+    // Seguir donde dejaste y buscador
+    // ------------------------------------------------------------------
+    var RECENT_MAX = 8;
+
+    /** Qué se recuerda de una ruta visitada: entrenamientos, temporadas y fichas de ejercicio. */
+    function recentFromRoute(route) {
+        var r = String(route || "");
+        var m = /^trlab_(editor|cancha|analisis)__(.+)$/.exec(r);
+        if (m) return { kind: "training", id: m[2], route: "trlab_editor__" + m[2] };
+        m = /^season__([^_]+)(__.*)?$/.exec(r);
+        if (m) return { kind: "season", id: m[1], route: r };
+        m = /^ejercicio__(.+?)__(.+)$/.exec(r);
+        if (m) return { kind: "exercise", id: m[1] + ":" + m[2], route: r };
+        return null;
+    }
+
+    /** Agrega una visita al principio (sin repetir el mismo elemento). */
+    function pushRecent(list, route, nowIso) {
+        var item = recentFromRoute(route);
+        var out = (Array.isArray(list) ? list : []).filter(function (x) { return x && x.kind && x.id != null; });
+        if (!item) return out;
+        item.at = nowIso || new Date().toISOString();
+        out = out.filter(function (x) { return !(x.kind === item.kind && String(x.id) === String(item.id)); });
+        out.unshift(item);
+        return out.slice(0, RECENT_MAX);
+    }
+
+    /**
+     * Visitas recientes con nombre actual. Lo que ya no existe (borrado, archivado) se descarta.
+     * lookup = { training(id), season(id), exercise(key) } → nombre o null.
+     */
+    function resolveRecents(list, lookup, max) {
+        var labels = { training: "Entrenamiento", season: "Temporada", exercise: "Ejercicio" };
+        var out = [];
+        (Array.isArray(list) ? list : []).forEach(function (x) {
+            if (out.length >= (max || 3) || !x || !lookup[x.kind]) return;
+            var name = lookup[x.kind](x.id);
+            if (!name) return;
+            out.push({ kind: x.kind, tipo: labels[x.kind], nombre: name, route: x.route });
+        });
+        return out;
+    }
+
+    /**
+     * Búsqueda en el contenido propio: entrenamientos, temporadas, jugadas guardadas y ejercicios.
+     * sources = { trainings, plans, plays, exercises: [{ key, title, route, area }] }. Todas las palabras
+     * tienen que aparecer; primero lo propio y, dentro de cada grupo, lo que empieza con la búsqueda. Devuelve como máximo `max` resultados.
+     */
+    function searchContent(q, sources, max) {
+        var words = norm(q).split(/\s+/).filter(function (w) { return w.length >= 2; });
+        if (!words.length) return [];
+        var rows = [];
+        function add(tipo, nombre, extra, action) {
+            var hay = norm(nombre + " " + (extra || ""));
+            if (!words.every(function (w) { return hay.indexOf(w) >= 0; })) return;
+            var starts = norm(nombre).indexOf(words[0]) === 0 ? 0 : 1;
+            rows.push({ tipo: tipo, nombre: nombre, detalle: extra || "", action: action, rank: starts });
+        }
+        visible((sources || {}).trainings).forEach(function (t) {
+            add("Entrenamiento", String(t.nombre || "Entrenamiento sin nombre"), [t.categoria, t.fecha ? shortDate(t.fecha) : ""].filter(Boolean).join(" · "), { route: "trlab_editor__" + t.id });
+        });
+        ((sources || {}).plans || []).forEach(function (p) {
+            if (!p || p.id == null || p.deleted || p.deleted_at) return;
+            add("Temporada", String(p.nombre || "Planificación " + (p.temporada || "")), p.categoria || "", { route: "season__" + p.id });
+        });
+        ((sources || {}).plays || []).forEach(function (p) {
+            if (!p || p.id == null || p.deleted) return;
+            add("Jugada", String(p.name || "Jugada"), [p.category, p.team].filter(Boolean).join(" · "), { play: p.id });
+        });
+        ((sources || {}).exercises || []).forEach(function (e) {
+            add("Ejercicio", String(e.title || ""), e.area || "", { route: e.route });
+        });
+        var order = { Entrenamiento: 0, Temporada: 1, Jugada: 2, Ejercicio: 3 };
+        // Lo propio (entrenamientos, temporadas, jugadas) va antes que la biblioteca de ejercicios.
+        return rows.sort(function (a, b) { return (a.tipo === "Ejercicio") - (b.tipo === "Ejercicio") || a.rank - b.rank || order[a.tipo] - order[b.tipo] || a.nombre.localeCompare(b.nombre, "es"); }).slice(0, max || 8);
+    }
+
     /** Todo lo que necesita la portada. `now` es un Date (por defecto, ahora). */
     function home(input) {
         input = input || {};
@@ -350,6 +429,7 @@
         keyOf: keyOf, addDays: addDays, weekOf: weekOf, dayLabel: dayLabel, rangeLabel: rangeLabel,
         needsWork: needsWork, describe: describe,
         nextTraining: nextTraining, trainingsToClose: trainingsToClose, seasonGaps: seasonGaps, weekView: weekView, seasonStatus: seasonStatus, home: home,
-        trainingForGap: trainingForGap, closeTraining: closeTraining
+        trainingForGap: trainingForGap, closeTraining: closeTraining,
+        recentFromRoute: recentFromRoute, pushRecent: pushRecent, resolveRecents: resolveRecents, searchContent: searchContent
     };
 });

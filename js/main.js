@@ -3214,6 +3214,7 @@ function loadContent(sectionId) {
     var goingBack = navBackInProgress;
     if (from) contentScrollMemory[from] = getMainScroller().scrollTop;
     renderContentSection(sectionId);
+    rememberDashboardRecent(sectionId);
     var to = currentNavSection;
     if (!to || to === from) return;
     contentNavSeq++;
@@ -3660,31 +3661,6 @@ function renderContentSection(sectionId) {
 // ===============================
 // DASHBOARD
 // ===============================
-
-var COACHING_TIPS = [
-    "El spacing ofensivo genera mejores ángulos de pase y líneas de pase más claras.",
-    "En defensa, la comunicación es clave: llamar bloqueos, cortes y cambios de balón.",
-    "El tiro libre se entrena: dedicar 10 minutos por práctica mejora los porcentajes.",
-    "Un buen rebote defensivo termina con un pase de salida rápido al base.",
-    "La lectura del defensor abre el juego: si cierra la mano, crossover; si retrocede, tiro.",
-    "El pick and roll exige que el bloqueador abra bien el ángulo y el balón llegue a tiempo.",
-    "En zona, mover el balón de lado a lado antes de penetrar abre más opciones.",
-    "La defensa en ayuda debe ser breve: ayudar y recuperar a tu hombre."
-];
-
-function getNextEntrenamiento() {
-    var list = getEntrenamientos();
-    var today = new Date();
-    today.setHours(0, 0, 0, 0);
-    var next = null;
-    list.forEach(function (e) {
-        var d = e.fecha ? new Date(e.fecha) : null;
-        if (!d) return;
-        d.setHours(0, 0, 0, 0);
-        if (d >= today && (!next || d < new Date(next.fecha))) next = e;
-    });
-    return next;
-}
 
 function getCoachSettingsRaw() {
     var key = getStorageKeyForCurrentUser(COACH_SETTINGS_STORAGE_KEY);
@@ -4429,6 +4405,128 @@ function loadDashboardPlayerAlerts() {
         .catch(function () { /* sin conexión: el panel sigue sin avisos */ });
 }
 
+// Seguir donde dejaste: últimas fichas abiertas (entrenamientos, temporadas, ejercicios), solo en este navegador.
+var DASHBOARD_RECENTS_KEY = "basketLab_recientes";
+
+function getDashboardRecents() {
+    try {
+        var raw = localStorage.getItem(getStorageKeyForCurrentUser(DASHBOARD_RECENTS_KEY));
+        var list = raw ? JSON.parse(raw) : [];
+        return Array.isArray(list) ? list : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function rememberDashboardRecent(route) {
+    var D = window.BasketDashboardCore;
+    if (!D || !D.recentFromRoute(route)) return;
+    try {
+        localStorage.setItem(getStorageKeyForCurrentUser(DASHBOARD_RECENTS_KEY), JSON.stringify(D.pushRecent(getDashboardRecents(), route)));
+    } catch (e) { /* almacenamiento lleno o bloqueado: no es crítico */ }
+}
+
+function dashboardExerciseTitle(key) {
+    var Ex = window.BasketExercises;
+    var it = Ex && Ex.find(getExercisesHost().articles(), key);
+    return it && it.ex ? it.ex.name || it.ex.title || null : null;
+}
+
+function buildDashboardAccessHtml() {
+    var D = window.BasketDashboardCore;
+    var recents = D ? D.resolveRecents(getDashboardRecents(), {
+        training: function (id) { var t = dashboardFindTraining(id); return t && !t.archivado_at ? (t.nombre || "Entrenamiento sin nombre") : null; },
+        season: function (id) { var p = getPlanificacionesAnuales().find(function (x) { return String(x.id) === String(id); }); return p ? (p.nombre || "Planificación " + (p.temporada || "")) : null; },
+        exercise: dashboardExerciseTitle
+    }, 3) : [];
+    var recentHtml = recents.length
+        ? '<div class="dash-recent"><h3 class="dashboard-card-title">Seguir donde dejaste</h3><div class="dash-recent-list">' +
+          recents.map(function (r) {
+              return '<button type="button" class="dash-recent-item" data-dash-act="route" data-route="' + escapeHtml(r.route) + '">' +
+                  '<span class="dash-recent-type">' + escapeHtml(r.tipo) + "</span><strong>" + escapeHtml(r.nombre) + "</strong></button>";
+          }).join("") + "</div></div>"
+        : "";
+    var actions = [
+        ["new", "📅", "Nuevo entrenamiento", "Armar una sesión"],
+        ["attendance", "✅", "Tomar asistencia", "Quién vino hoy"],
+        ["shooting", "🎯", "Cargar tiros", "Shooting Lab"],
+        ["board", "✏️", "Abrir pizarra", "Dibujar una jugada"]
+    ];
+    return '<section class="dashboard-card dashboard-card-actions dashboard-card-actions--wide dash-access" aria-label="Accesos rápidos">' +
+        recentHtml +
+        '<div class="dash-quick"><h3 class="dashboard-card-title">Accesos rápidos</h3><div class="dashboard-quick-actions">' +
+        actions.map(function (a) {
+            return '<button type="button" class="quick-action-btn" data-dash-act="' + a[0] + '"><span class="quick-action-icon" aria-hidden="true">' + a[1] + '</span>' +
+                '<span class="quick-action-copy"><strong>' + a[2] + "</strong><small>" + a[3] + "</small></span></button>";
+        }).join("") +
+        "</div></div></section>";
+}
+
+// Buscador: contenido propio (entrenamientos, temporadas, jugadas, ejercicios) y, además, secciones de la app.
+function dashboardSearchResults(q) {
+    var D = window.BasketDashboardCore;
+    var out = [];
+    if (D) {
+        var Ex = window.BasketExercises;
+        var exercises = Ex ? Ex.collect(getExercisesHost().articles()).map(function (r) {
+            return { title: r.ex.name || r.ex.title, route: Ex.routeFor(r.key), area: (r.article && r.article.title) || "" };
+        }) : [];
+        loadSavedPlaysFromStorage();
+        out = D.searchContent(q, { trainings: getEntrenamientos(), plans: getPlanificacionesAnuales(), plays: savedPlays, exercises: exercises }, 7);
+    }
+    var section = resolveDashboardSearchTarget(q);
+    if (section) out.push({ tipo: "Sección", nombre: section.label, detalle: "", action: section.action === "board" ? { board: true } : { route: section.value } });
+    return out;
+}
+
+function openDashboardSearchResult(r) {
+    if (!r || !r.action) return;
+    if (r.action.board) { loadBoard(); return; }
+    if (r.action.play != null) {
+        var play = savedPlays.find(function (p) { return String(p.id) === String(r.action.play); });
+        if (play && isBoardPlayRecord(play)) loadBoard(String(play.id)); else viewPlay(String(r.action.play));
+        return;
+    }
+    if (r.action.route) loadContent(r.action.route);
+}
+
+function bindDashboardSearch() {
+    var input = document.getElementById("dashboard-global-search");
+    var btn = document.getElementById("dashboard-global-search-btn");
+    var list = document.getElementById("dashboard-search-results");
+    var hint = document.getElementById("dashboard-search-hint");
+    if (!input || !list) return;
+    var current = [];
+    var timer = null;
+    function paint() {
+        var q = input.value.trim();
+        current = q.length >= 2 ? dashboardSearchResults(q) : [];
+        if (hint) hint.textContent = q.length >= 2 && !current.length ? "No encontré nada con «" + q + "»." : "";
+        list.innerHTML = current.map(function (r, i) {
+            return '<li><button type="button" class="dash-search-item" data-i="' + i + '"><span class="dash-search-type">' + escapeHtml(r.tipo) + "</span>" +
+                "<strong>" + escapeHtml(r.nombre) + "</strong>" + (r.detalle ? '<span class="dash-search-detail">' + escapeHtml(r.detalle) + "</span>" : "") + "</button></li>";
+        }).join("");
+        list.hidden = !current.length;
+    }
+    input.addEventListener("input", function () { clearTimeout(timer); timer = setTimeout(paint, 120); });
+    input.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); paint(); if (current[0]) openDashboardSearchResult(current[0]); }
+        else if (ev.key === "Escape") { input.value = ""; paint(); }
+        else if (ev.key === "ArrowDown" && current.length) { ev.preventDefault(); var f = list.querySelector("button"); if (f) f.focus(); }
+    });
+    list.addEventListener("keydown", function (ev) {
+        var b = ev.target.closest(".dash-search-item");
+        if (!b) return;
+        if (ev.key === "ArrowDown" && b.parentElement.nextElementSibling) { ev.preventDefault(); b.parentElement.nextElementSibling.querySelector("button").focus(); }
+        if (ev.key === "ArrowUp") { ev.preventDefault(); var prev = b.parentElement.previousElementSibling; if (prev) prev.querySelector("button").focus(); else input.focus(); }
+    });
+    list.addEventListener("click", function (ev) {
+        var b = ev.target.closest(".dash-search-item");
+        if (b) openDashboardSearchResult(current[Number(b.getAttribute("data-i"))]);
+    });
+    if (btn) btn.onclick = function () { paint(); if (current[0]) openDashboardSearchResult(current[0]); else input.focus(); };
+}
+
 function dashboardFindTraining(id) {
     return getEntrenamientos().find(function (e) { return String(e.id) === String(id); }) || null;
 }
@@ -4488,6 +4586,10 @@ function bindDashboardHome() {
         if (act === "calendar") { loadContent("trlab_calendario"); return; }
         if (act === "history") { loadContent("trlab_historial"); return; }
         if (act === "seasons") { loadContent("planificacion_anual"); return; }
+        if (act === "route") { loadContent(b.getAttribute("data-route")); return; }
+        if (act === "attendance") { if (playerDomainWriteEnabled()) window.location.href = "/players?view=attendance"; else loadContent("player_tracking"); return; }
+        if (act === "shooting") { loadContent("shooting_training"); return; }
+        if (act === "board") { loadBoard(); return; }
         if (act === "season") { loadContent("season__" + b.getAttribute("data-plan")); return; }
         if (act === "cycle") { loadContent("season__" + b.getAttribute("data-plan") + "__ciclo__" + b.getAttribute("data-cycle")); return; }
         if (act === "evalcycle") { loadContent("season__" + b.getAttribute("data-plan") + "__ciclo__" + b.getAttribute("data-cycle") + "__evaluacion"); return; }
@@ -4535,14 +4637,13 @@ function renderDashboard() {
     var todayHtml = home ? buildDashboardTodayHtml(home) : "";
     var weekSectionHtml = home ? buildDashboardWeekHtml(home, weekSummary) : buildDashboardWeekSectionHtml(weekSummary);
     var seasonHtml = home ? buildDashboardSeasonHtml(home) : "";
-    var porArmar = home ? home.week.counts.porArmar : weekSummary.faltanPlanificar;
-    var tip = COACHING_TIPS[Math.floor(Math.random() * COACHING_TIPS.length)];
+    var accesosHtml = buildDashboardAccessHtml();
 
     contentDiv.innerHTML = (
         '<div class="dashboard">' +
         '  <div class="dashboard-topbar">' +
         '    <div class="dashboard-search-wrap">' +
-        '      <input id="dashboard-global-search" class="dashboard-search-input" type="search" placeholder="Buscar en la app (ej: jugadores, pizarra, jugadas...)">' +
+        '      <input id="dashboard-global-search" class="dashboard-search-input" type="search" placeholder="Buscar entrenamientos, temporadas, jugadas, ejercicios o secciones" aria-label="Buscar en Basket Lab" aria-controls="dashboard-search-results" autocomplete="off">' +
         '      <button type="button" id="dashboard-global-search-btn" class="dashboard-search-btn">Buscar</button>' +
         "    </div>" +
         '    <div class="dashboard-user-menu" id="dashboard-user-menu">' +
@@ -4562,6 +4663,7 @@ function renderDashboard() {
         "    </div>" +
         "  </div>" +
         '  <p id="dashboard-search-hint" class="dashboard-search-hint" aria-live="polite"></p>' +
+        '  <ul id="dashboard-search-results" class="dash-search-results" hidden></ul>' +
         '  <header class="dashboard-header">' +
         '    <h1 class="dashboard-title">Bienvenido ' + safeUserName + ' 👋</h1>' +
         '    <p class="dashboard-subtitle">Panel del entrenador</p>' +
@@ -4571,54 +4673,8 @@ function renderDashboard() {
         weekSectionHtml +
         seasonHtml +
         '    <section class="dashboard-card dash-players" id="dash-players" aria-label="Avisos de jugadores" hidden></section>' +
-        '    <div class="dashboard-card dashboard-card--stat stat-card">' +
-        '      <div class="stat-card-icon">📅</div>' +
-        '      <div class="stat-card-content">' +
-        '        <span class="stat-card-value">' + entrenamientos.length + '</span>' +
-        '        <span class="stat-card-label">Entrenamientos creados</span>' +
-        '      </div>' +
-        '    </div>' +
-        '    <div class="dashboard-card dashboard-card--stat stat-card">' +
-        '      <div class="stat-card-icon">⏳</div>' +
-        '      <div class="stat-card-content">' +
-        '        <span class="stat-card-value">' + porArmar + '</span>' +
-        '        <span class="stat-card-label">Por armar esta semana</span>' +
-        '      </div>' +
-        '    </div>' +
-        '    <div class="dashboard-card dashboard-card--stat stat-card">' +
-        '      <div class="stat-card-icon">📋</div>' +
-        '      <div class="stat-card-content">' +
-        '        <span class="stat-card-value">' + savedPlays.length + '</span>' +
-        '        <span class="stat-card-label">Jugadas guardadas</span>' +
-        '      </div>' +
-        '    </div>' +
-        '    <div class="dashboard-card dashboard-card-actions dashboard-card-actions--wide">' +
-        '      <h3 class="dashboard-card-title">Acciones rápidas</h3>' +
-        '      <div class="dashboard-quick-actions">' +
-        '        <button type="button" class="quick-action-btn" onclick="loadContent(\'planificacion\')">' +
-        '          <span class="quick-action-icon">📅</span>' +
-        '          <span class="quick-action-copy"><strong>Planificar entrenamiento</strong><small>Crear sesión del equipo</small></span>' +
-        "        </button>" +
-        '        <button type="button" class="quick-action-btn" onclick="loadContent(\'fundamentos\')">' +
-        '          <span class="quick-action-icon">🏀</span>' +
-        '          <span class="quick-action-copy"><strong>Abrir fundamentos</strong><small>Ver recursos técnicos</small></span>' +
-        "        </button>" +
-        '        <button type="button" class="quick-action-btn" onclick="loadContent(\'pizarra\')">' +
-        '          <span class="quick-action-icon">✏️</span>' +
-        '          <span class="quick-action-copy"><strong>Abrir pizarra</strong><small>Dibujar jugadas rápido</small></span>' +
-        "        </button>" +
-        '        <button type="button" class="quick-action-btn" onclick="loadContent(\'plays_library\')">' +
-        '          <span class="quick-action-icon">📚</span>' +
-        '          <span class="quick-action-copy"><strong>Ir a jugadas</strong><small>Gestionar biblioteca</small></span>' +
-        "        </button>" +
-        '      </div>' +
-        '    </div>' +
-        '    <div class="dashboard-pair-row">' +
-        '    <div class="dashboard-card dashboard-card-tip dashboard-card--support">' +
-        '      <h3 class="dashboard-card-title">Tip de coaching</h3>' +
-        '      <p class="dashboard-tip-text">"' + tip + '"</p>' +
-        '    </div>' +
-        '    <div class="dashboard-card dashboard-card-social dashboard-card--support">' +
+        accesosHtml +
+        '    <div class="dashboard-card dashboard-card-social dashboard-card--support dash-social-wide">' +
         '      <h3 class="dashboard-card-title">Redes Basket Lab</h3>' +
         '      <p class="dashboard-social-subtitle">Seguinos para ver contenido, ideas de entrenamiento y jugadas.</p>' +
         '      <div class="dashboard-social-links">' +
@@ -4633,41 +4689,11 @@ function renderDashboard() {
         '      </div>' +
         buildDashboardFeedbackHtml() +
         '    </div>' +
-        '    </div>' +
         '  </div>' +
         '</div>'
     );
 
-    function runDashboardSearch() {
-        var input = document.getElementById("dashboard-global-search");
-        var hint = document.getElementById("dashboard-search-hint");
-        if (!input) return;
-
-        var target = resolveDashboardSearchTarget(input.value);
-        if (!target) {
-            if (hint) hint.textContent = "No encontré una sección para esa búsqueda.";
-            return;
-        }
-        if (hint) hint.textContent = "Abriendo: " + target.label;
-
-        if (target.action === "board") {
-            loadBoard();
-            return;
-        }
-        loadContent(target.value);
-    }
-
-    var searchBtn = document.getElementById("dashboard-global-search-btn");
-    var searchInput = document.getElementById("dashboard-global-search");
-    if (searchBtn) searchBtn.onclick = runDashboardSearch;
-    if (searchInput) {
-        searchInput.onkeydown = function (ev) {
-            if (ev.key === "Enter") {
-                ev.preventDefault();
-                runDashboardSearch();
-            }
-        };
-    }
+    bindDashboardSearch();
 
     attachDashboardWeekEvents();
     bindDashboardHome();

@@ -7117,3 +7117,22 @@ a.dashboard-user-menu-item {
         grid-template-columns: 1fr;
     }
 }
+
+/* Panel principal: seguir donde dejaste + accesos + buscador */
+.dash-access { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 16px; }
+.dash-recent-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.dash-recent-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(255, 255, 255, 0.04); color: inherit; cursor: pointer; min-width: 0; }
+.dash-recent-item strong { font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.dash-recent-item:hover, .dash-recent-item:focus-visible { border-color: var(--accent, #f97316); }
+.dash-recent-type, .dash-search-type { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+.dash-social-wide { grid-column: 1 / -1; }
+.dash-search-results { list-style: none; margin: 8px 0 16px; padding: 4px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.35); background: var(--card-bg, rgba(15, 23, 42, 0.96)); max-height: 320px; overflow-y: auto; }
+.dash-search-results[hidden] { display: none; }
+.dash-search-item { display: grid; grid-template-columns: 110px 1fr; grid-template-areas: "type name" "type detail"; column-gap: 10px; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.dash-search-item:hover, .dash-search-item:focus-visible { background: rgba(249, 115, 22, 0.12); outline: none; }
+.dash-search-type { grid-area: type; align-self: center; }
+.dash-search-item strong { grid-area: name; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-search-detail { grid-area: detail; font-size: 0.8rem; opacity: 0.7; }
+@media (max-width: 640px) {
+  .dash-search-item { grid-template-columns: 1fr; grid-template-areas: "type" "name" "detail"; }
+}
