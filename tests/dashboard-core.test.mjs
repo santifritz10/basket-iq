@@ -210,3 +210,57 @@ test("temporada antes de empezar: sin ciclo actual, muestra el siguiente", () =>
     assert.ok(st.siguiente && st.siguiente.desde === "1/3");
     assert.equal(st.semana, null);
 });
+
+test("recientes: reconoce rutas de entrenamiento, temporada y ejercicio", () => {
+    assert.deepEqual(D.recentFromRoute("trlab_cancha__42"), { kind: "training", id: "42", route: "trlab_editor__42" });
+    assert.equal(D.recentFromRoute("season__p1__ciclo__c2").id, "p1");
+    assert.equal(D.recentFromRoute("ejercicio__pase__ex-3").id, "pase:ex-3");
+    assert.equal(D.recentFromRoute("dashboard"), null);
+    assert.equal(D.recentFromRoute("planificacion_anual"), null);
+});
+
+test("recientes: sin repetir, lo último primero y como máximo 8", () => {
+    let list = [];
+    for (let i = 0; i < 10; i++) list = D.pushRecent(list, "trlab_editor__" + i, "2027-03-17T10:0" + i + ":00Z");
+    assert.equal(list.length, 8);
+    assert.equal(list[0].id, "9");
+    list = D.pushRecent(list, "trlab_analisis__5");
+    assert.equal(list[0].id, "5");
+    assert.equal(list.filter((x) => x.id === "5").length, 1);
+    assert.equal(D.pushRecent(list, "dashboard").length, 8);
+});
+
+test("recientes: descarta lo que ya no existe y usa el nombre actual", () => {
+    const list = [
+        { kind: "training", id: "1", route: "trlab_editor__1" },
+        { kind: "training", id: "borrado", route: "trlab_editor__borrado" },
+        { kind: "season", id: "p1", route: "season__p1" },
+        { kind: "exercise", id: "a:b", route: "ejercicio__a__b" }
+    ];
+    const out = D.resolveRecents(list, {
+        training: (id) => (id === "1" ? "Martes técnico" : null),
+        season: () => "U15 2027",
+        exercise: () => "Rueda de pases"
+    }, 3);
+    assert.deepEqual(out.map((r) => r.tipo + ":" + r.nombre), ["Entrenamiento:Martes técnico", "Temporada:U15 2027", "Ejercicio:Rueda de pases"]);
+});
+
+test("buscador: encuentra contenido propio sin acentos ni mayúsculas", () => {
+    const sources = {
+        trainings: [
+            { id: 1, nombre: "Defensa en zona", fecha: "2027-03-10", categoria: "U15" },
+            { id: 2, deleted: true, nombre: "Defensa borrada" },
+            { id: 3, nombre: "Tiro y pase" }
+        ],
+        plans: [{ id: "p1", nombre: "Temporada U15", categoria: "U15" }, { id: "p2", deleted: true, nombre: "Vieja" }],
+        plays: [{ id: 9, name: "Zona 2-3 press", category: "Defensa" }],
+        exercises: [{ title: "Defensa del pick", route: "ejercicio__def__pick", area: "Defensa" }]
+    };
+    const r = D.searchContent("DEFENSA", sources);
+    assert.deepEqual(r.map((x) => x.tipo), ["Entrenamiento", "Jugada", "Ejercicio"]);
+    assert.deepEqual(r[0].action, { route: "trlab_editor__1" });
+    assert.deepEqual(r[1].action, { play: 9 });
+    assert.equal(D.searchContent("u15 temporada", sources)[0].action.route, "season__p1");
+    assert.deepEqual(D.searchContent("x", sources), []);
+    assert.deepEqual(D.searchContent("nada que ver", sources), []);
+});
