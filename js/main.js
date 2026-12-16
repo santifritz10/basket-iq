@@ -2997,6 +2997,7 @@ var FUNDAMENTOS_CATEGORY_VIEWS = {
         items: [
             { id: "planificacion", label: "Training Lab" },
             { id: "biblioteca_ejercicios", label: "Biblioteca de ejercicios" },
+            { id: "preparacion_fisica", label: "Preparación física" },
             { id: "planificacion_anual", label: "Season Lab · Planificación de temporada" }
         ]
     },
@@ -3344,6 +3345,12 @@ function renderContentSection(sectionId) {
 
     if (sectionId === "biblioteca_ejercicios") {
         renderExerciseLibrary();
+        return;
+    }
+
+    var physRoute = physicalRoute(sectionId);
+    if (physRoute) {
+        renderPhysicalLibrary(physRoute);
         return;
     }
 
@@ -4123,6 +4130,7 @@ function resolveDashboardSearchTarget(query) {
         { keys: ["laboratorio", "tactic", "táctic", "zona", "pick and roll", "sistema", "ataque", "presion", "presión", "transicion", "transición"], action: "content", value: "tactical_lab", label: "Laboratorio táctico" },
         { keys: ["entrenamiento", "entrenamientos", "planificacion", "planificar"], action: "content", value: "planificacion", label: "Planificación de entrenamientos" },
         { keys: ["anual", "temporada", "ciclos", "bimestral", "season", "periodizacion", "periodización", "mesociclo", "microciclo", "macrociclo"], action: "content", value: "planificacion_anual", label: "Season Lab · Planificación de temporada" },
+        { keys: ["preparacion fisica", "preparación física", "fisico", "físico", "fuerza", "velocidad", "agilidad", "propiocep", "activacion", "activación", "entrada en calor"], action: "content", value: "preparacion_fisica", label: "Preparación física" },
         { keys: ["jugadas", "biblioteca", "playbook"], action: "content", value: "plays_library", label: "Biblioteca de jugadas" },
         { keys: ["jugadores", "seguimiento", "player"], action: "content", value: "player_tracking", label: "Seguimiento de jugadores" },
         { keys: ["pizarra", "dibujar", "diagramar"], action: "board", value: "pizarra", label: "Pizarra virtual" },
@@ -5739,11 +5747,25 @@ function notifyActiveTraining() {
     try { window.dispatchEvent(new CustomEvent(Ex ? Ex.ACTIVE_EVENT : "basketlab:active-training")); } catch (e) { /* navegador sin CustomEvent */ }
 }
 
+/*
+ * Todos los artículos con ejercicios: los de la Academia (técnica y táctica) y los de preparación
+ * física (js/physical-core.js, registro propio). Devuelve la misma lista mientras no cambien, así
+ * las cachés que comparan por referencia (Training Lab) no se rehacen en cada llamada.
+ */
+var allExerciseArticlesCache = { n: -1, p: null, list: [] };
+function allExerciseArticles() {
+    var a = window.BasketAcademy ? window.BasketAcademy.list() : [];
+    var p = window.BasketPhysical ? window.BasketPhysical.list() : [];
+    var c = allExerciseArticlesCache;
+    if (c.n === a.length && c.p === p) return c.list;
+    allExerciseArticlesCache = { n: a.length, p: p, list: a.concat(p) };
+    return allExerciseArticlesCache.list;
+}
+
 function getExercisesHost() {
     return {
-        articles: function () {
-            return window.BasketAcademy ? window.BasketAcademy.list() : [];
-        },
+        articles: allExerciseArticles,
+        openPhysical: function () { loadContent("preparacion_fisica"); },
         isFavorite: isExerciseFavorite,
         setFavorite: function (key, on) {
             updateLearningProgress("ex:" + key, { favorite: !!on });
@@ -5777,6 +5799,32 @@ function getExercisesHost() {
         activeTraining: getActiveTrainingSummary,
         openExercise: openExerciseFicha
     };
+}
+
+// ===============================
+// PREPARACIÓN FÍSICA (js/physical-core.js + js/physical-library.js + js/physical-content/*)
+// ===============================
+/** "preparacion_fisica" o "preparacion_fisica__<categoría>" → { categoria } (o null si no es esa sección). */
+function physicalRoute(sectionId) {
+    if (sectionId === "preparacion_fisica") return { categoria: "" };
+    if (String(sectionId).indexOf("preparacion_fisica__") === 0) return { categoria: sectionId.slice("preparacion_fisica__".length) };
+    return null;
+}
+
+function renderPhysicalLibrary(route) {
+    var contentDiv = document.getElementById("content");
+    if (!contentDiv) return;
+    if (!window.BasketPhysicalLibrary || !window.BasketPhysical || !window.BasketExercises) {
+        contentDiv.innerHTML = '<section class="manual-section"><p>No se pudo cargar la biblioteca de preparación física. Recargá la página.</p></section>';
+        return;
+    }
+    contentDiv.innerHTML = "";
+    var wrap = document.createElement("div");
+    contentDiv.appendChild(wrap);
+    var host = getExercisesHost();
+    host.openTechnical = function () { loadContent("biblioteca_ejercicios"); };
+    window.BasketPhysicalLibrary.render(wrap, host, route || {});
+    injectNavBackButton();
 }
 
 // ===============================
@@ -6119,7 +6167,7 @@ function renderExerciseFichaSection(sectionId) {
     var Ex = window.BasketExercises;
     var ui = window.BasketExerciseFicha;
     var key = Ex ? Ex.keyFromRoute(sectionId) : null;
-    var item = key && window.BasketAcademy ? Ex.find(window.BasketAcademy.list(), key) : null;
+    var item = key ? Ex.find(allExerciseArticles(), key) : null;
     var opts = pendingExerciseFichaOpts || {};
     pendingExerciseFichaOpts = null;
     if (!ui || !item) {
@@ -6143,12 +6191,18 @@ function renderExerciseFichaSection(sectionId) {
             }), Object.assign({}, it.article, { playCategory: "Ejercicio" }));
         },
         openArticle: function (it) {
+            if (it.article.domain === "fisica") {
+                // Preparación física: vuelve a la biblioteca física filtrada por la categoría del ejercicio.
+                if (window.BasketPhysicalLibrary) window.BasketPhysicalLibrary.setFilters({ categoria: it.article.physCategory });
+                loadContent("preparacion_fisica");
+                return;
+            }
             if (it.article.conceptId) { openFundamentosArticle(it.article.id, { tab: "entrenar", section: it.ex.id }); return; }
             // Biblioteca de un área (sin página propia): vuelve al área de Fundamentos.
             if (it.article.libraryArea && cat && cat.areaSection) { loadContent(cat.areaSection(it.article.libraryArea)); return; }
             openAcademyExercise(it.article.id, it.ex.id);
         },
-        openLibrary: function () { loadContent("biblioteca_ejercicios"); },
+        openLibrary: function () { loadContent(item.article.domain === "fisica" ? "preparacion_fisica" : "biblioteca_ejercicios"); },
         openTraining: function (id, blockId) {
             pendingPlannerFocusBlock = blockId != null ? blockId : null;
             renderPlanificacionView(id);

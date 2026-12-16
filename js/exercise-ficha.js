@@ -59,8 +59,89 @@
         return '<ol class="xf-steps">' + parts.map(function (p) { return "<li>" + fmt(p) + "</li>"; }).join("") + "</ol>";
     }
 
+    // ------------------------------------------------------------------
+    // Preparación física: misma ficha, con capacidades, carga por edad y video de referencia
+    // ------------------------------------------------------------------
+    var PHYS_TABS = [
+        ["ejecucion", "Ejecución"],
+        ["organizacion", "Organización"],
+        ["carga", "Carga y edades"],
+        ["variantes", "Variantes"],
+        ["correcciones", "Errores"]
+    ];
+    function Ph() { return root.BasketPhysical; }
+    function isPhys(item) { return !!(item && item.article && item.article.domain === "fisica" && item.ex.physical); }
+
+    function loadTable(rows) {
+        var cols = [["t", "Tiempo"], ["r", "Repeticiones"], ["s", "Series"], ["rec", "Recuperación"], ["i", "Intensidad"]].filter(function (c) {
+            return rows.some(function (r) { return String(r[c[0]] || "").trim(); });
+        });
+        if (!cols.length) return "";
+        var withNote = rows.some(function (r) { return r.n; });
+        return '<div class="xf-table-wrap"><table class="xf-table xf-load-table"><thead><tr><th>' + (rows[0].label != null ? "Categorías" : "") + "</th>" +
+            cols.map(function (c) { return "<th>" + esc(c[1]) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+            rows.map(function (r) {
+                // La indicación para esa categoría va en su propia fila, a todo el ancho (se lee mejor en el celular).
+                return "<tr><th scope=\"row\">" + esc(r.label || "") + "</th>" + cols.map(function (c) { return "<td>" + esc(r[c[0]] || "—") + "</td>"; }).join("") + "</tr>" +
+                    (withNote && r.n ? '<tr class="xf-load-note"><td colspan="' + (cols.length + 1) + '">' + esc(r.n) + "</td></tr>" : "");
+            }).join("") + "</tbody></table></div>";
+    }
+
+    function physTabContent(item, ctx) {
+        var ex = item.ex;
+        var ph = ex.physical;
+        var P = Ph();
+        var out = {};
+        var caps = (ph.capacities || []).map(function (c) { return P ? P.capacityLabel(c) : c; });
+        out.ejecucion =
+            block("Objetivo principal", ex.objective) +
+            (caps.length ? '<section class="xf-block"><h4>Capacidades físicas que desarrolla</h4><div class="ac-ex-chips">' + chips(caps) + "</div></section>" : "") +
+            block("Objetivos secundarios", ex.secondary) +
+            (ex.development ? '<section class="xf-block"><h4>Descripción de la ejecución</h4>' + stepsHtml(ex.development) + "</section>" : "") +
+            block("Aspectos técnicos importantes", ex.cues) +
+            (ph.safety ? '<section class="xf-block xf-safety"><h4>Seguridad</h4><p>' + fmt(ph.safety) + "</p></section>" : "");
+        out.organizacion =
+            block("Organización de los jugadores", ex.organization) +
+            '<dl class="xf-facts">' +
+            [["Cantidad recomendada", ex.players], ["Modalidad", P ? P.modalityLabel(ph.mode) : ph.mode], ["Materiales", ex.materials], ["Espacio", ex.space],
+                ["Tiempo en la sesión", ex.duration], ["Edades recomendadas", ex.category], ["Nivel", ex.level]]
+                .filter(function (r) { return r[1] != null && r[1] !== ""; })
+                .map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + fmt(r[1]) + "</dd></div>"; }).join("") +
+            "</dl>";
+        var d = ph.dose || {};
+        var general = loadTable([Object.assign({ label: "General" }, d)]);
+        var byAge = (ph.loads || []).length ? loadTable(ph.loads.map(function (l) { return Object.assign({ label: P ? P.ageRange(l.ages) : l.ages.join(", ") }, l); })) : "";
+        out.carga =
+            (general ? '<section class="xf-block"><h4>Dosificación sugerida</h4>' + general +
+                '<p class="ac-muted">Es una referencia: al añadirlo al entrenamiento podés ajustar tiempo, repeticiones, series, recuperación e intensidad para esa sesión.</p></section>' : "") +
+            (byAge ? '<section class="xf-block"><h4>Adaptación por categoría</h4>' + byAge + "</section>" : "") +
+            (ph.ages && ph.ages.length ? '<section class="xf-block"><h4>Edades recomendadas</h4><div class="ac-ex-chips">' + chips(ph.ages) + "</div></section>" : "");
+        var base = tabContent(item, ctx, true);
+        if (base.variantes) out.variantes = base.variantes;
+        var errs = asList(ex.errors);
+        var cors = asList(ex.corrections);
+        out.correcciones = errs.length && errs.length === cors.length
+            ? '<section class="xf-block"><h4>Errores frecuentes y cómo corregirlos</h4><table class="xf-table"><thead><tr><th>Error</th><th>Corrección</th></tr></thead><tbody>' +
+                errs.map(function (e, i) { return "<tr><td>" + fmt(e) + "</td><td>" + fmt(cors[i]) + "</td></tr>"; }).join("") + "</tbody></table></section>"
+            : block("Errores frecuentes", errs) + block("Correcciones", cors);
+        if (ctx.block && ctx.block.consignas_propias) out.correcciones = block("Tus consignas para esta sesión", ctx.block.consignas_propias) + out.correcciones;
+        Object.keys(out).forEach(function (k) { if (!String(out[k]).replace(/<dl class="xf-facts"><\/dl>/, "").trim()) delete out[k]; });
+        return out;
+    }
+
+    /** Video de referencia (catálogo audiovisual verificado) o aviso honesto de que no hay. */
+    function physVideoHtml(item) {
+        var V = root.BasketVideos;
+        var id = item.ex.physical.video;
+        if (id && V && V.get(id) && V.isListed(V.get(id))) {
+            return '<div class="xf-video"><h4 class="xf-video-title">Video de referencia</h4>' + V.renderCard(id, { conceptId: "fisica:" + item.ex.id, compact: true }) + "</div>";
+        }
+        return '<div class="xf-video xf-video--none"><h4 class="xf-video-title">Video de referencia</h4><p class="ac-muted">Todavía no hay un video verificado que muestre exactamente este ejercicio. Preferimos dejarlo vacío antes que enlazar uno que no corresponda.</p></div>';
+    }
+
     /** Contenido de cada pestaña; las vacías no se muestran. */
-    function tabContent(item, ctx) {
+    function tabContent(item, ctx, generic) {
+        if (!generic && isPhys(item)) return physTabContent(item, ctx);
         var ex = item.ex;
         var E = Ex();
         var out = {};
@@ -156,7 +237,9 @@
             block: consult ? consult.block : null
         };
         var content = tabContent(item, ctx);
-        var tabs = TABS.filter(function (t) { return content[t[0]]; });
+        var phys = isPhys(item);
+        var P = Ph();
+        var tabs = (phys ? PHYS_TABS : TABS).filter(function (t) { return content[t[0]]; });
         var current = opts.tab && content[opts.tab] ? opts.tab : tabs[0][0];
         var lvl = E.visualLevel(item);
         var fav = host.isFavorite ? host.isFavorite(item.key) : false;
@@ -167,22 +250,26 @@
 
         container.innerHTML =
             '<article class="ac xf" data-key="' + esc(item.key) + '">' +
-            '<nav class="xf-crumbs" aria-label="Ruta"><button type="button" class="ac-crumb" data-lib>Biblioteca de ejercicios</button><span aria-hidden="true">›</span>' +
-            '<button type="button" class="ac-crumb" data-open-article>' + esc(item.article.title) + '</button><span aria-hidden="true">›</span><span aria-current="page">' + esc(ex.name) + "</span></nav>" +
+            '<nav class="xf-crumbs" aria-label="Ruta"><button type="button" class="ac-crumb" data-lib>' + (phys ? "Preparación física" : "Biblioteca de ejercicios") + '</button><span aria-hidden="true">›</span>' +
+            '<button type="button" class="ac-crumb" data-open-article>' + esc(phys && P ? P.categoryName(ex.physical.category) : item.article.title) + '</button><span aria-hidden="true">›</span><span aria-current="page">' + esc(ex.name) + "</span></nav>" +
             (b ? '<aside class="xf-consult" aria-label="Ajustes de tu entrenamiento"><div><p class="xf-consult-kicker">Consulta durante el entrenamiento</p>' +
                 "<p><strong>" + esc(consult.trainingName || "Entrenamiento") + "</strong> · " + esc(b.duracion_minutos) + " min" +
                 (b.academy_ref && b.academy_ref.variant_label ? " · " + esc(b.academy_ref.variant_label) : " · Versión original") + "</p>" +
+                (b.carga && P ? '<p class="xf-consult-load">Carga de esta sesión: ' + esc(P.loadSummary(b.carga)) + "</p>" : "") +
                 (b.observaciones ? '<p class="xf-consult-notes">Tus observaciones: ' + esc(b.observaciones) + "</p>" : "") +
                 (consult.next ? '<p class="ac-muted">Después sigue: ' + esc(consult.next) + "</p>" : "") +
                 '</div><button type="button" class="tb-btn tb-btn--small tb-btn--accent" data-back-training>Volver al entrenamiento</button></aside>' : "") +
-            '<header class="xf-head">' +
-            '<p class="xf-kicker">Ejercicio · ' + esc(m.fundamento || "") + '<span class="xf-prov xf-prov--' + esc(E.provenance(ex).id) + '">' + esc(E.provenance(ex).label) + "</span></p>" +
+            '<header class="xf-head' + (phys ? " xf-head--phys" : "") + '"' + (phys && P && P.category(ex.physical.category) ? ' style="--pf-c:' + esc(P.category(ex.physical.category).color) + '"' : "") + ">" +
+            '<p class="xf-kicker">' + (phys ? "Preparación física · " : "Ejercicio · ") + esc(m.fundamento || "") + '<span class="xf-prov xf-prov--' + esc(E.provenance(ex).id) + '">' + esc(E.provenance(ex).label) + "</span></p>" +
             "<h2>" + esc(ex.name) + "</h2>" +
             '<p class="xf-lead">' + fmt(ex.objective) + "</p>" +
-            '<div class="ac-ex-chips xf-chips">' + chips([ex.level, ex.playersShort || ex.players, ex.duration, ex.space, (m.hoops === 0 ? "Sin aro" : null), E.stageLabel ? E.stageLabel(m.etapa) : null, E.taskTypeLabel ? E.taskTypeLabel(m.tipo) : null, E.hasOpposition ? (E.hasOpposition(item) ? "Con oposición" : "Sin oposición") : null]) + "</div>" +
+            '<div class="ac-ex-chips xf-chips">' + (phys
+                ? chips([ex.level, P ? P.modalityLabel(ex.physical.mode) : null, ex.playersShort, ex.duration, ex.category, ex.physical.equip.length ? null : "Sin materiales"])
+                : chips([ex.level, ex.playersShort || ex.players, ex.duration, ex.space, (m.hoops === 0 ? "Sin aro" : null), E.stageLabel ? E.stageLabel(m.etapa) : null, E.taskTypeLabel ? E.taskTypeLabel(m.tipo) : null, E.hasOpposition ? (E.hasOpposition(item) ? "Con oposición" : "Sin oposición") : null])) + "</div>" +
             '<dl class="xf-meta">' +
+            (phys && P && ex.physical.subs.length ? "<div><dt>Tipo de fuerza</dt><dd>" + chips(ex.physical.subs.map(P.subLabel), "xf-tag xf-tag--plain") + "</dd></div>" : "") +
             (concepts.length ? '<div><dt>Fundamentos</dt><dd>' + concepts.map(function (c) { return '<button type="button" class="xf-tag" data-concept="' + esc(c.id) + '">' + esc(c.name) + "</button>"; }).join("") + "</dd></div>" : "") +
-            (tactical.length ? '<div><dt>Trabaja también</dt><dd>' + chips(tactical, "xf-tag xf-tag--plain") + "</dd></div>" : "") +
+            (tactical.length ? '<div><dt>' + (phys ? "Capacidades" : "Trabaja también") + "</dt><dd>" + chips(tactical, "xf-tag xf-tag--plain") + "</dd></div>" : "") +
             (ex.materials ? "<div><dt>Materiales</dt><dd>" + fmt(ex.materials) + "</dd></div>" : "") +
             "</dl>" +
             '<div class="xf-actions">' +
@@ -191,10 +278,11 @@
             "</div></header>" +
             '<div class="xf-layout">' +
             '<section class="xf-visual" aria-label="Visualización">' +
-            '<div class="xf-visual-head"><span class="xf-level xf-level--' + lvl + '">' + esc(E.VISUAL_LEVELS[lvl].label) + "</span>" +
+            '<div class="xf-visual-head"><span class="xf-level xf-level--' + lvl + '">' + esc(phys && !lvl ? "Ficha explicativa" : E.VISUAL_LEVELS[lvl].label) + "</span>" +
             '<div class="xf-variant-pick"></div></div>' +
             '<p class="xf-variant-note" hidden></p>' +
             '<div class="xf-board-slot"></div>' +
+            (phys ? physVideoHtml(item) : "") +
             "</section>" +
             '<section class="xf-explain">' +
             '<div class="xf-tabs" role="tablist" aria-label="Secciones de la ficha">' + tabs.map(function (t) {
@@ -240,6 +328,11 @@
             if (target === shownBoard && slot.childNodes.length) return;
             shownBoard = target;
             var def = target ? boardDef(target) : null;
+            if ((!def || !A) && phys) {
+                slot.innerHTML = '<div class="xf-novisual xf-novisual--phys"><strong>Este ejercicio no necesita pizarra.</strong>' +
+                    "<p>" + esc(ex.physical.noBoard || "La organización es simple y la ficha alcanza para explicarlo: mirá Ejecución y Organización.") + "</p></div>";
+                return;
+            }
             if (!def || !A) {
                 slot.innerHTML = '<div class="xf-novisual"><strong>Este ejercicio todavía no tiene pizarra.</strong>' +
                     "<p>La organización está explicada en la pestaña Organización. La pizarra se va a sumar cuando esté revisada: preferimos no mostrar una simulación que no corresponda al ejercicio.</p></div>";
@@ -313,5 +406,5 @@
         return root$;
     }
 
-    return { render: render, TABS: TABS };
+    return { render: render, TABS: TABS, PHYS_TABS: PHYS_TABS };
 });
