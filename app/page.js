@@ -96,6 +96,7 @@ export default async function HomePage() {
       <Script src="/assets/js/physical-content/pf-entrada-calor.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-propiocepcion.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-fuerza.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-velocidad.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-videos.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-library.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/fundamentos-academy.js?v=20261130e6" strategy="afterInteractive" />
