@@ -55,7 +55,15 @@
         selection: "#ff9800"
     };
 
-    var OBJECT_KINDS = ["player", "ball", "cone", "obstacle", "zone", "text"];
+    var OBJECT_KINDS = ["player", "ball", "cone", "obstacle", "zone", "text", "ladder", "hurdle", "marker", "tball"];
+    /*
+     * Material de preparación física (se dibuja igual en el visor, las miniaturas y el editor):
+     *   ladder  escalerita de coordinación: centro (x, y), largo `len` en metros y eje "x" o "y"
+     *   hurdle  valla de salto baja: centro (x, y); la barra va a lo largo del eje `axis`
+     *   marker  cono tortuga (plato): círculo chato, con `color` para las consignas por color
+     *   tball   pelota de tenis
+     */
+    var GEAR_LABEL = { ladder: "Escalerita", hurdle: "Valla", marker: "Cono tortuga", tball: "Pelota de tenis" };
 
     /** Tipos de trazo y su simbología. */
     var STROKE_TYPES = {
@@ -170,6 +178,11 @@
             out.text = String(o.text == null ? "Texto" : o.text).slice(0, 120);
             out.size = ["s", "m", "l"].indexOf(o.size) >= 0 ? o.size : "m";
             out.color = typeof o.color === "string" ? o.color : "#111827";
+        } else if (o.kind === "ladder" || o.kind === "hurdle") {
+            out.axis = o.axis === "y" ? "y" : "x";
+            if (o.kind === "ladder") out.len = Math.max(1, Math.min(10, num(o.len, 4)));
+        } else if (o.kind === "marker") {
+            out.color = typeof o.color === "string" ? o.color : "#f97316";
         }
         return out;
     }
@@ -1070,6 +1083,8 @@
             ctx.strokeStyle = "#fff";
             ctx.lineWidth = 2;
             ctx.stroke();
+        } else if (GEAR_LABEL[o.kind]) {
+            drawGear(ctx, vp, o, sz, sel);
         } else if (o.kind === "obstacle") {
             var ow = sz.player * 2.3;
             var oh = sz.player * 0.95;
@@ -1112,7 +1127,81 @@
         ctx.restore();
     }
 
-    var DRAW_ORDER = { zone: 0, obstacle: 1, cone: 2, player: 3, ball: 4, text: 5 };
+    /** Material de preparación física, en metros reales para que la escala sea creíble. */
+    function drawGear(ctx, vp, o, sz, sel) {
+        var p = toScreen(vp, o);
+        function along(d, side) {
+            // Punto a `d` metros del centro sobre el eje del objeto y `side` metros hacia el costado.
+            return o.axis === "y" ? toScreen(vp, { x: o.x + side, y: o.y + d }) : toScreen(vp, { x: o.x + d, y: o.y + side });
+        }
+        if (sel) {
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, sz.player + 4, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255,152,0,0.3)";
+            ctx.fill();
+        }
+        if (o.kind === "ladder") {
+            var half = (o.len || 4) / 2;
+            var w = 0.25;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "#111827";
+            ctx.lineWidth = Math.max(2, vp.scale * 0.07);
+            [-w, w].forEach(function (sd) {
+                var a = along(-half, sd), b = along(half, sd);
+                ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+            });
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = Math.max(2, vp.scale * 0.09);
+            var n = Math.max(2, Math.round((o.len || 4) / 0.45));
+            for (var i = 0; i <= n; i++) {
+                var d = -half + (2 * half * i) / n;
+                var a2 = along(d, -w), b2 = along(d, w);
+                ctx.beginPath(); ctx.moveTo(a2.x, a2.y); ctx.lineTo(b2.x, b2.y); ctx.stroke();
+            }
+        } else if (o.kind === "hurdle") {
+            var hw = 0.4;
+            var e1 = along(-hw, 0), e2 = along(hw, 0);
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = Math.max(5, vp.scale * 0.2);
+            ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.stroke();
+            ctx.strokeStyle = "#ef4444";
+            ctx.lineWidth = Math.max(3, vp.scale * 0.12);
+            ctx.beginPath(); ctx.moveTo(e1.x, e1.y); ctx.lineTo(e2.x, e2.y); ctx.stroke();
+            [e1, e2].forEach(function (e) {
+                ctx.beginPath(); ctx.arc(e.x, e.y, Math.max(2.5, vp.scale * 0.09), 0, Math.PI * 2);
+                ctx.fillStyle = "#1e293b"; ctx.fill();
+            });
+        } else if (o.kind === "marker") {
+            var r = Math.max(5, sz.player * 0.55);
+            ctx.beginPath();
+            ctx.ellipse(p.x, p.y, r, r * 0.8, 0, 0, Math.PI * 2);
+            ctx.fillStyle = o.color || "#f97316";
+            ctx.fill();
+            ctx.lineWidth = 1.2;
+            ctx.strokeStyle = "rgba(15,23,42,0.75)";
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, r * 0.32, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(255,255,255,0.85)";
+            ctx.fill();
+        } else if (o.kind === "tball") {
+            var rb = Math.max(3.5, sz.ball * 0.75);
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, rb, 0, Math.PI * 2);
+            ctx.fillStyle = "#d9f99d";
+            ctx.fill();
+            ctx.lineWidth = 1;
+            ctx.strokeStyle = "#3f6212";
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(p.x - rb * 0.9, p.y, rb * 0.8, -0.9, 0.9);
+            ctx.strokeStyle = "#fff";
+            ctx.stroke();
+        }
+    }
+
+    var DRAW_ORDER = { zone: 0, ladder: 1, marker: 1, hurdle: 1, obstacle: 1, cone: 2, tball: 2, player: 3, ball: 4, text: 5 };
 
     function sortedObjects(objects) {
         return objects.slice().sort(function (a, b) { return DRAW_ORDER[a.kind] - DRAW_ORDER[b.kind]; });
@@ -2745,7 +2834,7 @@
                 html += '<h3 class="tb-panel-title">Zona resaltada</h3><p class="tb-muted">Arrastrá el rombo de la esquina para cambiar el tamaño.</p>' +
                     '<div class="tb-field"><span>Color</span>' + swatchesHtml(item.color, "color") + "</div>" + actions;
             } else {
-                html += '<h3 class="tb-panel-title">' + (item.kind === "cone" ? "Cono" : "Obstáculo") + "</h3>" + actions;
+                html += '<h3 class="tb-panel-title">' + (item.kind === "cone" ? "Cono" : GEAR_LABEL[item.kind] || "Obstáculo") + "</h3>" + actions;
             }
             el.innerHTML = html;
         }

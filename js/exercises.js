@@ -27,8 +27,30 @@
         ["ejercicio", "Ejercicio"],
         ["tactica", "Táctica"],
         ["juego", "Juego"],
+        ["fisico", "Preparación física"],
         ["vuelta_calma", "Vuelta a la calma"]
     ];
+    /** Ejercicio de la biblioteca de preparación física (js/physical-core.js). */
+    function isPhysical(it) { return !!(it && it.article && it.article.domain === "fisica"); }
+    function physicalApi() {
+        if (root && root.BasketPhysical) return root.BasketPhysical;
+        if (typeof module === "object" && module.exports && typeof require === "function") {
+            try { return require("./physical-core.js"); } catch (e) { return null; }
+        }
+        return null;
+    }
+    /** Carga de trabajo limpia (tiempo, repeticiones, series, recuperación, intensidad); null si está vacía. */
+    function cleanLoad(c) {
+        if (!c) return null;
+        var out = {};
+        var any = false;
+        ["t", "r", "s", "rec", "i"].forEach(function (k) {
+            var v = String(c[k] == null ? "" : c[k]).trim().slice(0, 80);
+            out[k] = v;
+            if (v) any = true;
+        });
+        return any ? out : null;
+    }
     var LEVELS = ["Inicial", "Intermedio", "Avanzado"];
 
     /** Etapa metodológica (meta.etapa): orienta la progresión, no impone un orden. */
@@ -526,7 +548,10 @@
         lines.push("Fuente: Basket Lab · " + article.title + " › " + ex.name + ". " + plain(ex.basis));
         var minutes = Math.max(1, Math.round(Number(opts.minutes) || (ex.meta && ex.meta.minutes ? ex.meta.minutes[1] : 10)));
         var visual = (variant && variant.board) || ex.board || null;
-        return {
+        var physical = !!(ex.physical && article.domain === "fisica");
+        var P = physical ? physicalApi() : null;
+        var carga = physical ? cleanLoad(opts.carga !== undefined ? opts.carga : (P ? P.loadFor(ex, opts.age || "") : ex.physical.dose)) : null;
+        var out = {
             tipo_bloque: opts.blockType || (ex.meta && ex.meta.blockType) || "ejercicio",
             titulo: ex.name + (ad ? " (" + ad.label + ")" : ""),
             descripcion: lines.join("\n").trim(),
@@ -550,6 +575,16 @@
             consignas_propias: null,
             observaciones: opts.notes || ""
         };
+        if (physical) {
+            // Preparación física: la carga (tiempo, repeticiones, series, recuperación, intensidad) es de
+            // esta sesión y se edita en el bloque; el ejercicio original no cambia.
+            out.academy_ref.domain = "fisica";
+            out.academy_ref.phys_category = ex.physical.category;
+            out.procedencia = "fisica";
+            out.carga = carga;
+            if (opts.age) out.carga_edad = opts.age;
+        }
+        return out;
     }
 
     /*
@@ -601,7 +636,10 @@
         var sections = Array.isArray(ent.secciones) ? ent.secciones : [];
         var sectionId = null;
         if (sections.length) {
+            var ref = payload.block && payload.block.academy_ref;
+            var P = ref && ref.domain === "fisica" ? physicalApi() : null;
             var chosen = sections.filter(function (s) { return String(s.id) === String(payload.sectionId); })[0] ||
+                (P ? P.sectionFor(sections, ref.phys_category) : null) ||
                 sections.filter(function (s) { return s.tipo && s.tipo === (payload.block && payload.block.tipo_bloque); })[0] ||
                 sections[sections.length - 1];
             sectionId = chosen.id;
@@ -663,7 +701,8 @@
     }
 
     function renderLibrary(container, host) {
-        var items = collect(host.articles());
+        // La preparación física tiene su propia biblioteca (js/physical-library.js): acá solo técnica y táctica.
+        var items = collect(host.articles()).filter(function (it) { return !isPhysical(it); });
         var facets = facetValues(items);
 
         function options(list, sel, empty) {
@@ -675,7 +714,8 @@
         container.innerHTML =
             '<section class="ac exl">' +
             '<header class="ac-hero"><p class="ac-crumbs">Basket Lab · Planificación</p><h2>Biblioteca de ejercicios</h2>' +
-            '<p class="ac-subtitle">Todos los ejercicios de Fundamentos y del laboratorio táctico, una sola vez cada uno. Tocá un ejercicio para ver su ficha: explicación, organización, pizarra, variantes y fuentes.</p></header>' +
+            '<p class="ac-subtitle">Todos los ejercicios de Fundamentos y del laboratorio táctico, una sola vez cada uno. Tocá un ejercicio para ver su ficha: explicación, organización, pizarra, variantes y fuentes.</p>' +
+            (host.openPhysical ? '<p class="exl-crosslink"><button type="button" class="tb-btn tb-btn--small" data-x="physical">Ir a la biblioteca de preparación física</button></p>' : "") + "</header>" +
             '<form class="exl-filters" aria-label="Filtros">' +
             '<label class="exl-f exl-f--q"><span>Buscar</span><input type="search" name="q" value="' + esc(f.q || "") + '" placeholder="Nombre, objetivo o contenido"></label>' +
             (facets.area.length ? '<label class="exl-f"><span>Área de Fundamentos</span><select name="area"><option value="">Todas</option>' + facets.area.map(function (a) {
@@ -759,7 +799,9 @@
             var act = b.getAttribute("data-x");
             var key = b.getAttribute("data-key");
             var it = items.filter(function (x) { return x.key === key; })[0];
-            if (act === "clear") {
+            if (act === "physical" && host.openPhysical) {
+                host.openPhysical();
+            } else if (act === "clear") {
                 state.filters = {};
                 renderLibrary(container, host);
             } else if (act === "fav" && it) {
@@ -899,6 +941,36 @@
         return (t.nombre || "Sin nombre") + " · " + (t.categoria || "Sin categoría") + " · " + (t.fecha || "sin fecha");
     }
 
+    // ------------------------------------------------------------------
+    // Carga de trabajo de un ejercicio físico (en el modal y en Training Lab)
+    // ------------------------------------------------------------------
+    var LOAD_INPUTS = [["t", "Tiempo de trabajo", "Ej: 30 s"], ["r", "Repeticiones", "Ej: 8 por pierna"], ["s", "Series", "Ej: 3"], ["rec", "Recuperación", "Ej: 60 s"], ["i", "Intensidad", "Ej: Moderada"]];
+    function loadFieldsetHtml(ex, P) {
+        var ages = (ex.physical.ages || []);
+        var base = P ? P.loadFor(ex, "") : ex.physical.dose || {};
+        return '<fieldset class="exl-load"><legend>Carga de trabajo para esta sesión</legend>' +
+            '<p class="ac-muted">Se guarda en el bloque del entrenamiento: podés ajustarla sin cambiar el ejercicio original.</p>' +
+            (ages.length && P ? '<div class="tb-field"><span>Categoría (propone la carga adaptada)</span><select name="cargaEdad"><option value="">Carga general</option>' +
+                ages.map(function (a) { return '<option value="' + esc(a) + '">' + esc(a) + "</option>"; }).join("") + "</select></div>" : "") +
+            '<div class="exl-load-grid">' + LOAD_INPUTS.map(function (f) {
+                return '<label class="tb-field"><span>' + esc(f[1]) + '</span><input name="carga_' + f[0] + '" maxlength="80" value="' + esc(base[f[0]] || "") + '" placeholder="' + esc(f[2]) + '"' +
+                    (f[0] === "i" ? ' list="exl-intensities"' : "") + "></label>";
+            }).join("") + "</div>" +
+            '<datalist id="exl-intensities"><option value="Baja"><option value="Moderada"><option value="Alta"><option value="Máxima"></datalist>' +
+            '<p class="exl-load-note ac-muted"' + (base.n ? "" : " hidden") + ">" + esc(base.n || "") + "</p></fieldset>";
+    }
+    function readLoad(form) {
+        var out = {};
+        LOAD_INPUTS.forEach(function (f) { var el = form.elements["carga_" + f[0]]; out[f[0]] = el ? el.value : ""; });
+        return cleanLoad(out);
+    }
+    function writeLoad(form, c) {
+        if (!c) return;
+        LOAD_INPUTS.forEach(function (f) { var el = form.elements["carga_" + f[0]]; if (el) el.value = c[f[0]] || ""; });
+        var note = form.querySelector(".exl-load-note");
+        if (note) { note.textContent = c.n || ""; note.hidden = !c.n; }
+    }
+
     /*
      * opts = { variantKey, trainingId }
      * El modal solo pide lo del ejercicio (entrenamiento, bloque, duración, variante, observaciones).
@@ -917,6 +989,8 @@
         var variants = variantList(ex);
         var mats = ["Balones", "Conos"].concat((ex.meta.materials || []).concat(ex.meta.optionalMaterials || []).filter(function (m) { return ["Balones", "Conos"].indexOf(m) < 0; }));
         var defMinutes = ex.meta.minutes ? ex.meta.minutes[1] : 10;
+        var physical = isPhysical(it) && ex.physical;
+        var P = physical ? physicalApi() : null;
         var opId = newOpId();
         var busy = false;
 
@@ -957,6 +1031,7 @@
             '<p class="exl-total ac-muted" aria-live="polite"></p>' +
             '<div class="tb-field"><span>Variante</span><select name="variant">' + variantOptions + "</select></div>" +
             '<p class="exl-variant-text ac-muted"></p>' +
+            (physical ? loadFieldsetHtml(ex, P) : "") +
             '<div class="tb-field"><span>Observaciones (opcional)</span><textarea name="notes" rows="2" placeholder="Ej: hacerlo con la mano débil"></textarea></div>' +
             '<div class="exl-error" role="alert" hidden></div>' +
             "</form>";
@@ -1085,6 +1160,10 @@
         }
 
         form.addEventListener("change", function (e) {
+            if (e.target.name === "cargaEdad" && P) {
+                writeLoad(form, P.loadFor(ex, e.target.value));
+                return;
+            }
             if (e.target.name === "training") {
                 editingConditions = false;
                 writeConditionInputs(selectedTraining());
@@ -1139,7 +1218,9 @@
                 variantKey: v ? v.key : null,
                 minutes: minutes,
                 notes: form.elements.notes.value.trim(),
-                blockType: form.elements.blockType.value
+                blockType: form.elements.blockType.value,
+                carga: physical ? readLoad(form) : undefined,
+                age: physical && form.elements.cargaEdad ? form.elements.cargaEdad.value : ""
             });
             var c = conditions();
             var payload = {
@@ -1282,6 +1363,9 @@
         buildBlock: buildBlock,
         applyAddBlock: applyAddBlock,
         renderLibrary: renderLibrary,
+        isPhysical: isPhysical,
+        cleanLoad: cleanLoad,
+        LOAD_INPUTS: LOAD_INPUTS,
         /** Filtros iniciales de la biblioteca (por ejemplo, abrirla en «Solo guardados» desde Training Lab). */
         setLibraryFilters: function (f) { state.filters = Object.assign({}, f || {}); state.returning = false; },
         openAddModal: openAddModal,

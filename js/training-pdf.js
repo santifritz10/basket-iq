@@ -100,6 +100,28 @@
     }
 
     function list(v) { return Array.isArray(v) ? v.filter(Boolean) : v ? [v] : []; }
+
+    /** Carga de trabajo de un ejercicio de preparación física (b.carga), en líneas y en una frase. */
+    var LOAD_LABELS = [["t", "Tiempo de trabajo"], ["r", "Repeticiones"], ["s", "Series"], ["rec", "Recuperación"], ["i", "Intensidad"]];
+    function loadLines(c) {
+        if (!c || typeof c !== "object") return [];
+        return LOAD_LABELS.filter(function (f) { return String(c[f[0]] || "").trim(); }).map(function (f) { return f[1] + ": " + String(c[f[0]]).trim(); });
+    }
+    function loadShort(c) {
+        if (!c || typeof c !== "object") return "";
+        var parts = [];
+        // Series numéricas ("3", "2 a 3") se combinan con las repeticiones: "3 × 10". Si no, van tal cual.
+        var num = /^\d+( a \d+)?$/.test(String(c.s || "").trim());
+        if (num && c.r) parts.push(c.s + " × " + c.r);
+        else {
+            if (c.s) parts.push(num ? c.s + " series" : c.s);
+            if (c.r) parts.push(c.r);
+        }
+        if (c.t) parts.push(c.t);
+        if (c.rec) parts.push("rec. " + c.rec);
+        if (c.i) parts.push(c.i);
+        return parts.join(" · ");
+    }
     function plainText(s) { return String(s == null ? "" : s).replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[(S\d+)\]/g, "").trim(); }
     function cssString(s) { return '"' + String(s || "").replace(/["\\\n\r<>]/g, " ") + '"'; }
     function pct(part, total) { return total > 0 ? Math.round(part / total * 100) : 0; }
@@ -263,6 +285,7 @@
             if (obs && obsLines.join(" ").indexOf(obs) < 0) obsLines = obsLines.concat([obs]);
             var body = "";
             if (b.academy_ref && b.academy_ref.variant_label) body += '<p class="variant">' + esc(b.academy_ref.variant_label) + "</p>";
+            if (loadLines(b.carga).length) body += field("Carga de trabajo" + (b.carga_edad ? " (" + b.carga_edad + ")" : ""), loadLines(b.carga), "field--load");
             if (snap.estructurado) {
                 body += field("Objetivo", snap.objetivo) + field("Objetivos secundarios", snap.secundarios) +
                     field("Adaptación elegida", snap.adaptacion) + field("Variante elegida", snap.variante) +
@@ -343,7 +366,8 @@
                 var fallback = !snap.estructurado && snap.texto.length ? [snap.texto[0].split(/\n/)[0].slice(0, 160)] : [];
                 var lines = cues.length ? cues : org.length ? org : fallback;
                 rows += "<tr><td class=\"clock\">" + clock + '</td><td class="sum-ex"><strong>' + n + ". " + esc(b.titulo || "Sin título") + "</strong>" +
-                    (b.academy_ref && b.academy_ref.variant_label ? '<span class="variant">' + esc(b.academy_ref.variant_label) + "</span>" : "") + thumb + "</td>" +
+                    (b.academy_ref && b.academy_ref.variant_label ? '<span class="variant">' + esc(b.academy_ref.variant_label) + "</span>" : "") +
+                    (loadShort(b.carga) ? '<span class="variant">' + esc(loadShort(b.carga)) + "</span>" : "") + thumb + "</td>" +
                     '<td class="sum-cues">' + (lines.length ? "<ul>" + lines.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" : '<span class="muted">—</span>') +
                     (obs ? '<p class="sum-obs">' + esc(obs) + "</p>" : "") + "</td>" +
                     '<td class="min">' + (Number(b.duracion_minutos) || 0) + "’</td></tr>";
@@ -558,6 +582,8 @@
         defaults: defaults,
         resolveOptions: resolveOptions,
         parseSnapshot: parseSnapshot,
+        loadLines: loadLines,
+        loadShort: loadShort,
         build: build
     };
 });

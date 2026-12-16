@@ -113,7 +113,7 @@
         if (catalogCache && catalogCache.articles === host.articles()) return catalogCache;
         var arts = host.articles();
         var items = Ex() ? Ex().collect(arts) : [];
-        var deps = { fund: root.BasketFundCatalog, tactical: root.BasketTacticalCatalog };
+        var deps = { fund: root.BasketFundCatalog, tactical: root.BasketTacticalCatalog, physical: root.BasketPhysical };
         var index = C().buildIndex(items, deps);
         var byKey = {};
         items.forEach(function (it, i) { byKey[it.key] = { item: it, row: index[i] }; });
@@ -1462,6 +1462,7 @@
             chips.push(b.procedencia === "propia" || !r ? "Actividad propia" : "");
         }
         if (r && r.variant_label) chips.push('<span class="trl-chip-var">' + esc(r.variant_label) + "</span>");
+        if (b.carga && root.BasketPhysical) chips.push('<span class="trl-chip-load" title="Carga de trabajo">' + esc(root.BasketPhysical.loadSummary(b.carga)) + "</span>");
         if (b.observaciones) chips.push('<span class="trl-chip-note" title="Tiene observaciones">' + icon("note") + "Notas</span>");
         if (Array.isArray(b.play_ids) && b.play_ids.length) chips.push(icon("board") + b.play_ids.length + " jugada(s)");
         var warn = Array.isArray(b.incompatibilidades) && b.incompatibilidades.length;
@@ -1604,7 +1605,10 @@
         var lib = ed.root.querySelector(".trl-lib");
         var f = libFilters();
         var cat = catalog();
-        var areaOpts = '<option value="">Todas las áreas (' + cat.items.length + ")</option>" + ["Fundamentos", "Tactical Lab", "Otros"].map(function (g) {
+        var physCount = cat.index.filter(function (r) { return r.source === "fisica"; }).length;
+        var areaOpts = '<option value="">Todas las áreas (' + cat.items.length + ")</option>" +
+            (physCount ? '<option value="fisica"' + (f.area === "fisica" ? " selected" : "") + ">Toda la preparación física (" + physCount + ")</option>" : "") +
+            ["Fundamentos", "Tactical Lab", "Preparación física", "Otros"].map(function (g) {
             var list = cat.areas.filter(function (a) { return a.group === g; });
             if (!list.length) return "";
             return '<optgroup label="' + esc(g) + '">' + list.map(function (a) {
@@ -1634,6 +1638,11 @@
             '<label class="trl-f"><span>Oposición</span><select name="oposicion"><option value="">Con y sin</option><option value="con"' + (f.oposicion === "con" ? " selected" : "") + '>Con oposición</option><option value="sin"' + (f.oposicion === "sin" ? " selected" : "") + ">Sin oposición</option></select></label>" +
             '<label class="trl-f"><span>Tipo de tarea</span>' + sel("tipo", E ? E.TASK_TYPES : [], function (v) { return v[1]; }, "Todos") + "</label>" +
             '<label class="trl-f"><span>Etapa</span>' + sel("etapa", E ? E.STAGES : [], function (v) { return v[1]; }, "Todas") + "</label>" +
+            (root.BasketPhysical && physCount ? '<p class="trl-lib-sub">Preparación física</p>' +
+                '<label class="trl-f"><span>Capacidad física</span>' + sel("capacidad", root.BasketPhysical.CAPACITIES, function (v) { return v[1]; }, "Todas") + "</label>" +
+                '<label class="trl-f"><span>Modalidad</span>' + sel("modalidad", root.BasketPhysical.MODALITIES, function (v) { return v[1]; }, "Todas") + "</label>" +
+                '<label class="trl-f"><span>Edad</span>' + sel("edad", root.BasketPhysical.AGES, null, "Todas") + "</label>" +
+                '<label class="trl-f"><span>Materiales</span>' + sel("material", root.BasketPhysical.MATERIAL_FILTERS, function (v) { return v[1]; }, "Cualquiera") + "</label>" : "") +
             "</div></details>" +
             "</form>" +
             '<div class="trl-lib-needs"></div>' +
@@ -1647,6 +1656,7 @@
             ed.lib = {
                 q: fd.get("q") || "", area: fd.get("area") || "", nivel: fd.get("nivel") || "", duracion: fd.get("duracion") || "", jugadores: fd.get("jugadores") || "",
                 oposicion: fd.get("oposicion") || "", tipo: fd.get("tipo") || "", etapa: fd.get("etapa") || "",
+                capacidad: fd.get("capacidad") || "", modalidad: fd.get("modalidad") || "", edad: fd.get("edad") || "", material: fd.get("material") || "",
                 favoritos: !!fd.get("favoritos"), recientes: !!fd.get("recientes"), pizarra: !!fd.get("pizarra"), compatibles: !!fd.get("compatibles"),
                 more: lib.querySelector(".trl-lib-more").open, shown: 40
             };
@@ -1686,7 +1696,7 @@
         cat.items.forEach(function (it) { if (host.isFavorite(it.key)) favSet[it.key] = true; });
         var rec = C().recentExercises(host.list(), 30);
         var hasCond = Ex() && Ex().hasConditions(ed.t);
-        var idx = C().searchLibrary(cat.items, cat.index, ed.lib, { Ex: Ex(), favSet: favSet, recentSet: rec.set, recentOrder: rec.order, conditions: hasCond ? trainingConditions() : null });
+        var idx = C().searchLibrary(cat.items, cat.index, ed.lib, { Ex: Ex(), Ph: root.BasketPhysical || null, favSet: favSet, recentSet: rec.set, recentOrder: rec.order, conditions: hasCond ? trainingConditions() : null });
         var count = lib.querySelector(".trl-lib-count");
         count.textContent = idx.length + " de " + cat.items.length + " ejercicios" + (ed.lib.compatibles && !hasCond ? " · cargá las condiciones de la sesión para filtrar por compatibilidad" : "");
         var page = idx.slice(0, ed.lib.shown || 40);
@@ -1814,6 +1824,7 @@
             '<div class="trl-grid trl-grid--2"><label class="tb-field"><span>Minutos</span><input type="number" min="1" max="240" data-ifield="duracion_minutos" value="' + esc(b.duracion_minutos) + '"></label>' +
             '<label class="tb-field"><span>Bloque</span><select data-ifield="seccion_id">' + sectionOptions(b.seccion_id) + "</select></label></div>" +
             (it ? '<label class="tb-field"><span>Variante</span><select data-variant>' + variantOptions(it.ex, r.variant_key || "") + "</select></label>" : "") +
+            (r.domain === "fisica" || (it && it.ex.physical) ? loadEditorHtml(b, it) : "") +
             '<label class="tb-field"><span>Observaciones</span><textarea rows="2" data-ifield="observaciones">' + esc(b.observaciones || "") + "</textarea></label>" +
             '<label class="tb-field"><span>Consignas para esta sesión (una por línea)</span><textarea rows="3" data-ifield="consignas_propias" data-lines placeholder="Si lo dejás vacío se usan las del ejercicio">' + esc(cues) + "</textarea></label>" +
             "</section>";
@@ -1826,6 +1837,43 @@
         html += "</div>";
         box.innerHTML = html;
         if (it) mountFicha(box.querySelector(".trl-ficha-slot"), it, r.variant_key || "");
+    }
+
+    /** Carga de trabajo de un ejercicio físico en esta sesión (tiempo, repeticiones, series, recuperación, intensidad). */
+    function loadEditorHtml(b, it) {
+        var E = Ex();
+        var P = root.BasketPhysical;
+        var c = b.carga || {};
+        var ages = it && it.ex.physical ? it.ex.physical.ages || [] : [];
+        return '<fieldset class="trl-load"><legend>Carga de trabajo</legend>' +
+            (ages.length && P ? '<label class="tb-field"><span>Proponer la carga de la categoría</span><select data-load-age><option value="">Elegí una categoría…</option>' +
+                ages.map(function (a) { return '<option value="' + esc(a) + '"' + (b.carga_edad === a ? " selected" : "") + ">" + esc(a) + "</option>"; }).join("") + "</select></label>" : "") +
+            '<div class="trl-grid trl-grid--2">' + (E && E.LOAD_INPUTS ? E.LOAD_INPUTS : []).map(function (f) {
+                return '<label class="tb-field"><span>' + esc(f[1]) + '</span><input data-cfield="' + f[0] + '" maxlength="80" value="' + esc(c[f[0]] || "") + '" placeholder="' + esc(f[2]) + '"' + (f[0] === "i" ? ' list="trl-intensities"' : "") + "></label>";
+            }).join("") + "</div>" +
+            '<datalist id="trl-intensities"><option value="Baja"><option value="Moderada"><option value="Alta"><option value="Máxima"></datalist>' +
+            "</fieldset>";
+    }
+
+    function onLoadField(el) {
+        if (!ed.selected || ed.selected.type !== "item") return;
+        var b = C().findItem(ed.t, ed.selected.id);
+        if (!b) return;
+        var c = Object.assign({ t: "", r: "", s: "", rec: "", i: "" }, b.carga || {});
+        c[el.getAttribute("data-cfield")] = el.value;
+        var clean = Ex().cleanLoad ? Ex().cleanLoad(c) : c;
+        commit(C().updateItem(ed.t, b.id, { carga: clean }), { plan: true, insp: false });
+    }
+
+    function applyAgeLoad(age) {
+        var b = ed.selected && C().findItem(ed.t, ed.selected.id);
+        var it = b && itemForBlock(b);
+        var P = root.BasketPhysical;
+        if (!b || !it || !P || !age) return;
+        var l = P.loadFor(it.ex, age);
+        var clean = Ex().cleanLoad({ t: l.t, r: l.r, s: l.s, rec: l.rec, i: l.i });
+        commit(C().updateItem(ed.t, b.id, { carga: clean, carga_edad: age }), { plan: true, insp: true });
+        toast("Carga de " + age + " aplicada a esta sesión." + (l.n ? " " + l.n : ""));
     }
 
     function variantAdaptation(it, key) {
@@ -2377,6 +2425,8 @@
             }
             if (el.hasAttribute("data-lib-target")) { ed.targetSection = el.value; renderPlan({ keepSetup: true }); return; }
             if (el.hasAttribute("data-ifield")) { onItemField(el, true); return; }
+            if (el.hasAttribute("data-cfield")) { onLoadField(el); return; }
+            if (el.hasAttribute("data-load-age")) { applyAgeLoad(el.value); return; }
             if (el.hasAttribute("data-variant")) { changeVariant(el.value); return; }
             if (el.hasAttribute("data-play")) {
                 var ids = Array.prototype.map.call(r.querySelectorAll("[data-play]:checked"), function (x) { var n = Number(x.value); return isNaN(n) ? x.value : n; });
@@ -2539,7 +2589,7 @@
         var b = C().findItem(ed.t, ed.selected.id);
         var it = itemForBlock(b);
         if (!b || !it) return;
-        var fresh = Ex().buildBlock(it, { variantKey: key || null, minutes: b.duracion_minutos, notes: b.observaciones, blockType: b.tipo_bloque });
+        var fresh = Ex().buildBlock(it, { variantKey: key || null, minutes: b.duracion_minutos, notes: b.observaciones, blockType: b.tipo_bloque, carga: b.carga || null });
         var r = Ex().hasConditions(ed.t) ? Ex().checkCompatibility(it.ex, trainingConditions(), fresh.academy_ref.adaptation_id) : null;
         var hard = r ? r.issues.filter(function (i) { return !i.soft; }).map(function (i) { return i.text; }) : [];
         commit(C().updateItem(ed.t, b.id, { academy_ref: fresh.academy_ref, titulo: fresh.titulo, descripcion: fresh.descripcion, incompatibilidades: hard.length ? hard : undefined }), { insp: true });
@@ -2748,6 +2798,7 @@
             ? '<div class="trl-court-pause">' + icon("drop") + "<p>" + esc(b.titulo || "Pausa") + "</p></div>"
             : (info.objetivo ? '<section><h3>Objetivo</h3><p>' + esc(info.objetivo) + "</p></section>" : "") +
               (info.consignas.length ? '<section class="trl-court-cues"><h3>Consignas</h3><ul>' + info.consignas.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></section>" : "") +
+              (b.carga && root.BasketPhysical ? '<section class="trl-court-load"><h3>Carga</h3><ul>' + root.BasketPhysical.loadLines(b.carga).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></section>" : "") +
               (info.organizacion ? '<section><h3>Organización</h3><p>' + esc(info.organizacion) + "</p></section>" : "") +
               (info.corregir.length ? '<section><h3>A corregir</h3><ul>' + info.corregir.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul></section>" : "") +
               (info.texto ? '<section><p class="trl-court-text">' + esc(info.texto) + "</p></section>" : "") +

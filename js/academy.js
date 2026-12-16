@@ -188,6 +188,8 @@
         var carry = {};
         var carryBall;
         var cones = Array.isArray(spec.cones) ? spec.cones : [];
+        // Material de preparación física: [{ kind: "ladder"|"hurdle"|"marker"|"tball", x, y, len, axis, color }].
+        var gear = Array.isArray(spec.gear) ? spec.gear : [];
         var MOVES = { move: 1, cut: 1, dribble: 1, screen_on: 1, screen_off: 1, rotation: 1 };
         var phases = (spec.phases || []).map(function (ph, i) {
             // Lo que dibujan los trazos de la fase anterior pasa a ser la posición de esta fase.
@@ -234,6 +236,14 @@
             if (ph.zones !== undefined) zones = ph.zones;
             if (ph.texts !== undefined) texts = ph.texts;
             if (ph.cones !== undefined) cones = ph.cones;
+            if (ph.gear !== undefined) gear = ph.gear;
+            gear.forEach(function (g, k) {
+                var o = { id: g.id || "g" + k, kind: g.kind, x: g.x, y: g.y };
+                if (g.axis) o.axis = g.axis;
+                if (g.len) o.len = g.len;
+                if (g.color) o.color = g.color;
+                objects.unshift(o);
+            });
             cones.forEach(function (c, k) {
                 objects.unshift({ id: "c" + k, kind: "cone", x: c[0], y: c[1] });
             });

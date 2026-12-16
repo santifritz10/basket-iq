@@ -63,6 +63,10 @@
         { nombre: "Juego reducido", tipo: "juego", color: "verde" },
         { nombre: "Juego global", tipo: "juego", color: "violeta" },
         { nombre: "Preparación física", tipo: "fisico", color: "rojo" },
+        { nombre: "Entrada en calor", tipo: "calentamiento", color: "naranja" },
+        { nombre: "Propiocepción y estabilidad", tipo: "fisico", color: "verde" },
+        { nombre: "Fuerza", tipo: "fisico", color: "rojo" },
+        { nombre: "Velocidad y agilidad", tipo: "fisico", color: "azul" },
         { nombre: "Vuelta a la calma", tipo: "vuelta_calma", color: "gris" }
     ];
 
@@ -71,6 +75,7 @@
         { id: "clasica", label: "Activación · Parte principal · Vuelta a la calma", sections: [["Activación", "calentamiento", "amarillo"], ["Parte principal", "ejercicio", "naranja"], ["Vuelta a la calma", "vuelta_calma", "gris"]] },
         { id: "tecnico-tactica", label: "Activación · Técnica · Táctica · Juego · Cierre", sections: [["Activación", "calentamiento", "amarillo"], ["Desarrollo técnico", "fundamentos", "naranja"], ["Desarrollo táctico", "tactica", "azul"], ["Juego", "juego", "verde"], ["Vuelta a la calma", "vuelta_calma", "gris"]] },
         { id: "juego", label: "Activación · Juego reducido · Juego global · Cierre", sections: [["Activación", "calentamiento", "amarillo"], ["Juego reducido", "juego", "verde"], ["Juego global", "juego", "violeta"], ["Cierre", "vuelta_calma", "gris"]] },
+        { id: "completa-fisica", label: "Sesión completa: preparación física + técnica + juego", sections: [["Activación", "calentamiento", "amarillo"], ["Entrada en calor", "calentamiento", "naranja"], ["Propiocepción y estabilidad", "fisico", "verde"], ["Fuerza", "fisico", "rojo"], ["Técnica individual", "fundamentos", "celeste"], ["Velocidad y agilidad", "fisico", "azul"], ["Juego reducido", "juego", "violeta"], ["Vuelta a la calma", "vuelta_calma", "gris"]] },
         { id: "vacia", label: "Empezar sin bloques", sections: [] }
     ];
 
@@ -797,6 +802,7 @@
         deps = deps || {};
         var F = deps.fund;
         var T = deps.tactical;
+        var P = deps.physical;
         var fundAreas = {};
         var tacAreas = {};
         (F && F.AREAS || []).forEach(function (a) { fundAreas[a.id] = a.name; });
@@ -811,6 +817,24 @@
             var concepts = asList(m.fundamentos).map(function (id) { return F && F.getConcept ? F.getConcept(id) : null; }).filter(Boolean);
             if (a.conceptId && F && F.getConcept && F.getConcept(a.conceptId)) concepts.unshift(F.getConcept(a.conceptId));
             concepts.forEach(function (c) { words.push(c.name, c.en || "", asList(c.aliases).join(" ")); });
+            if (a.domain === "fisica") {
+                // Preparación física: área = categoría (Activación, Fuerza...). Se busca también por capacidades,
+                // modalidad, materiales y subcategoría de fuerza.
+                var ph = ex.physical || {};
+                var catName = P && P.categoryName ? P.categoryName(a.physCategory) : a.physCategory;
+                if (P) words.push(catName, "preparacion fisica", (ph.capacities || []).map(P.capacityLabel).join(" "), P.modalityLabel(ph.mode), (ph.equip || []).map(P.materialLabel).join(" "), (ph.subs || []).map(P.subLabel).join(" "));
+                return {
+                    key: it.key,
+                    area: "fisica:" + a.physCategory,
+                    areaLabel: catName || "Preparación física",
+                    source: "fisica",
+                    topic: catName || "Preparación física",
+                    name: normText(ex.name),
+                    labels: [catName, m.fundamento].filter(Boolean).map(normText),
+                    head: normText([catName, "preparacion fisica", a.title].join(" ")),
+                    hay: normText(words.join(" "))
+                };
+            }
             if (a.libraryArea && fundAreas[a.libraryArea]) { area = a.libraryArea; source = "fundamentos"; }
             else if (a.conceptId && concepts[0]) { area = concepts[0].area; source = "fundamentos"; }
             var entry = T && T.entryForArticle ? T.entryForArticle(a.id) : null;
@@ -842,6 +866,7 @@
         var out = [];
         (deps.fund && deps.fund.AREAS || []).forEach(function (a) { out.push({ id: "fundamentos:" + a.id, label: a.name, group: "Fundamentos", count: counts["fundamentos:" + a.id] || 0 }); });
         (deps.tactical && deps.tactical.AREAS || []).forEach(function (a) { out.push({ id: "tactical:" + a.id, label: a.name, group: "Tactical Lab", count: counts["tactical:" + a.id] || 0 }); });
+        (deps.physical && deps.physical.CATEGORIES || []).forEach(function (a) { out.push({ id: "fisica:" + a.id, label: a.name, group: "Preparación física", count: counts["fisica:" + a.id] || 0 }); });
         if (counts.otros) out.push({ id: "otros", label: "Otros", group: "Otros", count: counts.otros });
         return out;
     }
@@ -877,7 +902,14 @@
             var it = items[i];
             var row = index[i];
             var m = it.ex.meta || {};
-            if (f.area && row.area !== f.area) continue;
+            if (f.area && f.area === "fisica" ? row.source !== "fisica" : f.area && row.area !== f.area) continue;
+            // Filtros de preparación física (solo aplican a esos ejercicios).
+            var ph = it.ex.physical;
+            if ((f.capacidad || f.modalidad || f.edad || f.material) && !ph) continue;
+            if (f.capacidad && (ph.capacities || []).indexOf(f.capacidad) < 0) continue;
+            if (f.modalidad && ph.mode !== f.modalidad) continue;
+            if (f.edad && (ph.ages || []).indexOf(f.edad) < 0) continue;
+            if (f.material && ctx.Ph && !ctx.Ph.usesMaterial(ph, f.material)) continue;
             if (f.nivel && m.level !== f.nivel) continue;
             if (f.duracion && (m.minutes || [0])[0] > Number(f.duracion)) continue;
             if (f.jugadores && Number(f.jugadores) < (m.minPlayers || 1)) {

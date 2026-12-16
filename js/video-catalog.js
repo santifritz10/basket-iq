@@ -177,6 +177,26 @@
     var byId = {};
     VIDEOS.forEach(function (v) { byId[v.id] = v; });
 
+    /*
+     * Videos de otros módulos (por ejemplo, preparación física: js/physical-content/pf-videos.js).
+     * Usan las mismas reglas y la misma tarjeta, pero no se listan en la sección Videos de Fundamentos
+     * (que recorre VIDEOS). Sus relaciones usan ids propios, como "fisica:<ejercicio>".
+     */
+    var EXTRA = [];
+    function register(list) {
+        (Array.isArray(list) ? list : [list]).forEach(function (v) {
+            if (!v || !v.id || byId[v.id]) return;
+            EXTRA.push(v);
+            byId[v.id] = v;
+        });
+    }
+    function all() { return VIDEOS.concat(EXTRA); }
+    // Módulos que se cargaron antes que este archivo dejan sus videos en una cola.
+    if (root && Array.isArray(root.BasketVideosQueue)) {
+        root.BasketVideosQueue.forEach(register);
+        root.BasketVideosQueue = [];
+    }
+
     function get(id) { return byId[id] || null; }
 
     /** El video se puede insertar sin mostrar un reproductor vacío. */
@@ -207,7 +227,7 @@
     function validate() {
         var errors = [];
         var ext = {};
-        VIDEOS.forEach(function (v) {
+        all().forEach(function (v) {
             ["id", "title", "channel", "institution", "platform", "externalId", "url", "language", "type", "availability", "embed", "license"].forEach(function (f) {
                 if (!v[f]) errors.push(v.id + ": falta " + f);
             });
@@ -348,6 +368,9 @@
     return {
         TYPES: TYPES,
         VIDEOS: VIDEOS,
+        EXTRA: EXTRA,
+        register: register,
+        all: all,
         get: get,
         canEmbed: canEmbed,
         isListed: isListed,
