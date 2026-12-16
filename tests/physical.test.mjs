@@ -22,7 +22,7 @@ articles.forEach((a) => P.register(a));
 const items = P.collect(articles);
 
 // Pisos de la biblioteca: suben a medida que se suman ejercicios, nunca bajan.
-const FLOOR = { activacion: 15, "entrada-calor": 15 };
+const FLOOR = { activacion: 15, "entrada-calor": 15, propiocepcion: 15, fuerza: 15 };
 
 test("cada categoría con contenido alcanza su piso de ejercicios", () => {
   const c = P.counts(items);
