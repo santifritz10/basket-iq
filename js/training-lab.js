@@ -1607,7 +1607,8 @@
         var cat = catalog();
         var physCount = cat.index.filter(function (r) { return r.source === "fisica"; }).length;
         var areaOpts = '<option value="">Todas las áreas (' + cat.items.length + ")</option>" +
-            (physCount ? '<option value="fisica"' + (f.area === "fisica" ? " selected" : "") + ">Toda la preparación física (" + physCount + ")</option>" : "") +
+            (physCount ? '<option value="basquet"' + (f.area === "basquet" ? " selected" : "") + ">Todo básquet: técnica y táctica (" + (cat.items.length - physCount) + ")</option>" +
+                '<option value="fisica"' + (f.area === "fisica" ? " selected" : "") + ">Toda la preparación física (" + physCount + ")</option>" : "") +
             ["Fundamentos", "Tactical Lab", "Preparación física", "Otros"].map(function (g) {
             var list = cat.areas.filter(function (a) { return a.group === g; });
             if (!list.length) return "";

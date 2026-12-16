@@ -902,7 +902,9 @@
             var it = items[i];
             var row = index[i];
             var m = it.ex.meta || {};
-            if (f.area && f.area === "fisica" ? row.source !== "fisica" : f.area && row.area !== f.area) continue;
+            if (f.area === "fisica") { if (row.source !== "fisica") continue; }
+            else if (f.area === "basquet") { if (row.source === "fisica") continue; }
+            else if (f.area && row.area !== f.area) continue;
             // Filtros de preparación física (solo aplican a esos ejercicios).
             var ph = it.ex.physical;
             if ((f.capacidad || f.modalidad || f.edad || f.material) && !ph) continue;

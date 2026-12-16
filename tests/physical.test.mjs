@@ -194,6 +194,7 @@ test("Training Lab: la biblioteca integrada agrupa la preparación física y fil
   assert.ok(areas.some((a) => a.group === "Preparación física" && a.count > 0));
   const all = Core.searchLibrary(items, index, { area: "fisica" }, { Ex, Ph: P });
   assert.equal(all.length, items.length);
+  assert.equal(Core.searchLibrary(items, index, { area: "basquet" }, { Ex, Ph: P }).length, 0, "«Todo básquet» no muestra ejercicios físicos");
   const pairs = Core.searchLibrary(items, index, { modalidad: "parejas", material: "sin" }, { Ex, Ph: P });
   assert.ok(pairs.length > 0);
   for (const i of pairs) assert.ok(items[i].ex.physical.mode === "parejas" && !items[i].ex.physical.equip.length);
