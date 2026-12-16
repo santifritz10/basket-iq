@@ -177,6 +177,7 @@
 
     add({
         id: "pff-nordico-asistido",
+        video: "pf-video-nordico",
         name: "Curl nórdico con el compañero",
         short: "Fuerza de la parte posterior del muslo",
         subs: ["tren-inferior", "dinamica"],
@@ -408,6 +409,7 @@
 
     add({
         id: "pff-plancha-frontal",
+        video: "pf-video-plancha",
         name: "Plancha frontal con progresiones",
         short: "Zona media firme: la base de todo",
         subs: ["core", "isometrica"],
@@ -435,6 +437,7 @@
 
     add({
         id: "pff-plancha-lateral",
+        video: "pf-video-plancha-lateral",
         name: "Plancha lateral",
         short: "Estabilidad lateral del tronco y la cadera",
         subs: ["core", "isometrica"],
@@ -626,6 +629,7 @@
 
     add({
         id: "pff-patinador",
+        video: "pf-video-saltos-laterales",
         name: "Saltos de patinador",
         short: "Potencia lateral sobre una pierna",
         subs: ["explosiva", "unilateral", "tren-inferior"],

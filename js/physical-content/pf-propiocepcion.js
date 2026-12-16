@@ -171,6 +171,7 @@
 
     add({
         id: "pfp-pase-un-pie",
+        video: "pf-video-pase-un-pie",
         name: "Pases de pelota de tenis parado en un pie",
         short: "Equilibrio mientras la atención está en la pelota",
         caps: ["equilibrio", "coordinacion", "reaccion"], mode: "parejas", equip: ["pelotas"],
