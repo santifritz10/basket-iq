@@ -67,6 +67,7 @@
         { nombre: "Propiocepción y estabilidad", tipo: "fisico", color: "verde" },
         { nombre: "Fuerza", tipo: "fisico", color: "rojo" },
         { nombre: "Velocidad y agilidad", tipo: "fisico", color: "azul" },
+        { nombre: "Evaluación física", tipo: "fisico", color: "violeta" },
         { nombre: "Vuelta a la calma", tipo: "vuelta_calma", color: "gris" }
     ];
 

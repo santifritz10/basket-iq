@@ -99,7 +99,12 @@
             block("Objetivos secundarios", ex.secondary) +
             (ex.development ? '<section class="xf-block"><h4>Descripción de la ejecución</h4>' + stepsHtml(ex.development) + "</section>" : "") +
             block("Aspectos técnicos importantes", ex.cues) +
-            (ph.safety ? '<section class="xf-block xf-safety"><h4>Seguridad</h4><p>' + fmt(ph.safety) + "</p></section>" : "");
+            (ph.safety ? '<section class="xf-block xf-safety"><h4>Seguridad</h4><p>' + fmt(ph.safety) + "</p></section>" : "") +
+            (ph.test ? '<section class="xf-block xf-test"><h4>Cómo se registra el resultado</h4><p>' + esc(ph.test.label) + " · " +
+                (ph.test.better === "lower" ? "menos es mejor" : "más es mejor") +
+                (ph.test.kind === "yoyo" ? ". El cronómetro de la app da los pitidos, anuncia los niveles y anota las faltas y la distancia de cada jugador." :
+                    ph.test.trials > 1 ? ". Se anotan " + ph.test.trials + " intentos y queda el mejor" + (ph.test.sides ? ", de cada lado" : "") + "." : ".") +
+                " Los resultados quedan guardados por jugador para comparar las tomas.</p></section>" : "");
         out.organizacion =
             block("Organización de los jugadores", ex.organization) +
             '<dl class="xf-facts">' +
@@ -273,7 +278,9 @@
             (ex.materials ? "<div><dt>Materiales</dt><dd>" + fmt(ex.materials) + "</dd></div>" : "") +
             "</dl>" +
             '<div class="xf-actions">' +
-            (host.addExercise ? '<button type="button" class="tb-btn tb-btn--accent" data-add>Añadir al entrenamiento</button>' : "") +
+            (phys && ex.physical.test && host.runTest ? '<button type="button" class="tb-btn tb-btn--accent" data-run-test>' + (ex.physical.test.kind === "yoyo" ? "Tomar el test (con pitidos)" : "Registrar resultados") + "</button>" +
+                (host.openResults ? '<button type="button" class="tb-btn" data-test-results>Ver resultados</button>' : "") : "") +
+            (host.addExercise ? '<button type="button" class="tb-btn' + (phys && ex.physical.test ? "" : " tb-btn--accent") + '" data-add>Añadir al entrenamiento</button>' : "") +
             '<button type="button" class="tb-btn xf-fav' + (fav ? " is-on" : "") + '" data-fav aria-pressed="' + (fav ? "true" : "false") + '">' + (fav ? "★ Guardado" : "☆ Guardar ejercicio") + "</button>" +
             "</div></header>" +
             '<div class="xf-layout">' +
@@ -385,6 +392,8 @@
             }
             var av = e.target.closest("[data-add-variant]");
             if (av && host.addExercise) { host.addExercise(item, { variantKey: av.getAttribute("data-add-variant") }); return; }
+            if (e.target.closest("[data-run-test]") && host.runTest) { host.runTest(item.key); return; }
+            if (e.target.closest("[data-test-results]") && host.openResults) { host.openResults(item.key); return; }
             if (e.target.closest("[data-add]") && host.addExercise) { host.addExercise(item, { variantKey: ctx.variantKey || null }); return; }
             var f = e.target.closest("[data-fav]");
             if (f && host.setFavorite) {

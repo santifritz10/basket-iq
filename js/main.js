@@ -3214,6 +3214,8 @@ function loadContent(sectionId) {
     var from = currentNavSection;
     var goingBack = navBackInProgress;
     if (from) contentScrollMemory[from] = getMainScroller().scrollTop;
+    // Al salir de un test en curso (Yo-Yo), se cortan los pitidos.
+    if (activePhysicalTest && activePhysicalTest.stop) { activePhysicalTest.stop(); activePhysicalTest = null; }
     renderContentSection(sectionId);
     rememberDashboardRecent(sectionId);
     var to = currentNavSection;
@@ -3345,6 +3347,12 @@ function renderContentSection(sectionId) {
 
     if (sectionId === "biblioteca_ejercicios") {
         renderExerciseLibrary();
+        return;
+    }
+
+    // Tests de preparación física: "pf_test__<artículo>__<ejercicio>" y "pf_resultados[__<artículo>__<ejercicio>]".
+    if (sectionId.indexOf("pf_test__") === 0 || sectionId === "pf_resultados" || sectionId.indexOf("pf_resultados__") === 0) {
+        renderPhysicalTestSection(sectionId);
         return;
     }
 
@@ -5823,7 +5831,45 @@ function renderPhysicalLibrary(route) {
     contentDiv.appendChild(wrap);
     var host = getExercisesHost();
     host.openTechnical = function () { loadContent("biblioteca_ejercicios"); };
+    host.openResults = function () { loadContent("pf_resultados"); };
     window.BasketPhysicalLibrary.render(wrap, host, route || {});
+    injectNavBackButton();
+}
+
+/** Clave "<artículo>:<ejercicio>" ↔ sufijo de ruta "<artículo>__<ejercicio>". */
+function physicalTestRoute(prefix, key) { return prefix + (key ? "__" + String(key).replace(":", "__") : ""); }
+
+var activePhysicalTest = null;
+
+function physicalTestHost() {
+    return {
+        openExercise: openExerciseFicha,
+        runTest: function (key) { loadContent(physicalTestRoute("pf_test", key)); },
+        openResults: function (key) { loadContent(physicalTestRoute("pf_resultados", key)); }
+    };
+}
+
+function renderPhysicalTestSection(sectionId) {
+    var contentDiv = document.getElementById("content");
+    if (!contentDiv) return;
+    var PT = window.BasketPhysicalTests;
+    if (activePhysicalTest && activePhysicalTest.stop) activePhysicalTest.stop();
+    activePhysicalTest = null;
+    if (!PT || !window.BasketPhysical) {
+        contentDiv.innerHTML = '<section class="manual-section"><p>No se pudieron cargar los tests. Recargá la página.</p></section>';
+        return;
+    }
+    var rest = sectionId.replace(/^pf_(test|resultados)(__)?/, "");
+    var key = rest ? rest.replace("__", ":") : "";
+    contentDiv.innerHTML = "";
+    var wrap = document.createElement("div");
+    contentDiv.appendChild(wrap);
+    if (sectionId.indexOf("pf_test__") === 0) {
+        var item = window.BasketPhysical.collect().find(function (it) { return it.key === key; });
+        activePhysicalTest = PT.renderRun(wrap, physicalTestHost(), item);
+    } else {
+        PT.renderResults(wrap, physicalTestHost(), { testKey: key });
+    }
     injectNavBackButton();
 }
 
@@ -6203,6 +6249,8 @@ function renderExerciseFichaSection(sectionId) {
             openAcademyExercise(it.article.id, it.ex.id);
         },
         openLibrary: function () { loadContent(item.article.domain === "fisica" ? "preparacion_fisica" : "biblioteca_ejercicios"); },
+        runTest: function (k) { loadContent(physicalTestRoute("pf_test", k)); },
+        openResults: function (k) { loadContent(physicalTestRoute("pf_resultados", k)); },
         openTraining: function (id, blockId) {
             pendingPlannerFocusBlock = blockId != null ? blockId : null;
             renderPlanificacionView(id);

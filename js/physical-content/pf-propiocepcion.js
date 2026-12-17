@@ -539,6 +539,291 @@
         noBoard: "Dos jugadores enfrentados."
     });
 
+    /* ---------- Ampliación (2026-12-17) ---------- */
+
+    add({
+        id: "pfp-pies-caminata",
+        name: "Caminata de pies: puntas, talones y bordes",
+        short: "Fuerza y sensibilidad del pie y el tobillo",
+        caps: ["equilibrio", "estabilidad"], mode: "individual", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo, en filas",
+        space: "A lo ancho de la cancha",
+        objective: "Despertar los músculos del pie y del tobillo, que son la base de los apoyos, frenos y aterrizajes, caminando sobre distintas partes del pie.",
+        secondary: ["Control del tobillo en todas las direcciones", "Postura alta"],
+        organization: "Filas de 3 o 4 jugadores en la línea lateral.",
+        development: "Cuatro tramos de medio ancho de cancha: 1) en puntas de pie, talones bien altos; 2) sobre los talones, puntas arriba; 3) sobre el borde externo de los pies; 4) sobre el borde interno, con cuidado y pasos cortos. Tronco alto y brazos libres para equilibrarse. Se vuelve caminando normal.",
+        dose: { r: "4 tramos de medio ancho", s: "1 a 2", rec: "La vuelta caminando", i: "Baja" },
+        loads: [
+            { a: "U9 U11", r: "Puntas y talones, medio ancho cada uno", s: "1", rec: "La vuelta caminando", i: "Baja", n: "Como juego: «caminamos como gigantes y como pingüinos»." },
+            { a: "U13 U15 U17 Mayores", r: "Los 4 tramos", s: "2", rec: "La vuelta caminando", i: "Baja", n: "Segunda serie hacia atrás." }
+        ],
+        technique: ["Pasos cortos y controlados", "Tronco alto", "En puntas, los talones bien altos todo el tramo"],
+        errors: ["Bajar los talones en el tramo de puntas", "Inclinarse hacia adelante", "Pasos largos que hacen perder el control"],
+        corrections: ["«Más alto que tu compañero»", "Mirada al frente", "Pasos de medio pie"],
+        variants: ["Hacia atrás", "Con los ojos cerrados unos pasos (tomado del compañero)"],
+        progressions: ["Hacia atrás", "Más distancia"],
+        regressions: ["Solo puntas y talones", "Tomado de la mano de un compañero"],
+        noBoard: "Caminata a lo ancho de la cancha."
+    });
+
+    add({
+        id: "pfp-rayuela-tortugas",
+        name: "Rayuela de tortugas: saltos a un pie con pausa",
+        short: "Aterrizar a un pie con control en distintas direcciones",
+        caps: ["equilibrio", "estabilidad", "potencia"], mode: "grupal", equip: ["tortugas"],
+        materialsText: "6 conos tortuga por recorrido",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 16, minutes: [4, 6],
+        players: "Dos filas",
+        space: "Dos carriles de 6 m",
+        objective: "Aprender a caer sobre un pie y quedarse quieto después de saltos cortos hacia adelante y en diagonal, como en las recepciones y apoyos del juego.",
+        organization: "Seis tortugas en zigzag por carril, separadas 60 a 80 cm. Fila al comienzo de cada carril.",
+        development: "Saltar a un pie de tortuga en tortuga (al lado de cada una, no encima) y quedarse quieto 2 segundos en cada caída antes del siguiente salto. Ida con un pie y vuelta con el otro. La rodilla queda alineada con el pie y la cadera no se cae hacia el costado.",
+        dose: { r: "2 pasadas por pie", s: "1 a 2", rec: "30 s", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "1 pasada por pie, tortugas a 50 cm", s: "1 a 2", rec: "30 s", i: "Baja a moderada", n: "Si hace falta, apoyar el otro pie un instante entre saltos." },
+            { a: "U15 U17 Mayores", r: "2 pasadas por pie, tortugas a 80 cm", s: "2", rec: "30 s", i: "Moderada", n: "Pausa de 3 segundos en cada caída." }
+        ],
+        technique: ["Caer sobre la parte delantera del pie y bajar el talón", "Rodilla flexionada y alineada con el pie", "Cadera nivelada"],
+        errors: ["Rodilla que se va hacia adentro al caer", "Caer con la pierna recta", "No sostener la pausa"],
+        corrections: ["Saltos más cortos hasta que la caída sea limpia", "«Caé como un resorte»", "Contar en voz alta la pausa"],
+        variants: ["Saltos laterales a un pie", "Saltos hacia atrás (solo mayores, cortos)"],
+        progressions: ["Tortugas más separadas", "Pausa más larga"],
+        regressions: ["Saltos a dos pies con caída a un pie", "Tortugas más juntas"],
+        board: {
+            id: "pfp-rayuela-tortugas",
+            title: "Rayuela de tortugas",
+            intro: "Tortugas en zigzag; saltos a un pie con pausa en cada caída.",
+            spec: S({ o1: O("1", 10.6, 4.5), o2: O("2", 10.6, 10.5) }, [
+                { name: "Organización", note: "Una fila por carril." },
+                { name: "Ida a un pie", note: "Salto, caída y pausa de 2 segundos en cada tortuga.", strokes: [["cut", "o1", [4.2, 4.5]], ["cut", "o2", [4.2, 10.5]]] },
+                { name: "Vuelta con el otro pie", note: "Mismo recorrido con la otra pierna.", strokes: [["cut", "o1", [10.6, 4.5]], ["cut", "o2", [10.6, 10.5]]] }
+            ], { gear: [G.marker(9.4, 4, "naranja"), G.marker(8.6, 5, "naranja"), G.marker(7.8, 4, "naranja"), G.marker(7, 5, "naranja"), G.marker(6.2, 4, "naranja"), G.marker(5.4, 5, "naranja"), G.marker(9.4, 10, "verde"), G.marker(8.6, 11, "verde"), G.marker(7.8, 10, "verde"), G.marker(7, 11, "verde"), G.marker(6.2, 10, "verde"), G.marker(5.4, 11, "verde")] })
+        }
+    });
+
+    add({
+        id: "pfp-pelota-alrededor",
+        name: "Pelota de tenis alrededor del cuerpo sobre un pie",
+        short: "Equilibrio mientras las manos y la mirada trabajan",
+        caps: ["equilibrio", "coordinacion"], mode: "individual", equip: ["pelotas"],
+        materialsText: "Una pelota de tenis por jugador",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "1,5 m libres por jugador",
+        objective: "Mantener el equilibrio sobre un pie mientras se mueve una pelota alrededor del cuerpo, como cuando hay que controlar el balón con el cuerpo en desequilibrio.",
+        organization: "Jugadores dispersos, cada uno con una pelota de tenis, parados en un pie con la rodilla apenas flexionada.",
+        development: "Pasar la pelota de una mano a la otra alrededor de la cintura (5 vueltas por sentido), después alrededor de la cabeza (5 vueltas) y por último por debajo de la rodilla levantada, en forma de ocho (5 veces). Cambiar de pierna. Si se apoya el otro pie, se sigue desde donde se estaba.",
+        dose: { r: "5 vueltas por movimiento", s: "1 por pierna", rec: "Cambio de pierna", i: "Baja" },
+        loads: [
+            { a: "U9 U11", r: "3 vueltas por movimiento, sin el ocho", s: "1 por pierna", rec: "Cambio de pierna", i: "Baja", n: "Vale tocar el piso con la punta del otro pie." },
+            { a: "U13 U15", r: "5 vueltas por movimiento", s: "1 por pierna", rec: "Cambio de pierna", i: "Baja" },
+            { a: "U17 Mayores", r: "5 vueltas por movimiento, en media sentadilla a un pie", s: "2 por pierna", rec: "Cambio de pierna", i: "Baja a moderada" }
+        ],
+        technique: ["Rodilla de apoyo apenas flexionada", "Tronco alto", "Manos rápidas y cadera quieta"],
+        errors: ["Rodilla de apoyo bloqueada", "Mirar todo el tiempo la pelota", "Inclinar el tronco"],
+        corrections: ["«Rodilla blanda»", "Mirar al frente y sentir la pelota", "Ir más lento"],
+        variants: ["Con los ojos cerrados alrededor de la cintura", "Tirar la pelota hacia arriba y atraparla"],
+        progressions: ["Media sentadilla a un pie", "Ojos cerrados"],
+        regressions: ["Con la punta del otro pie apoyada", "Solo alrededor de la cintura"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pfp-estocada-congelada",
+        name: "Salto a estocada y caída congelada",
+        short: "Controlar la caída con las piernas separadas",
+        caps: ["estabilidad", "equilibrio", "potencia"], mode: "individual", equip: [],
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "1,5 m libres por jugador",
+        objective: "Aprender a caer de un salto con una pierna adelante y otra atrás y quedar estable, cuidando la alineación de rodilla y cadera.",
+        organization: "Jugadores dispersos en posición de estocada (un pie adelante y otro atrás, rodillas flexionadas).",
+        development: "Desde la estocada, saltar bajo, cambiar las piernas en el aire y caer en estocada con la otra pierna adelante. Quedarse congelado 3 segundos. La rodilla de adelante cae sobre el pie y el tronco queda vertical. Recién después del congelado se hace el siguiente.",
+        dose: { r: "6 caídas (3 por lado)", s: "2", rec: "30 s", i: "Moderada" },
+        loads: [
+            { a: "U13 U15", r: "4 caídas (2 por lado), salto muy bajo", s: "2", rec: "30 s", i: "Baja a moderada", n: "Primero sin salto: cambio de piernas con un paso." },
+            { a: "U17 Mayores", r: "6 caídas (3 por lado)", s: "2 a 3", rec: "30 s", i: "Moderada" }
+        ],
+        technique: ["Caída silenciosa", "Rodilla de adelante sobre el pie", "Tronco vertical y cadera nivelada"],
+        errors: ["Rodilla de adelante hacia adentro", "Tronco que cae hacia adelante", "Encadenar saltos sin pausa"],
+        corrections: ["Salto más bajo", "«Pecho arriba»", "Contar 3 antes de seguir"],
+        variants: ["Con los brazos arriba", "Con un cuarto de giro en el aire (solo mayores)"],
+        progressions: ["Pausa más corta y salto un poco más alto", "Cuarto de giro"],
+        regressions: ["Cambio de piernas sin salto", "Estocada estática con pausa"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pfp-valla-puerta",
+        name: "Abrir la puerta sobre la valla, parado en un pie",
+        short: "Equilibrio y control de cadera con la pierna en movimiento",
+        caps: ["equilibrio", "movilidad", "estabilidad"], mode: "grupal", equip: ["vallas"],
+        materialsText: "Las dos vallas",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 8, minutes: [3, 5],
+        players: "Grupos de 3 o 4 por valla",
+        space: "Alrededor de cada valla",
+        objective: "Mantener el equilibrio sobre una pierna mientras la otra pasa por encima de la valla hacia adelante y hacia atrás, controlando la cadera.",
+        organization: "Un jugador parado al costado de la valla, sobre la pierna más alejada de ella; el resto espera su turno detrás.",
+        development: "Levantar la rodilla de la pierna libre, pasar el pie por encima de la valla hacia afuera (abrir la puerta) y volver por encima hacia adentro (cerrar la puerta), sin apoyar el pie ni tocar la valla. Tronco alto y manos en la cintura. Después de las repeticiones, cambiar de pierna.",
+        dose: { r: "5 aperturas y 5 cierres por pierna", s: "2", rec: "Turno de los compañeros", i: "Baja a moderada" },
+        loads: [
+            { a: "U11 U13", r: "3 aperturas y 3 cierres por pierna", s: "1 a 2", rec: "Turno de los compañeros", i: "Baja", n: "Con la mano en el hombro de un compañero si hace falta." },
+            { a: "U15 U17 Mayores", r: "5 y 5 por pierna, lento", s: "2", rec: "Turno de los compañeros", i: "Baja a moderada" }
+        ],
+        technique: ["Tronco alto, sin inclinarse", "Rodilla de apoyo apenas flexionada", "Movimiento lento y amplio"],
+        errors: ["Tocar la valla", "Inclinarse hacia el lado contrario", "Apurarse"],
+        corrections: ["Rodilla más alta antes de pasar", "Manos en la cintura y mirada al frente", "Contar 2 segundos por pasada"],
+        variants: ["Con los brazos cruzados en el pecho", "Pasando hacia atrás (cerrar la puerta primero)"],
+        progressions: ["Ojos fijos en un punto lejano", "Sumar una pausa arriba"],
+        regressions: ["Con apoyo de un compañero", "Sin valla, el mismo movimiento"],
+        noBoard: "Ejercicio alrededor de la valla."
+    });
+
+    add({
+        id: "pfp-seguir-pelota",
+        name: "Seguir la pelota con la mirada sobre un pie",
+        short: "Equilibrio con la cabeza y los ojos en movimiento",
+        caps: ["equilibrio", "reaccion"], mode: "parejas", equip: ["pelotas"],
+        materialsText: "Una pelota de tenis por pareja",
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 40, minutes: [3, 4],
+        players: "En parejas",
+        space: "1,5 m entre compañeros",
+        objective: "Mantener el equilibrio sobre un pie mientras la cabeza y los ojos siguen un objeto, como en el juego, donde siempre se mira la pelota y a los rivales.",
+        organization: "Un jugador parado en un pie; el compañero enfrente, con una pelota de tenis a la altura de los ojos.",
+        development: "El compañero mueve la pelota despacio: de lado a lado, arriba y abajo, en círculos y acercándola y alejándola. El que está en un pie la sigue solo con la mirada (primeros 20 s) y después con la cabeza y la mirada (20 s más). Al final, el compañero suelta la pelota y el jugador la atrapa sin apoyar el otro pie. Cambiar de pierna y de rol.",
+        dose: { t: "40 s por pierna", s: "2", rec: "Cambio de rol", i: "Baja" },
+        loads: [
+            { a: "U11 U13", t: "20 s por pierna", s: "2", rec: "Cambio de rol", i: "Baja", n: "Movimientos lentos de la pelota." },
+            { a: "U15 U17 Mayores", t: "40 s por pierna", s: "2", rec: "Cambio de rol", i: "Baja", n: "Terminar con la pelota soltada sin aviso." }
+        ],
+        technique: ["Rodilla de apoyo apenas flexionada", "Cadera quieta mientras se mueve la cabeza", "Respirar normal"],
+        errors: ["Pie de apoyo que se mueve", "Compañero que mueve la pelota muy rápido", "Rodilla bloqueada"],
+        corrections: ["«Pie pegado al piso»", "Movimientos lentos y amplios", "Rodilla blanda"],
+        variants: ["En media sentadilla a un pie", "El compañero dice un color y el jugador mira a ese lugar"],
+        progressions: ["Soltar la pelota sin aviso", "Más velocidad"],
+        regressions: ["Con apoyo del otro pie en la punta", "Solo seguir con los ojos"],
+        noBoard: "Ejercicio en parejas en el lugar."
+    });
+
+    add({
+        id: "pfp-pie-a-pie",
+        name: "Saltos de pie a pie hacia adelante con pausa",
+        short: "Caer a un pie después de un impulso horizontal",
+        caps: ["equilibrio", "potencia", "estabilidad"], mode: "grupal", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 30, minutes: [3, 5],
+        players: "Filas de 3 o 4 jugadores",
+        space: "A lo ancho de la cancha",
+        objective: "Frenar el cuerpo sobre una pierna después de un salto hacia adelante, una de las situaciones de más riesgo para la rodilla, con caídas controladas.",
+        organization: "Filas en la línea lateral, con espacio entre jugadores.",
+        development: "Salto hacia adelante de un pie al otro (como una zancada larga), caer sobre el pie contrario y quedarse quieto 2 segundos con la rodilla flexionada y alineada. Después el siguiente salto. Medio ancho de cancha de ida y vuelta caminando.",
+        dose: { r: "6 a 8 saltos", s: "2", rec: "La vuelta caminando", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "6 saltos cortos", s: "2", rec: "La vuelta caminando", i: "Baja a moderada", n: "Distancia corta: prioridad a la caída quieta." },
+            { a: "U15 U17 Mayores", r: "8 saltos, distancia media", s: "2 a 3", rec: "La vuelta caminando", i: "Moderada" }
+        ],
+        technique: ["Caída sobre la parte delantera del pie, después todo el pie", "Rodilla sobre el pie y cadera atrás", "Brazos ayudando a equilibrar"],
+        errors: ["Rodilla hacia adentro", "Saltos largos sin control", "Seguir sin quedarse quieto"],
+        corrections: ["Saltos más cortos", "«Cadera atrás al caer»", "Contar 2 en voz alta"],
+        variants: ["En diagonal (zigzag)", "Con una pelota de tenis en la mano: lanzarla y atraparla en cada pausa"],
+        progressions: ["Diagonal", "Saltos un poco más largos"],
+        regressions: ["Pasos largos sin vuelo", "Caer a dos pies"],
+        board: {
+            id: "pfp-pie-a-pie",
+            title: "Saltos de pie a pie",
+            intro: "Filas en la banda; saltos hacia adelante con pausa.",
+            spec: S({ o1: O("1", 6, 0.6), o2: O("2", 9, 0.6) }, [
+                { name: "Saltos con pausa", note: "Salto de un pie al otro y quedarse quieto 2 segundos.", strokes: [["cut", "o1", [6, 7.5]], ["cut", "o2", [9, 7.5]]] },
+                { name: "Vuelta", note: "Vuelta caminando.", strokes: [["move", "o1", [6, 0.6]], ["move", "o2", [9, 0.6]]] }
+            ])
+        }
+    });
+
+    add({
+        id: "pfp-giros-salto",
+        name: "Saltos con giro de 90° y 180° y caída estable",
+        short: "Orientarse en el aire y caer equilibrado",
+        caps: ["equilibrio", "coordinacion", "estabilidad"], mode: "individual", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "1,5 m libres por jugador",
+        objective: "Controlar el cuerpo cuando gira en el aire y caer estable, como en los rebotes y las recepciones en movimiento.",
+        organization: "Jugadores dispersos, parados sobre una línea de la cancha.",
+        development: "Saltos bajos a dos pies con giro: un cuarto de giro (90°) a la derecha, caída quieta 2 segundos; vuelta a la posición; un cuarto a la izquierda. Después medio giro (180°) hacia cada lado. Las caídas son en posición atlética, con los pies separados al ancho de la cadera y las rodillas alineadas.",
+        dose: { r: "4 giros de 90° y 4 de 180°", s: "2", rec: "20 s", i: "Baja a moderada" },
+        loads: [
+            { a: "U9 U11", r: "4 giros de 90°", s: "2", rec: "20 s", i: "Baja", n: "Medio giro solo si el cuarto sale estable." },
+            { a: "U13 U15", r: "4 de 90° y 4 de 180°", s: "2", rec: "20 s", i: "Baja a moderada" },
+            { a: "U17 Mayores", r: "4 de 90° y 4 de 180°, cayendo a un pie los de 90°", s: "2", rec: "20 s", i: "Moderada" }
+        ],
+        technique: ["Mirar hacia donde se va a caer antes de saltar", "Brazos ayudan al giro", "Caída silenciosa en posición atlética"],
+        errors: ["Caer con las piernas rectas", "Seguir girando después de caer", "Rodillas juntas al caer"],
+        corrections: ["Salto más bajo", "«Cabeza primero, cuerpo después»", "Pies separados al ancho de la cadera"],
+        variants: ["Giro a la señal (el entrenador dice el lado)", "Caer a un pie (solo con buena técnica)"],
+        progressions: ["Caída a un pie", "Giro a la señal"],
+        regressions: ["Giro con pasitos sin salto", "Solo cuartos de giro"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pfp-media-rodilla",
+        name: "Equilibrio en media rodilla con empujes suaves",
+        short: "Estabilidad de cadera y tronco con base angosta",
+        caps: ["estabilidad", "equilibrio"], mode: "parejas", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 40, minutes: [3, 4],
+        players: "En parejas",
+        space: "2 m² por pareja",
+        objective: "Activar los estabilizadores de cadera y tronco en una base angosta, resistiendo pequeños desequilibrios del compañero.",
+        organization: "Un jugador en media rodilla (una rodilla en el piso y el otro pie adelante) con los dos pies en la misma línea, como sobre una cuerda. El compañero, al lado.",
+        development: "El jugador mantiene el tronco alto y los brazos al frente con las manos juntas. El compañero da empujes suaves y cortos en los hombros y en las manos, en distintas direcciones; el jugador no se deja mover. 20 segundos por lado y cambio de rodilla; después cambio de rol.",
+        dose: { t: "20 s por lado", s: "2", rec: "Cambio de rol", i: "Baja a moderada" },
+        loads: [
+            { a: "U11 U13", t: "15 s por lado", s: "2", rec: "Cambio de rol", i: "Baja", n: "Pies separados (no en línea) y empujes muy suaves." },
+            { a: "U15 U17 Mayores", t: "20 s por lado, pies en línea", s: "2", rec: "Cambio de rol", i: "Moderada" }
+        ],
+        technique: ["Tronco alto y glúteo de la pierna de atrás apretado", "Pies en la misma línea", "Respirar sin trabar el aire"],
+        errors: ["Arquear la espalda", "Empujes fuertes o bruscos", "Dejar caer la cadera"],
+        corrections: ["Costillas abajo", "«Empujes de un dedo»", "Apretar el glúteo de atrás"],
+        variants: ["Con los ojos cerrados", "Brazos arriba en lugar de al frente"],
+        progressions: ["Pies en línea y ojos cerrados", "Empujes un poco más rápidos"],
+        regressions: ["Pies separados", "Sin empujes"],
+        noBoard: "Ejercicio en parejas en el lugar."
+    });
+
+    add({
+        id: "pfp-lateral-freno-pie",
+        name: "Desplazamiento lateral y freno en un pie",
+        short: "Frenar el movimiento lateral sobre una pierna",
+        caps: ["estabilidad", "equilibrio", "agilidad"], mode: "grupal", equip: ["conos"],
+        materialsText: "2 conos chicos por carril",
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 20, minutes: [4, 5],
+        players: "Filas de a dos, enfrentadas en carriles",
+        space: "Carriles de 4 m",
+        objective: "Frenar un desplazamiento lateral sobre la pierna de afuera y quedar estable, como cuando el defensor corta una penetración.",
+        organization: "Dos conos separados 4 m por carril. El jugador en posición defensiva al lado de uno de los conos.",
+        development: "Desplazamiento defensivo hasta el otro cono; al llegar, frenar sobre la pierna de afuera, levantar la otra y quedarse quieto 2 segundos en posición baja. Volver hacia el primer cono y frenar sobre la otra pierna. Repetir sin apuro, priorizando el freno limpio.",
+        dose: { r: "6 frenos (3 por pierna)", s: "2", rec: "30 s", i: "Moderada" },
+        loads: [
+            { a: "U13 U15", r: "4 frenos (2 por pierna), carril de 3 m", s: "2", rec: "30 s", i: "Baja a moderada", n: "Ritmo de desplazamiento cómodo." },
+            { a: "U17 Mayores", r: "6 frenos (3 por pierna), carril de 4 m", s: "2 a 3", rec: "30 s", i: "Moderada" }
+        ],
+        technique: ["Pie de freno apuntando adelante", "Rodilla sobre el pie, cadera atrás", "Tronco dentro de la base"],
+        errors: ["Rodilla que se va hacia adentro al frenar", "Tronco que sigue de largo", "Desplazamiento muy rápido sin control"],
+        corrections: ["Bajar la velocidad", "«Frená con la cadera, no con la rodilla»", "Pecho sobre la rodilla de apoyo"],
+        variants: ["Freno a la señal en cualquier punto del carril", "Con pelota de tenis: atraparla al frenar"],
+        progressions: ["Freno a la señal", "Carril más largo"],
+        regressions: ["Freno en dos pies", "Caminando de costado"],
+        board: {
+            id: "pfp-lateral-freno-pie",
+            title: "Lateral y freno en un pie",
+            intro: "Carriles de 4 m entre dos conos.",
+            spec: S({ o1: O("1", 5, 3.5), o2: O("2", 9, 3.5) }, [
+                { name: "Desplazamiento", note: "Desplazamiento defensivo hasta el otro cono.", strokes: [["move", "o1", [5, 7.5]], ["move", "o2", [9, 7.5]]] },
+                { name: "Freno y vuelta", note: "Freno sobre la pierna de afuera, 2 segundos, y vuelta.", strokes: [["move", "o1", [5, 3.5]], ["move", "o2", [9, 3.5]]] }
+            ], { cones: [[5, 2.7], [5, 8.3], [9, 2.7], [9, 8.3]] })
+        }
+    });
+
     return P.library({
         id: "pf-propiocepcion",
         category: "propiocepcion",

@@ -600,6 +600,294 @@
         noBoard: "Trote alrededor de la cancha."
     });
 
+
+    /* ---------- Ampliación (2026-12-17) ---------- */
+
+    add({
+        id: "pfa-opuestos",
+        name: "Juego de los opuestos",
+        short: "Atención y coordinación: hacer lo contrario de lo que se ve",
+        caps: ["coordinacion", "reaccion"], mode: "grupal", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 4, max: 40, minutes: [3, 5],
+        players: "Todo el grupo, disperso frente al entrenador",
+        space: "Media cancha",
+        objective: "Encender la atención y la coordinación al comienzo de la práctica obligando a pensar antes de moverse: el cuerpo tiene que hacer lo contrario de lo que ve.",
+        organization: "Jugadores dispersos en media cancha, mirando al entrenador, con dos metros libres alrededor.",
+        development: "El entrenador muestra un movimiento y los jugadores hacen el opuesto: si señala adelante, van hacia atrás; si se agacha, saltan; si levanta el brazo derecho, levantan el izquierdo; si da un paso lateral a su derecha, ellos lo dan a la derecha propia (que es el mismo lado en espejo). Cada orden dura 2 o 3 segundos de trote suave, skipping o desplazamiento. El que se equivoca hace 3 saltitos en el lugar y sigue.",
+        dose: { t: "30 s", s: "4 a 5", rec: "15 s", i: "Baja a moderada" },
+        loads: [
+            { a: "U9 U11", t: "20 s", s: "4", rec: "20 s", i: "Baja", n: "Solo cuatro opuestos: adelante/atrás y arriba/abajo." },
+            { a: "U13 U15", t: "30 s", s: "5", rec: "15 s", i: "Moderada", n: "Agregar brazos y lados." },
+            { a: "U17 Mayores", t: "30 s", s: "5", rec: "15 s", i: "Moderada", n: "Mezclar órdenes directas y opuestas con una palabra clave («¡espejo!» = copiar)." }
+        ],
+        technique: ["Posición atlética entre orden y orden", "Moverse en cuanto se entiende la orden, sin esperar a los demás", "Frenar con pasos cortos"],
+        errors: ["Copiar al entrenador por reflejo", "Mirar a los compañeros antes de moverse", "Quedarse parado con las piernas rectas"],
+        corrections: ["Bajar la velocidad de las órdenes hasta que el grupo acierte", "Ubicar a los jugadores sin nadie adelante", "«Rodillas flexionadas siempre»"],
+        variants: ["Un jugador hace de líder", "En parejas: uno muestra, el otro hace el opuesto"],
+        progressions: ["Órdenes más rápidas", "Mezclar con la palabra «¡espejo!» para copiar"],
+        regressions: ["Solo dos opuestos", "Caminando"],
+        noBoard: "Juego en el lugar frente al entrenador."
+    });
+
+    add({
+        id: "pfa-sombra",
+        name: "La sombra: seguir al compañero por la cancha",
+        short: "Reacción y cambios de dirección siguiendo a un líder",
+        caps: ["agilidad", "reaccion", "coordinacion"], mode: "parejas", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 30, minutes: [3, 5],
+        players: "En parejas",
+        space: "Media cancha",
+        objective: "Activar al grupo con cambios de dirección y de ritmo no planificados: la sombra tiene que reaccionar a lo que hace el líder.",
+        organization: "Parejas en fila, la sombra a un metro detrás del líder.",
+        development: "El líder trota por la media cancha cambiando de dirección, de ritmo y de forma de desplazamiento (lateral, hacia atrás, skipping, frenar y salir). La sombra lo sigue a un metro sin perderlo. A la palmada del entrenador cambian los roles sin detenerse.",
+        dose: { t: "30 s por rol", s: "3 a 4", rec: "15 s", i: "Moderada" },
+        loads: [
+            { a: "U9 U11", t: "20 s por rol", s: "3", rec: "20 s", i: "Baja a moderada", n: "Solo trote y caminata rápida, sin cambios bruscos." },
+            { a: "U13 U15 U17 Mayores", t: "30 s por rol", s: "4", rec: "15 s", i: "Moderada", n: "El líder puede frenar en seco: la sombra no lo toca." }
+        ],
+        technique: ["Mirar la cadera del líder, no los pies", "Pasos cortos para poder cambiar de dirección", "Frenar bajando la cadera"],
+        errors: ["Quedarse lejos del líder", "Chocar con otras parejas", "Líder que solo corre en línea recta"],
+        corrections: ["Distancia de un brazo", "Mirar los espacios libres", "Pedirle al líder tres cambios distintos por turno"],
+        variants: ["La sombra copia en espejo, de frente", "Con desplazamiento defensivo"],
+        progressions: ["Agregar frenos y salidas", "Dos sombras por líder"],
+        regressions: ["Caminando rápido", "Solo hacia adelante con cambios de ritmo"],
+        noBoard: "Recorrido libre por la media cancha."
+    });
+
+    add({
+        id: "pfa-hombros-cuadrupedia",
+        name: "Activación de hombros en cuadrupedia",
+        short: "Preparar hombros y escápulas para pases, rebotes y contacto",
+        caps: ["estabilidad", "movilidad"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Activar los músculos que estabilizan los hombros antes de trabajos con brazos, caídas o contacto.",
+        organization: "Jugadores en cuadrupedia: manos debajo de los hombros, rodillas debajo de la cadera.",
+        development: "Tres ejercicios seguidos: 1) con los brazos estirados, juntar y separar los omóplatos sin doblar los codos (8 veces); 2) levantar la rodilla un puño del piso y sostener (oso quieto) mientras se toca alternadamente el hombro contrario (8 toques); 3) desde el oso quieto, llevar la cadera atrás hacia los talones y volver (6 veces).",
+        dose: { r: "8 - 8 - 6", s: "2", rec: "20 s", i: "Baja" },
+        loads: [
+            { a: "U11 U13", r: "6 - 6 - 4", s: "1 a 2", rec: "20 s", i: "Baja", n: "Rodillas apoyadas en el segundo ejercicio si hace falta." },
+            { a: "U15 U17 Mayores", r: "8 - 8 - 6", s: "2", rec: "20 s", i: "Baja a moderada" }
+        ],
+        technique: ["Codos estirados en el primer ejercicio", "Espalda plana", "Cadera quieta al tocar el hombro"],
+        errors: ["Doblar los codos para mover los omóplatos", "Espalda arqueada", "Balancear la cadera en los toques"],
+        corrections: ["«Empujá el piso lejos»", "Mirar al piso entre las manos", "Pies más separados"],
+        variants: ["Oso quieto con elevación alternada de un pie", "En plancha alta en lugar de cuadrupedia"],
+        progressions: ["Pasar a plancha alta", "Más tiempo en oso quieto"],
+        regressions: ["Todo con rodillas apoyadas", "Solo el primer ejercicio"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pfa-escalerita-lateral",
+        name: "Escalerita lateral: adentro-adentro, afuera-afuera",
+        short: "Pies rápidos en desplazamiento lateral",
+        caps: ["coordinacion", "agilidad"], mode: "grupal", equip: ["escaleritas"],
+        materialsText: "Las dos escaleritas, en paralelo",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 16, minutes: [4, 6],
+        players: "Dos filas, una por escalerita",
+        space: "Dos carriles paralelos de 6 m",
+        objective: "Coordinar los pies en desplazamiento lateral, el que más se usa en defensa, con apoyos rápidos y cortos.",
+        organization: "Dos escaleritas paralelas. Los jugadores de costado al comienzo de cada una, mirando hacia afuera de la escalerita.",
+        development: "De costado: pie de adelante adentro del primer cuadro, el otro también adentro; pie de adelante afuera del otro lado del cuadro siguiente... el patrón es «adentro-adentro, afuera-afuera» avanzando lateralmente cuadro por cuadro. Ida mirando a un lado y vuelta mirando al otro, para trabajar las dos direcciones. Al terminar, 3 m de desplazamiento defensivo.",
+        dose: { r: "4 pasadas (2 por lado)", s: "1 a 2", rec: "La vuelta caminando", i: "Moderada" },
+        loads: [
+            { a: "U9 U11", r: "2 pasadas por lado, lento", s: "1", rec: "La vuelta caminando", i: "Baja a moderada", n: "Decir el patrón en voz alta: «adentro, adentro, afuera, afuera»." },
+            { a: "U13 U15", r: "2 pasadas por lado", s: "2", rec: "La vuelta caminando", i: "Moderada" },
+            { a: "U17 Mayores", r: "3 pasadas por lado, la última rápida", s: "2", rec: "La vuelta caminando", i: "Moderada a alta" }
+        ],
+        technique: ["Apoyos en la parte delantera del pie", "Cadera baja como en defensa", "Mirada al frente, no a los pies", "Brazos activos"],
+        errors: ["Pisar los travesaños", "Cruzar los pies", "Pararse derecho"],
+        corrections: ["Bajar la velocidad", "«Pies que no se tocan»", "Posición defensiva todo el recorrido"],
+        variants: ["Patrón «afuera-adentro» de frente", "Con un compañero que señala el final: salida a la derecha o la izquierda"],
+        progressions: ["Más rápido", "Salida a la señal al terminar"],
+        regressions: ["Un pie por cuadro de costado", "Caminando"],
+        board: {
+            id: "pfa-escalerita-lateral",
+            title: "Escalerita lateral",
+            intro: "Dos escaleritas paralelas, los jugadores de costado.",
+            spec: S({ o1: O("1", 9.6, 4.3), o2: O("2", 10.8, 4.3), o3: O("3", 9.6, 10.7), o4: O("4", 10.8, 10.7) }, [
+                { name: "Organización", note: "Una fila de costado al comienzo de cada escalerita." },
+                { name: "Adentro-adentro, afuera-afuera", note: "Avance lateral cuadro por cuadro.", strokes: [["move", "o1", [3.8, 4.3]], ["move", "o3", [3.8, 10.7]]] },
+                { name: "Salida defensiva", note: "3 m de desplazamiento defensivo al terminar.", strokes: [["move", "o1", [3.8, 1.5]], ["move", "o3", [3.8, 13.5]]] }
+            ], { gear: [G.ladder(6.6, 5, 4, "x"), G.ladder(6.6, 10, 4, "x")] })
+        }
+    });
+
+    add({
+        id: "pfa-mancha-cadena",
+        name: "Mancha cadena",
+        short: "Juego de persecución que crece",
+        caps: ["agilidad", "velocidad", "reaccion"], mode: "grupal", equip: [],
+        ages: "U9 U11 U13 U15", level: "Inicial", min: 8, max: 30, minutes: [4, 6],
+        players: "Todo el grupo",
+        space: "Media cancha (más chica si son pocos)",
+        objective: "Activar con un juego de persecución donde hay que coordinarse con un compañero y cambiar de dirección sin parar.",
+        organization: "Un jugador «manchado» en el centro; el resto disperso. Límites: las líneas de la media cancha.",
+        development: "El manchado persigue; al tocar a alguien, se toman de la mano y siguen persiguiendo juntos. Cuando la cadena llega a cuatro, se divide en dos parejas. El juego termina cuando quedan dos libres, que empiezan la siguiente ronda como manchados. Salir de la cancha es quedar manchado.",
+        dose: { t: "60 a 90 s por ronda", s: "3 a 4", rec: "30 s", i: "Moderada a alta" },
+        loads: [
+            { a: "U9 U11", t: "60 s", s: "3", rec: "30 s", i: "Moderada", n: "Espacio más chico para que las rondas sean cortas." },
+            { a: "U13 U15", t: "90 s", s: "4", rec: "30 s", i: "Moderada a alta" }
+        ],
+        technique: ["Cambios de dirección bajando la cadera", "Mirar los espacios libres", "La cadena se coordina hablando"],
+        errors: ["Soltarse de la mano para atrapar", "Empujar", "Correr mirando hacia atrás"],
+        corrections: ["Si se sueltan, la mancha no vale", "Tocar con la mano abierta, en la espalda o el hombro", "Mirar adelante y de reojo"],
+        variants: ["Desplazándose solo en desplazamiento defensivo", "Con dos manchados al inicio"],
+        progressions: ["Espacio más grande", "Cadenas de hasta seis"],
+        regressions: ["Mancha común", "Caminando rápido"],
+        noBoard: "Juego libre en media cancha."
+    });
+
+    add({
+        id: "pfa-pared-pelota-tenis",
+        name: "Pelota de tenis contra la pared",
+        short: "Coordinación ojo-mano y reacción con las dos manos",
+        caps: ["coordinacion", "reaccion"], mode: "individual", equip: ["pelotas"],
+        materialsText: "Una pelota de tenis por jugador (o por pareja, alternando)",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 30, minutes: [3, 5],
+        players: "Todo el grupo, repartido a lo largo de las paredes",
+        space: "Una pared libre, 2 m por jugador",
+        objective: "Activar la coordinación ojo-mano y la reacción, y que las dos manos trabajen por igual, como pide el manejo de pelota.",
+        organization: "Cada jugador a 2 m de la pared, en posición atlética, con una pelota de tenis.",
+        development: "Lanzar contra la pared y atrapar: 10 veces con la mano derecha, 10 con la izquierda, 10 lanzando con una y atrapando con la otra, y 10 con un pique en el piso antes de atrapar. Siempre en posición atlética, con pasos cortos para acomodarse.",
+        dose: { r: "4 series de 10 lanzamientos", s: "1 a 2", rec: "15 s", i: "Baja" },
+        loads: [
+            { a: "U9 U11", r: "4 × 8, a 1,5 m de la pared", s: "1", rec: "15 s", i: "Baja", n: "Vale atrapar con las dos manos al principio." },
+            { a: "U13 U15", r: "4 × 10", s: "2", rec: "15 s", i: "Baja" },
+            { a: "U17 Mayores", r: "4 × 10 más cerca de la pared", s: "2", rec: "15 s", i: "Baja a moderada", n: "Agregar un giro de 180° entre lanzamiento y recepción." }
+        ],
+        technique: ["Mirar la pelota hasta la mano", "Atrapar con la mano blanda, acompañando", "Posición atlética y pasos cortos"],
+        errors: ["Lanzar muy fuerte", "Quedarse parado sin acomodar los pies", "Usar siempre la mano hábil"],
+        corrections: ["Lanzamientos controlados", "«Los pies van a la pelota»", "Contar los aciertos con la mano débil"],
+        variants: ["Con dos pelotas", "En parejas: uno lanza a la pared, el otro atrapa"],
+        progressions: ["Más cerca de la pared", "Giro antes de atrapar"],
+        regressions: ["Con pique siempre", "Más lejos de la pared"],
+        noBoard: "Ejercicio frente a una pared."
+    });
+
+    add({
+        id: "pfa-respiracion-90-90",
+        name: "Respiración y zona media en 90/90",
+        short: "Activar la zona media desde la respiración",
+        caps: ["estabilidad", "movilidad"], mode: "individual", equip: [],
+        ages: "U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "2 m² por jugador, cerca de una pared",
+        objective: "Activar la zona media y acomodar la pelvis con la respiración, como paso previo a ejercicios de fuerza y saltos.",
+        organization: "Boca arriba, cadera y rodillas a 90° con los talones apoyados en la pared (o sobre un compañero sentado).",
+        development: "Apoyar la espalda baja en el piso. Inspirar por la nariz 4 segundos llenando las costillas hacia los costados, sin arquear la espalda. Exhalar por la boca 6 segundos como si se soplara un globo, sintiendo cómo se activa el abdomen. Pausa de 2 segundos sin aire. En las últimas respiraciones, despegar apenas los talones de la pared.",
+        dose: { r: "5 respiraciones", s: "2", rec: "20 s", i: "Baja" },
+        loads: [
+            { a: "U13 U15", r: "4 respiraciones", s: "2", rec: "20 s", i: "Baja", n: "Una mano en el pecho y otra en el abdomen para sentir el movimiento." },
+            { a: "U17 Mayores", r: "5 respiraciones, talones despegados", s: "2", rec: "20 s", i: "Baja" }
+        ],
+        technique: ["Espalda baja apoyada todo el tiempo", "Exhalación larga y completa", "Hombros relajados"],
+        errors: ["Arquear la espalda al inspirar", "Exhalar rápido", "Tensar el cuello"],
+        corrections: ["Mano debajo de la espalda baja: tiene que sentir presión", "Contar 6 al soltar el aire", "Mentón apenas hacia el pecho"],
+        variants: ["Con los brazos estirados hacia el techo", "Sentado contra la pared"],
+        progressions: ["Talones despegados", "Agregar bicho muerto lento al final"],
+        regressions: ["Pies apoyados en el piso", "Menos respiraciones"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pfa-robar-tortugas",
+        name: "Robar tortugas: juego por equipos",
+        short: "Velocidad, decisión y cambios de dirección en un juego",
+        caps: ["agilidad", "velocidad", "reaccion"], mode: "grupal", equip: ["tortugas"],
+        materialsText: "Entre 10 y 16 conos tortuga",
+        ages: "U9 U11 U13 U15", level: "Inicial", min: 6, max: 24, minutes: [5, 7],
+        players: "Cuatro equipos",
+        space: "Media cancha",
+        objective: "Activar con un juego de equipos que pide aceleraciones cortas, frenadas y decisiones rápidas.",
+        organization: "Cuatro equipos, cada uno en una esquina de la media cancha con su «casa» (un círculo imaginario). Todas las tortugas en el círculo de tiro libre.",
+        development: "A la señal, de a un jugador por equipo, salen a buscar una tortuga y la llevan a su casa; vuelve y sale el siguiente. Cuando el centro queda vacío, se pueden robar tortugas de las casas de los otros equipos. Nadie puede defender su casa. Rondas de 90 segundos: gana el equipo con más tortugas.",
+        dose: { t: "90 s por ronda", s: "3", rec: "45 s", i: "Moderada a alta" },
+        loads: [
+            { a: "U9 U11", t: "60 s", s: "3", rec: "45 s", i: "Moderada" },
+            { a: "U13 U15", t: "90 s", s: "3 a 4", rec: "45 s", i: "Moderada a alta", n: "Llevar la tortuga solo con la mano débil." }
+        ],
+        technique: ["Frenar bajando la cadera para levantar la tortuga", "Mirar dónde quedan tortugas antes de salir", "Cambios de dirección cortos"],
+        errors: ["Llevar más de una tortuga", "Tirarse al piso", "Chocar en el centro"],
+        corrections: ["Una por viaje", "Bajar con las piernas", "Mirar adelante al correr"],
+        variants: ["Moverse en desplazamiento defensivo al volver", "Dos jugadores por equipo a la vez"],
+        progressions: ["Más distancia a las casas", "Tortugas de colores con distinto valor"],
+        regressions: ["Solo la primera fase (sin robar)", "Caminando rápido"],
+        board: {
+            id: "pfa-robar-tortugas",
+            title: "Robar tortugas",
+            intro: "Cuatro casas en las esquinas de la media cancha y las tortugas en el centro.",
+            spec: S({ o1: O("1", 1.5, 1.5), o2: O("2", 1.5, 13.5), o3: O("3", 12.8, 1.5), o4: O("4", 12.8, 13.5) }, [
+                { name: "Organización", note: "Un equipo en cada esquina; tortugas en el círculo de tiro libre." },
+                { name: "Buscar", note: "Sale uno por equipo, toma una tortuga y la lleva a su casa.", strokes: [["cut", "o1", [5.2, 6.8]], ["cut", "o2", [5.2, 8.2]], ["cut", "o3", [6.4, 6.8]], ["cut", "o4", [6.4, 8.2]]] },
+                { name: "Volver a casa", note: "Vuelve a su casa y sale el siguiente.", strokes: [["move", "o1", [1.5, 1.5]], ["move", "o2", [1.5, 13.5]], ["move", "o3", [12.8, 1.5]], ["move", "o4", [12.8, 13.5]]] }
+            ], { gear: [G.marker(5.4, 7, "naranja"), G.marker(5.8, 7.8, "verde"), G.marker(6.2, 7.1, "amarillo"), G.marker(5.6, 6.4, "azul"), G.marker(6.3, 8.1, "rojo"), G.marker(5.1, 7.9, "naranja")] })
+        }
+    });
+
+    add({
+        id: "pfa-pasos-laterales-pausa",
+        name: "Pasos laterales con pausa en posición atlética",
+        short: "Glúteo medio y control de rodilla antes de saltar y frenar",
+        caps: ["estabilidad", "fuerza"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo, en una línea",
+        space: "A lo ancho de la cancha",
+        objective: "Activar el glúteo medio, que mantiene la rodilla alineada con el pie, con pasos laterales lentos y una pausa en cada apoyo.",
+        secondary: ["Rodillas alineadas con la punta del pie", "Tronco estable sin balanceo"],
+        organization: "Jugadores en la línea lateral, en posición atlética (cadera atrás, rodillas flexionadas), mirando hacia el centro de la cancha.",
+        development: "Paso lateral amplio y lento con el pie de adelante, juntar sin que los pies se toquen y sostener 1 segundo en posición atlética. Las rodillas empujan hacia afuera todo el tiempo. Cruzar la cancha hacia un lado y volver hacia el otro, sin subir la cadera entre paso y paso. Al llegar, 3 sentadillas lentas.",
+        dose: { r: "1 ancho de ida y 1 de vuelta", s: "2", rec: "20 s", i: "Baja a moderada" },
+        loads: [
+            { a: "U11 U13", r: "Medio ancho de ida y medio de vuelta", s: "2", rec: "20 s", i: "Baja", n: "Pasos cortos; foco en que la rodilla no se vaya hacia adentro." },
+            { a: "U15 U17 Mayores", r: "1 ancho de ida y 1 de vuelta", s: "2", rec: "20 s", i: "Moderada", n: "Pausa de 2 segundos en cada paso." }
+        ],
+        technique: ["Cadera baja y estable entre pasos", "Rodillas empujando hacia afuera", "Pies paralelos, apuntando adelante", "Pecho arriba"],
+        errors: ["Subir y bajar la cadera en cada paso", "Rodillas que se van hacia adentro", "Balancear el tronco para dar el paso"],
+        corrections: ["Imaginar un techo bajo encima de la cabeza", "«Rodillas afuera, como si separaras el piso»", "Paso más corto y más lento"],
+        variants: ["Con desplazamiento en diagonal hacia adelante y atrás", "En parejas, enfrentados, uno copia los pasos del otro"],
+        progressions: ["Pausa más larga", "Terminar con 3 saltos laterales cortos"],
+        regressions: ["Menos flexión de rodillas", "Medio ancho"],
+        noBoard: "Desplazamiento lateral a lo ancho de la cancha."
+    });
+
+    add({
+        id: "pfa-vallas-movilidad",
+        name: "Pasar las vallas caminando: de frente y de costado",
+        short: "Movilidad y control de cadera para la entrada a la práctica",
+        caps: ["movilidad", "equilibrio", "coordinacion"], mode: "grupal", equip: ["vallas"],
+        materialsText: "Las dos vallas, separadas unos 70 cm",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 16, minutes: [3, 5],
+        players: "Una fila",
+        space: "Un carril de 5 m",
+        objective: "Movilizar y activar la cadera levantando la rodilla por encima de las vallas con control, de frente y de costado.",
+        organization: "Las dos vallas en línea, separadas unos 70 cm. Fila detrás de la primera.",
+        development: "Pasada 1, de frente: levantar la rodilla alta, pasar el pie por encima de la valla y apoyar suave; la otra pierna hace lo mismo, sin tocar la valla. Pasada 2, de costado: la pierna de adelante pasa abriendo la cadera (rodilla hacia afuera) y la de atrás la sigue. Pasada 3, de costado hacia el otro lado. Siempre con el tronco alto y las manos en la cintura.",
+        dose: { r: "6 pasadas (2 de frente, 2 por cada costado)", s: "1", rec: "La vuelta caminando", i: "Baja" },
+        loads: [
+            { a: "U9 U11", r: "4 pasadas, con los brazos abiertos para equilibrarse", s: "1", rec: "La vuelta caminando", i: "Baja", n: "Si cuesta, una sola valla." },
+            { a: "U13 U15 U17 Mayores", r: "6 pasadas con pausa de 1 s con la rodilla arriba", s: "1 a 2", rec: "La vuelta caminando", i: "Baja" }
+        ],
+        technique: ["Tronco alto, sin inclinarse", "Rodilla arriba antes de pasar el pie", "Apoyo suave y controlado"],
+        errors: ["Inclinarse hacia el costado para pasar", "Tocar la valla", "Pasar rápido sin control"],
+        corrections: ["Manos en la cintura y mirada al frente", "Más tiempo con la rodilla arriba", "Pausa de un segundo arriba"],
+        variants: ["Pasar hacia atrás", "Con un brazo arriba del lado de la pierna que pasa"],
+        progressions: ["Pausa en un pie con la rodilla arriba", "Ojos al frente sin mirar la valla"],
+        regressions: ["Una sola valla", "Tomado de la mano de un compañero"],
+        board: {
+            id: "pfa-vallas-movilidad",
+            title: "Pasar las vallas caminando",
+            intro: "Dos vallas en línea; pasadas de frente y de costado.",
+            spec: S({ o1: O("1", 10.5, 7.5), o2: O("2", 11.7, 7.5), o3: O("3", 12.9, 7.5) }, [
+                { name: "Organización", note: "Fila detrás de la primera valla." },
+                { name: "De frente", note: "Rodilla alta, pasa un pie y después el otro.", strokes: [["move", "o1", [6.8, 7.5]]] },
+                { name: "De costado", note: "Sale el siguiente de costado, abriendo la cadera.", strokes: [["move", "o2", [7.6, 7.5]]] }
+            ], { gear: [G.hurdle(9.2, 7.5), G.hurdle(8.3, 7.5)] })
+        }
+    });
+
     return P.library({
         id: "pf-activacion",
         category: "activacion",

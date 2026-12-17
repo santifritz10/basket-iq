@@ -33,7 +33,9 @@
         { id: "fuerza", name: "Fuerza", short: "Fuerza", color: "#ff5d6c", blockType: "fisico", section: ["fuerza"],
             desc: "Fuerza general y específica con el propio peso y el compañero: tren inferior, superior, core, unilateral, isométrica y potencia." },
         { id: "velocidad", name: "Velocidad y agilidad", short: "Velocidad", color: "#4f8cff", blockType: "fisico", section: ["velocidad", "agilidad", "reaccion", "reacción"],
-            desc: "Aceleración, reacción a estímulos, cambios de dirección, frenadas y desplazamientos defensivos." }
+            desc: "Aceleración, reacción a estímulos, cambios de dirección, frenadas y desplazamientos defensivos." },
+        { id: "evaluacion", name: "Evaluaciones y tests", short: "Tests", color: "#a78bfa", blockType: "fisico", section: ["evaluaci", "test"],
+            desc: "Tests de campo para medir y seguir la evolución: Yo-Yo test, velocidad, agilidad, fuerza y equilibrio, con registro de resultados." }
     ];
 
     /** Subcategorías de fuerza (un ejercicio puede estar en varias). */
@@ -170,7 +172,8 @@
             progressions: c.progressions,
             regressions: c.regressions,
             evaluation: c.evaluation || [],
-            basis: "Propuesta de Basket Lab.",
+            basis: c.basis || "Propuesta de Basket Lab.",
+            refs: (c.refs || []).slice(),
             physical: {
                 category: cat,
                 subs: (c.subs || []).slice(),
@@ -182,7 +185,8 @@
                 loads: loads,
                 safety: c.safety || "",
                 noBoard: c.noBoard || "",
-                video: c.video || null
+                video: c.video || null,
+                test: c.test || null
             }
         };
         if (c.variantBoards) ex.variantBoards = c.variantBoards;
@@ -212,7 +216,7 @@
             tabs: {},
             boards: boards,
             exercises: exercises,
-            sources: []
+            sources: (o.sources || []).slice()
         };
     }
 
