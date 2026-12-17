@@ -90,10 +90,14 @@
         var o = t && t.objetivos && t.objetivos.principal;
         return String(o || (t && t.objetivo) || "").trim();
     }
-    /** Le falta trabajo: sigue en borrador o no tiene ninguna actividad cargada. */
+    /**
+     * Le falta trabajo: no tiene ninguna actividad cargada. El estado "borrador" solo no alcanza:
+     * los entrenamientos nuevos nacen en borrador y el entrenador los arma y guarda sin tocar el
+     * estado, así que con eso el panel los seguía mostrando como pendientes.
+     */
     function needsWork(t) {
         if (!t || t.estado === "realizado" || t.estado === "cancelado") return false;
-        return t.estado === "borrador" || activities(t) === 0;
+        return activities(t) === 0;
     }
     function isOpen(t) { return t && t.estado !== "realizado" && t.estado !== "cancelado"; }
 

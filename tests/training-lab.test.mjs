@@ -501,3 +501,11 @@ test("continuidad de objetivos: un objetivo repetido dentro de la misma sesión 
   assert.equal(c[0].sesiones.length, 2);
   assert.equal(C.objectiveContinuity([a]).length, 0);
 });
+
+test("guardar a propósito: un borrador con actividades pasa a Preparado; vacío o con solo pausas, no", () => {
+    const base = { id: 1, nombre: "x", estado: "borrador" };
+    assert.equal(C.readyOnSave({ ...base, bloques: [{ id: "a", tipo_bloque: "fundamentos", titulo: "Pase" }] }), true);
+    assert.equal(C.readyOnSave({ ...base, bloques: [] }), false);
+    assert.equal(C.readyOnSave({ ...base, bloques: [{ id: "p", tipo_bloque: "pausa" }] }), false);
+    assert.equal(C.readyOnSave({ ...base, estado: "preparado", bloques: [{ id: "a", tipo_bloque: "fundamentos" }] }), false);
+});
