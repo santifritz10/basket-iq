@@ -2601,6 +2601,15 @@
         if (!ed) return;
         var focused = root.document.activeElement;
         if (focused && ed.root.contains(focused) && focused.matches("input,textarea")) focused.blur();
+        // Guardar a propósito un borrador que ya tiene actividades lo deja "Preparado": es lo que
+        // espera el entrenador, y así deja de figurar como pendiente en la lista y el calendario.
+        if (ed.mode !== "template" && ed.t.estado === "borrador" && C().readyOnSave(ed.t)) {
+            var t = C().clone(ed.t);
+            t.estado = "preparado";
+            commit(t, { plan: false, delay: 0 });
+            toast("Guardado. El entrenamiento quedó como «Preparado».");
+            return;
+        }
         ed.pendingRemote = true;
         syncNow();
     }

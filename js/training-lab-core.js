@@ -1709,6 +1709,11 @@
     };
     function shotZoneLabel(id) { return SHOT_ZONE_LABELS[id] || ""; }
 
+    /** Al guardar a propósito, un borrador pasa a "Preparado" si ya tiene alguna actividad (sin contar pausas). */
+    function readyOnSave(t) {
+        return !!t && t.estado === "borrador" && (Array.isArray(t.bloques) ? t.bloques : []).some(function (b) { return b && !isPause(b); });
+    }
+
     return {
         STATUSES: STATUSES,
         COLORS: COLORS,
@@ -1723,6 +1728,7 @@
         isPause: isPause,
         isDeleted: isDeleted,
         isArchived: isArchived,
+        readyOnSave: readyOnSave,
         normalize: normalize,
         flatten: flatten,
         itemsOf: itemsOf,

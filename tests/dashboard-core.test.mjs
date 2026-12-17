@@ -64,13 +64,16 @@ test("un entrenamiento de hoy en curso sigue siendo el próximo", () => {
     assert.equal(n.enCurso, true);
 });
 
-test("falta armar: borrador o sin actividades; la duración cae en la duración objetivo", () => {
+test("falta armar: solo sin actividades (un borrador ya armado no queda pendiente); la duración cae en la duración objetivo", () => {
     const vacio = T.newTraining({ nombre: "Vacío", fecha: "2027-03-19", duracion_objetivo: 90 }, { newId: 9 });
     vacio.estado = "preparado";
     const d = D.describe(vacio, TODAY);
     assert.equal(d.faltaArmar, true);
     assert.equal(d.minutos, 90);
-    assert.equal(D.needsWork(training(1, TODAY, { estado: "borrador" })), true);
+    assert.equal(D.needsWork(training(1, TODAY, { estado: "borrador" })), false);
+    const borradorVacio = T.newTraining({ nombre: "Nuevo", fecha: "2027-03-19" }, { newId: 8 });
+    assert.equal(borradorVacio.estado, "borrador");
+    assert.equal(D.needsWork(borradorVacio), true);
     assert.equal(D.needsWork(training(1, TODAY, { estado: "realizado" })), false);
 });
 
