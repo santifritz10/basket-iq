@@ -92,11 +92,11 @@ export default async function HomePage() {
       <Script src="/assets/js/academy-content/biblioteca-defensa.js?v=20261129f" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/biblioteca-rebote.js?v=20261129g" strategy="afterInteractive" />
       <Script src="/assets/js/physical-core.js?v=20261217pf3" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-content/pf-activacion.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-content/pf-entrada-calor.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-content/pf-propiocepcion.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-content/pf-fuerza.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-content/pf-velocidad.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-activacion.js?v=20261217pf4" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-entrada-calor.js?v=20261217pf4" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-propiocepcion.js?v=20261217pf4" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-fuerza.js?v=20261217pf4" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-velocidad.js?v=20261217pf4" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-evaluacion.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-videos.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-library.js?v=20261217pf3" strategy="afterInteractive" />

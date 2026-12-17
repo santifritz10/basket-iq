@@ -790,6 +790,286 @@
         noBoard: "Juego en parejas en el lugar."
     });
 
+    /* ---------- Ampliación (2026-12-17) ---------- */
+
+    add({
+        id: "pff-puente-una-pierna",
+        name: "Puente de glúteos a una pierna",
+        short: "Glúteo fuerte para saltar, frenar y proteger la rodilla",
+        subs: ["tren-inferior", "unilateral", "dinamica"],
+        caps: ["fuerza", "estabilidad"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [4, 6],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Fortalecer el glúteo mayor de cada pierna por separado y aprender a mantener la pelvis nivelada, base de los saltos y los frenos en un pie.",
+        secondary: ["Control de la pelvis", "Fuerza de isquiotibiales"],
+        organization: "Boca arriba, rodillas flexionadas y pies apoyados cerca de la cola. Brazos al costado del cuerpo.",
+        development: "Levantar una pierna con la rodilla flexionada. Empujar el piso con el talón de la pierna de apoyo y subir la cadera hasta formar una línea recta de hombros a rodilla. Sostener 2 segundos arriba sin que la cadera se incline hacia el lado de la pierna levantada y bajar en 3 segundos. Completar un lado y cambiar.",
+        dose: { r: "8 a 10 por pierna", s: "3", rec: "45 s", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "6 por pierna", s: "2", rec: "45 s", i: "Baja a moderada", n: "Si la cadera se inclina, volver al puente a dos piernas con marcha." },
+            { a: "U15", r: "8 por pierna", s: "3", rec: "45 s", i: "Moderada" },
+            { a: "U17 Mayores", r: "10 por pierna con 3 s arriba", s: "3", rec: "45 s", i: "Moderada a alta" }
+        ],
+        technique: ["Empujar con el talón", "Cadera nivelada arriba", "Costillas abajo, sin arquear la espalda", "Bajada lenta"],
+        errors: ["Arquear la zona lumbar para subir más", "Cadera que se cae hacia un costado", "Empujar con la punta del pie"],
+        corrections: ["Subir solo hasta la línea hombro–rodilla", "Manos en la cadera para sentir que está nivelada", "Levantar las puntas de los pies"],
+        variants: ["Con el pie de apoyo sobre un cono tortuga", "Con pausa abajo sin apoyar la cola"],
+        progressions: ["Pausa de 3 s arriba", "Pie de apoyo más lejos de la cola"],
+        regressions: ["Puente a dos piernas", "Puente con marcha alternada"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pff-caminata-puente",
+        name: "Caminata de puente para isquiotibiales",
+        short: "Fuerza de la parte de atrás del muslo sin materiales",
+        subs: ["tren-inferior", "dinamica"],
+        caps: ["fuerza", "estabilidad"], mode: "individual", equip: [],
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [4, 5],
+        players: "Todo el grupo",
+        space: "2 m de largo por jugador",
+        objective: "Fortalecer los isquiotibiales, muy exigidos al acelerar y frenar, con un ejercicio progresivo y sin compañero, como paso previo al curl nórdico.",
+        organization: "Boca arriba en posición de puente (cadera arriba, pies apoyados cerca de la cola).",
+        development: "Con la cadera arriba, alejar los pies del cuerpo con pasitos cortos de talón (4 pasos), hasta que las piernas queden casi estiradas, sin dejar caer la cadera. Después volver con 4 pasitos hasta la posición inicial. Esa ida y vuelta es una repetición. Bajar la cadera al terminar la serie.",
+        dose: { r: "5 idas y vueltas", s: "3", rec: "60 s", i: "Moderada" },
+        loads: [
+            { a: "U13 U15", r: "4 idas y vueltas, recorrido corto", s: "2", rec: "60 s", i: "Moderada", n: "Alejar los pies solo hasta donde la cadera se mantiene arriba." },
+            { a: "U17 Mayores", r: "6 idas y vueltas", s: "3", rec: "60 s", i: "Moderada a alta" }
+        ],
+        technique: ["Cadera arriba todo el tiempo", "Pasitos cortos apoyando el talón", "Espalda sin arquear"],
+        errors: ["Dejar caer la cadera al alejar los pies", "Pasos largos", "Arquear la zona lumbar"],
+        corrections: ["Menos recorrido", "«Pasitos de hormiga»", "Costillas abajo"],
+        variants: ["Con los brazos cruzados en el pecho", "Alejando un solo pie y volviendo"],
+        progressions: ["Más pasos hacia afuera", "Brazos cruzados"],
+        regressions: ["Puente a dos piernas con pausa", "Recorrido de 2 pasos"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pff-ytw",
+        name: "Y, T y W boca abajo",
+        short: "Espalda alta y hombros sanos para tirar y rebotear",
+        subs: ["tren-superior", "isometrica"],
+        caps: ["fuerza", "estabilidad"], mode: "individual", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 5],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Fortalecer los músculos de la espalda alta y los que estabilizan los omóplatos, que equilibran el trabajo de pecho y hombros del tiro y el pase.",
+        organization: "Boca abajo, frente apoyada en una toalla o sobre el dorso de las manos al inicio, piernas estiradas.",
+        development: "Tres posiciones con los pulgares hacia arriba: Y (brazos estirados en diagonal por encima de la cabeza), T (brazos abiertos a los costados) y W (codos flexionados, manos a la altura de los hombros). En cada una, despegar los brazos del piso juntando los omóplatos y sostener 3 segundos; bajar y repetir. La cabeza sigue mirando al piso.",
+        dose: { r: "5 de cada letra con 3 s arriba", s: "2", rec: "45 s", i: "Baja a moderada" },
+        loads: [
+            { a: "U9 U11", r: "3 de cada letra con 2 s arriba", s: "2", rec: "30 s", i: "Baja", n: "Como juego: «dibujar letras con el cuerpo»." },
+            { a: "U13 U15", r: "5 de cada letra con 3 s arriba", s: "2", rec: "45 s", i: "Baja a moderada" },
+            { a: "U17 Mayores", r: "6 de cada letra con 4 s arriba", s: "3", rec: "45 s", i: "Moderada" }
+        ],
+        technique: ["Juntar los omóplatos antes de subir los brazos", "Mirada al piso, cuello largo", "Pulgares hacia el techo"],
+        errors: ["Levantar la cabeza y el pecho", "Subir los hombros hacia las orejas", "Hacerlo rápido con impulso"],
+        corrections: ["Frente cerca del piso", "«Hombros lejos de las orejas»", "Contar los segundos arriba"],
+        variants: ["Solo una letra por serie", "Alternando brazos"],
+        progressions: ["Más tiempo arriba", "Sumar la letra I (brazos pegados al cuerpo)"],
+        regressions: ["Menos tiempo arriba", "Solo T y W"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pff-bajada-piernas",
+        name: "Bajada lenta de piernas boca arriba",
+        short: "Zona media que controla la pelvis",
+        subs: ["core", "dinamica"],
+        caps: ["fuerza", "estabilidad"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Fortalecer la zona media para que la espalda baja no se arquee cuando las piernas se mueven, como al saltar o al estirarse por un rebote.",
+        organization: "Boca arriba, piernas hacia el techo con las rodillas apenas flexionadas, brazos al costado y espalda baja apoyada.",
+        development: "Bajar una pierna lentamente (3 segundos) hacia el piso sin tocarlo, mientras la otra queda arriba y la espalda baja sigue pegada al piso. Volver y cambiar de pierna. Cuando se domina con una pierna, bajar las dos juntas solo hasta donde la espalda no se despega.",
+        dose: { r: "8 por pierna", s: "2 a 3", rec: "45 s", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "6 por pierna, rodillas flexionadas", s: "2", rec: "45 s", i: "Baja a moderada", n: "Una mano debajo de la espalda baja para sentir que no se despega." },
+            { a: "U15", r: "8 por pierna", s: "3", rec: "45 s", i: "Moderada" },
+            { a: "U17 Mayores", r: "8 por pierna + 6 con las dos piernas", s: "3", rec: "45 s", i: "Moderada a alta" }
+        ],
+        technique: ["Espalda baja pegada al piso todo el tiempo", "Bajada lenta y controlada", "Exhalar al bajar la pierna"],
+        errors: ["Arquear la espalda al bajar", "Dejar caer la pierna", "Trabar la respiración"],
+        corrections: ["Bajar menos", "Contar 3 segundos", "Soltar el aire al bajar"],
+        variants: ["Con los brazos estirados hacia el techo", "Tocando el piso con el talón y volviendo"],
+        progressions: ["Dos piernas juntas", "Brazos estirados por detrás de la cabeza"],
+        regressions: ["Rodillas flexionadas a 90°, tocando el piso con el talón", "Menos recorrido"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pff-aductores-isometricos",
+        name: "Aductores isométricos: apretar entre las rodillas",
+        short: "Fuerza de la cara interna del muslo para frenar y cambiar de dirección",
+        subs: ["tren-inferior", "isometrica"],
+        caps: ["fuerza", "estabilidad"], mode: "individual", equip: ["pelotas"],
+        materialsText: "Opcional: una pelota de tenis por jugador (también se hace con el puño)",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Fortalecer los aductores, muy exigidos en los desplazamientos laterales y cambios de dirección, con un ejercicio seguro para todas las edades.",
+        organization: "Boca arriba, rodillas flexionadas y pies apoyados. Los puños (uno encima del otro) o una pelota de tenis entre las rodillas.",
+        development: "Apretar los puños o la pelota con las rodillas, aumentando la fuerza de a poco durante 2 segundos, sostener 5 segundos y aflojar. Después, versión en puente: subir la cadera y apretar arriba.",
+        dose: { t: "5 s por apretón", r: "6 apretones", s: "2", rec: "30 s", i: "Moderada" },
+        loads: [
+            { a: "U9 U11", t: "3 s por apretón", r: "5 apretones", s: "2", rec: "30 s", i: "Baja", n: "Sin la versión en puente." },
+            { a: "U13 U15", t: "5 s", r: "6 apretones (3 en puente)", s: "2", rec: "30 s", i: "Moderada" },
+            { a: "U17 Mayores", t: "8 s", r: "6 apretones en puente", s: "3", rec: "30 s", i: "Moderada", n: "Paso previo a la plancha Copenhague." }
+        ],
+        technique: ["Aumentar la fuerza de a poco", "Respirar durante el apretón", "Espalda apoyada"],
+        errors: ["Apretar de golpe", "Trabar la respiración", "Arquear la espalda en la versión en puente"],
+        corrections: ["Contar 2 segundos para llegar a la fuerza", "Hablar o contar en voz alta", "Costillas abajo"],
+        variants: ["Sentado contra la pared", "De costado, en la posición de la plancha lateral"],
+        progressions: ["Versión en puente", "Plancha Copenhague con el compañero"],
+        regressions: ["Menos tiempo", "Apretón suave"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pff-estocada-freno",
+        name: "Estocada hacia adelante con freno",
+        short: "Fuerza para frenar sobre la pierna de adelante",
+        subs: ["tren-inferior", "unilateral", "dinamica"],
+        caps: ["fuerza", "estabilidad", "equilibrio"], mode: "individual", equip: [],
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [4, 6],
+        players: "Todo el grupo",
+        space: "2 m libres adelante de cada jugador",
+        objective: "Fortalecer la pierna para frenar el cuerpo, como en las paradas y los cambios de dirección, con un ejercicio que se puede dosificar bien.",
+        organization: "Jugadores dispersos, de pie, con espacio libre adelante.",
+        development: "Paso largo hacia adelante y bajar frenando el cuerpo con la pierna de adelante, hasta que la rodilla de atrás quede cerca del piso. Pausa de 1 segundo y volver a la posición inicial empujando con la pierna de adelante en un solo movimiento. Alternar piernas.",
+        dose: { r: "6 a 8 por pierna", s: "3", rec: "60 s", i: "Moderada" },
+        loads: [
+            { a: "U13 U15", r: "6 por pierna, paso medio", s: "2 a 3", rec: "60 s", i: "Moderada", n: "Primero la estocada hacia atrás, que es más fácil de controlar." },
+            { a: "U17 Mayores", r: "8 por pierna, paso largo y rápido", s: "3", rec: "60 s", i: "Moderada a alta", n: "Llegada más rápida, freno igual de limpio." }
+        ],
+        technique: ["Rodilla de adelante sobre el pie, sin irse hacia adentro", "Tronco vertical o apenas inclinado", "Volver en un solo empujón"],
+        errors: ["Rodilla que se va hacia adentro", "Golpear la rodilla de atrás contra el piso", "Dar varios pasitos para volver"],
+        corrections: ["Pie de adelante bien apoyado y rodilla mirando la punta", "Bajada controlada", "Paso un poco más corto"],
+        variants: ["Estocada en diagonal", "Estocada lateral con freno"],
+        progressions: ["Llegada más rápida", "En diagonal"],
+        regressions: ["Estocada hacia atrás", "Estocada estática (sin paso)"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pff-estocada-isometrica",
+        name: "Estocada sostenida con cambio de pierna",
+        short: "Fuerza isométrica de piernas en posición de apoyo",
+        subs: ["tren-inferior", "isometrica", "unilateral"],
+        caps: ["fuerza", "estabilidad"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 5],
+        players: "Todo el grupo",
+        space: "1,5 m libres por jugador",
+        objective: "Fortalecer las piernas sosteniendo la posición de estocada, una forma segura de sumar fuerza y aprender la alineación de la rodilla.",
+        organization: "Jugadores dispersos en posición de estocada: un pie adelante y otro atrás, rodilla de atrás cerca del piso.",
+        development: "Sostener la posición baja con el tronco vertical y el peso repartido entre las dos piernas. Al terminar el tiempo, subir, cambiar de pierna caminando y repetir. La rodilla de adelante se mantiene sobre el pie.",
+        dose: { t: "20 a 30 s por pierna", s: "3", rec: "30 s", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", t: "15 s por pierna", s: "2", rec: "30 s", i: "Baja a moderada", n: "Posición menos profunda." },
+            { a: "U15", t: "25 s por pierna", s: "3", rec: "30 s", i: "Moderada" },
+            { a: "U17 Mayores", t: "30 s por pierna con 3 pulsos cortos al final", s: "3", rec: "30 s", i: "Moderada a alta" }
+        ],
+        technique: ["Tronco vertical", "Rodilla de adelante sobre el pie", "Glúteo de la pierna de atrás apretado"],
+        errors: ["Inclinarse hacia adelante", "Rodilla de adelante hacia adentro", "Subir de a poco sin darse cuenta"],
+        corrections: ["Manos en la cintura y pecho arriba", "«Rodilla mirando la punta del pie»", "Un compañero controla la altura"],
+        variants: ["Con brazos arriba", "Con pelota de tenis pasándola por debajo de la pierna de adelante"],
+        progressions: ["Más tiempo", "Pulsos cortos al final"],
+        regressions: ["Menos profundidad", "Con apoyo de una mano en la pared"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pff-defensa-isometrica",
+        name: "Posición defensiva sostenida con desplazamientos cortos",
+        short: "Fuerza de piernas específica del básquet",
+        subs: ["tren-inferior", "isometrica", "general"],
+        caps: ["fuerza", "resistencia", "agilidad"], mode: "grupal", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [4, 6],
+        players: "Todo el grupo, mirando al entrenador",
+        space: "Media cancha",
+        objective: "Fortalecer las piernas en la posición defensiva real y sostenerla mientras se reacciona a señales, uniendo fuerza y técnica.",
+        organization: "Jugadores dispersos en posición defensiva (pies más abiertos que los hombros, cadera baja, manos activas), mirando al entrenador.",
+        development: "Mantener la posición defensiva durante todo el bloque. El entrenador señala: a un lado (dos pasos de desplazamiento y volver), atrás (paso de caída en diagonal), adelante (cierre corto con manos arriba). Entre señales se sostiene la posición baja, con los pies activos. Nadie se para hasta el final del bloque.",
+        dose: { t: "20 a 30 s", s: "4 a 6", rec: "30 s", i: "Moderada a alta" },
+        loads: [
+            { a: "U11 U13", t: "15 s", s: "4", rec: "30 s", i: "Moderada", n: "Pocas señales, posición no tan baja." },
+            { a: "U15", t: "20 s", s: "5", rec: "30 s", i: "Moderada a alta" },
+            { a: "U17 Mayores", t: "30 s", s: "6", rec: "30 s", i: "Alta", n: "Señales rápidas, sin pausa entre ellas." }
+        ],
+        technique: ["Cadera baja, espalda recta", "Pies separados y activos", "Desplazarse sin cruzar ni juntar los pies"],
+        errors: ["Pararse entre señales", "Bajar la cabeza", "Juntar los pies en el desplazamiento"],
+        corrections: ["«Techo bajo»: la cabeza no sube", "Mirada al entrenador", "Pasos cortos y amplios"],
+        variants: ["En parejas: uno da las señales", "Con una pelota de tenis en cada mano"],
+        progressions: ["Más tiempo por bloque", "Señales más rápidas"],
+        regressions: ["Menos tiempo", "Posición más alta"],
+        noBoard: "Ejercicio en el lugar frente al entrenador."
+    });
+
+    add({
+        id: "pff-plancha-lateral-desplazamiento",
+        name: "Plancha alta con desplazamiento lateral",
+        short: "Hombros y zona media fuertes en movimiento",
+        subs: ["tren-superior", "core", "dinamica"],
+        caps: ["fuerza", "estabilidad", "coordinacion"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 30, minutes: [3, 5],
+        players: "Todo el grupo, en una línea",
+        space: "3 a 5 m de costado por jugador",
+        objective: "Fortalecer hombros, brazos y zona media moviéndose en plancha, sin que la cadera se balancee.",
+        organization: "Jugadores en plancha alta (brazos estirados, manos debajo de los hombros) sobre la línea de fondo, todos mirando hacia el mismo lado.",
+        development: "Desplazarse de costado en plancha alta: mano y pie del mismo lado se separan y después se juntan la mano y el pie del otro lado. Avanzar 3 m hacia un lado y volver. La cadera queda a la altura de los hombros y no se balancea.",
+        dose: { r: "3 m de ida y 3 m de vuelta", s: "3", rec: "45 s", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "2 m de ida y vuelta", s: "2", rec: "45 s", i: "Baja a moderada", n: "Si la cadera se cae, hacerlo con las rodillas apoyadas." },
+            { a: "U15", r: "3 m de ida y vuelta", s: "3", rec: "45 s", i: "Moderada" },
+            { a: "U17 Mayores", r: "5 m de ida y vuelta", s: "3", rec: "45 s", i: "Moderada a alta" }
+        ],
+        technique: ["Cadera quieta a la altura de los hombros", "Manos debajo de los hombros", "Pasos cortos de manos y pies"],
+        errors: ["Cadera alta o caída", "Pasos muy grandes que hacen balancear el tronco", "Mirar hacia adelante con el cuello estirado"],
+        corrections: ["Imaginar un vaso de agua en la espalda", "Pasos de una mano de ancho", "Mirar al piso entre las manos"],
+        variants: ["Hacia adelante y atrás", "En parejas: espejo en plancha"],
+        progressions: ["Más distancia", "Pausa con toque de hombro cada dos pasos"],
+        regressions: ["Con rodillas apoyadas", "Plancha alta estática"],
+        noBoard: "Desplazamiento en plancha sobre la línea de fondo."
+    });
+
+    add({
+        id: "pff-valla-lateral",
+        name: "Salto lateral sobre la valla con caída estable",
+        short: "Potencia lateral y aterrizaje controlado",
+        subs: ["tren-inferior", "explosiva"],
+        caps: ["potencia", "estabilidad", "fuerza"], mode: "grupal", equip: ["vallas"],
+        materialsText: "Las dos vallas",
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 10, minutes: [4, 6],
+        players: "Grupos de 3 a 5 por valla",
+        space: "1,5 m a cada lado de la valla",
+        objective: "Desarrollar potencia lateral, la que se usa al cerrar un camino o al ir a un rebote cruzado, cuidando que cada caída sea estable.",
+        organization: "Una fila al costado de cada valla. El jugador parado de costado a la valla, en posición atlética.",
+        development: "Salto lateral a dos pies por encima de la valla y caída quieta 2 segundos en posición atlética. Vuelta con otro salto al lado inicial, otra vez con caída quieta. Se completan las repeticiones y pasa el siguiente. Calidad antes que cantidad: si la caída no es estable, se baja la dificultad.",
+        dose: { r: "6 saltos (3 de ida y 3 de vuelta)", s: "3", rec: "60 s", i: "Moderada a alta" },
+        loads: [
+            { a: "U13 U15", r: "4 saltos con caída quieta", s: "2 a 3", rec: "60 s", i: "Moderada", n: "Primero sobre una línea de la cancha, después la valla." },
+            { a: "U17 Mayores", r: "6 saltos; la última serie con rebote corto entre saltos", s: "3", rec: "60 s", i: "Alta", n: "Rebote solo si las caídas quietas salen limpias." }
+        ],
+        technique: ["Impulso con brazos y piernas", "Caída silenciosa con las rodillas alineadas", "Tronco firme, sin inclinarse hacia el costado"],
+        errors: ["Caer con las rodillas juntas", "Tocar la valla", "Encadenar saltos sin control"],
+        corrections: ["Pies separados al ancho de la cadera", "Salto más alto, no más largo", "Volver a la pausa de 2 segundos"],
+        variants: ["Salto lateral a un pie sobre una línea", "Salto y desplazamiento defensivo al caer"],
+        progressions: ["Rebote corto entre saltos", "Salto y salida en desplazamiento"],
+        regressions: ["Salto sobre una línea", "Salto sobre un cono tortuga"],
+        board: {
+            id: "pff-valla-lateral",
+            title: "Salto lateral sobre la valla",
+            intro: "Una fila al costado de cada valla.",
+            spec: S({ o1: O("1", 6, 6.3), o2: O("2", 6, 11.3) }, [
+                { name: "Ida", note: "Salto lateral por encima de la valla y caída quieta.", strokes: [["move", "o1", [6, 3.7]], ["move", "o2", [6, 8.7]]] },
+                { name: "Vuelta", note: "Salto de vuelta y caída quieta.", strokes: [["move", "o1", [6, 6.3]], ["move", "o2", [6, 11.3]]] }
+            ], { gear: [G.hurdle(6, 5, "x"), G.hurdle(6, 10, "x")] })
+        }
+    });
+
     return P.library({
         id: "pf-fuerza",
         category: "fuerza",

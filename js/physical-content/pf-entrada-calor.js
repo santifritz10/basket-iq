@@ -529,6 +529,299 @@
         noBoard: "Ejercicio en el piso."
     });
 
+    /* ---------- Ampliación (2026-12-17) ---------- */
+
+    add({
+        id: "pfe-enhebrar-aguja",
+        name: "Enhebrar la aguja: rotación de tronco en cuadrupedia",
+        short: "Movilidad de la columna torácica y los hombros",
+        caps: ["movilidad"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [2, 4],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Movilizar la parte alta de la espalda y los hombros, que se usan para tirar, pasar y rebotear, sin cargar la zona lumbar.",
+        secondary: ["Separar el movimiento de hombros y cadera", "Respirar durante el estiramiento"],
+        organization: "Jugadores en cuadrupedia, manos debajo de los hombros y rodillas debajo de la cadera.",
+        development: "Abrir un brazo hacia el techo girando el pecho y siguiendo la mano con la mirada. Después pasar ese mismo brazo por debajo del cuerpo, entre la otra mano y la rodilla, hasta apoyar el hombro y la oreja cerca del piso. Exhalar en esa posición 2 segundos y volver a abrir hacia el techo. La cadera queda quieta encima de las rodillas todo el tiempo. Completar las repeticiones de un lado y cambiar.",
+        dose: { r: "6 por lado", s: "1 a 2", rec: "Sin pausa entre lados", i: "Baja" },
+        loads: [
+            { a: "U11 U13", r: "4 por lado", s: "1", rec: "Sin pausa", i: "Baja", n: "Primero solo la apertura hacia el techo." },
+            { a: "U15 U17 Mayores", r: "6 por lado con 2 s abajo", s: "2", rec: "Sin pausa", i: "Baja" }
+        ],
+        technique: ["La cadera no se mueve", "La mirada sigue a la mano", "Exhalar al pasar el brazo por debajo"],
+        errors: ["Sentarse sobre los talones o mover la cadera hacia el costado", "Girar solo el brazo sin rotar el pecho", "Hacerlo rápido"],
+        corrections: ["Imaginar un vaso de agua sobre la espalda baja", "«El pecho mira a la pared y después al techo»", "Contar 2 segundos en cada extremo"],
+        variants: ["Con la mano en la nuca, girando el codo", "Desde la posición de oso (rodillas despegadas)"],
+        progressions: ["Pausa más larga en la apertura", "Sumar la extensión de la pierna contraria"],
+        regressions: ["Menos recorrido", "Solo la apertura hacia el techo"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pfe-atras-giro",
+        name: "Carrera hacia atrás, giro de cadera y salida",
+        short: "Transición de defender a correr hacia adelante",
+        caps: ["agilidad", "coordinacion", "velocidad"], mode: "grupal", equip: ["conos"],
+        materialsText: "4 conos chicos para marcar los tramos",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 20, minutes: [3, 5],
+        players: "Dos filas en la línea central",
+        space: "Media cancha",
+        objective: "Preparar el giro de cadera que se usa al pasar de correr hacia atrás a correr hacia adelante, como en el repliegue defensivo, con intensidad creciente.",
+        organization: "Dos filas en la línea central, de espaldas a la línea de fondo. Un cono a 5 m y otro a 10 m de la línea central en cada carril.",
+        development: "Carrera hacia atrás (pasos cortos, peso adelante) hasta el primer cono. Ahí, giro de cadera de 180° abriendo el pie hacia el lado elegido y carrera hacia adelante hasta el fondo a ritmo cómodo. Vuelta caminando por la banda. En cada pasada se alterna el lado del giro.",
+        dose: { r: "6 pasadas (3 giros por lado)", s: "1", rec: "La vuelta caminando", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "4 pasadas al 60 %", s: "1", rec: "La vuelta caminando", i: "Baja a moderada", n: "Giro caminando primero, después trotando." },
+            { a: "U15 U17 Mayores", r: "6 pasadas: 2 al 60 %, 2 al 75 % y 2 al 85 %", s: "1", rec: "La vuelta caminando", i: "Moderada a alta" }
+        ],
+        technique: ["Peso sobre la parte delantera del pie al correr hacia atrás", "Giro con la cadera, no solo con los hombros", "Primer paso de la salida corto y potente"],
+        errors: ["Correr hacia atrás con el tronco echado hacia atrás", "Frenar por completo para girar", "Cruzar las piernas en el giro"],
+        corrections: ["«Nariz por delante de los pies»", "Girar sin detenerse: abrir el pie y salir", "Practicar el giro en el lugar"],
+        variants: ["Giro a la señal del entrenador (izquierda o derecha)", "Desplazamiento defensivo en lugar de carrera hacia atrás"],
+        progressions: ["Giro a la señal", "Más velocidad en el último tramo"],
+        regressions: ["Caminando hacia atrás", "Giro en el lugar y trote"],
+        board: {
+            id: "pfe-atras-giro",
+            title: "Hacia atrás, giro y salida",
+            intro: "Filas en la línea central, de espaldas al aro.",
+            spec: S({ o1: O("1", 13.6, 4), o2: O("2", 13.6, 11) }, [
+                { name: "Hacia atrás", note: "Carrera hacia atrás hasta el primer cono.", strokes: [["move", "o1", [8.6, 4]], ["move", "o2", [8.6, 11]]] },
+                { name: "Giro y salida", note: "Giro de cadera de 180° y carrera hacia adelante hasta el fondo.", strokes: [["cut", "o1", [1.2, 4]], ["cut", "o2", [1.2, 11]]] }
+            ], { cones: [[8.6, 3], [8.6, 10], [3.6, 3], [3.6, 10]] })
+        }
+    });
+
+    add({
+        id: "pfe-cosaco",
+        name: "Estocada lateral profunda alternada (cosaco)",
+        short: "Movilidad de cadera y aductores para el desplazamiento lateral",
+        caps: ["movilidad", "fuerza"], mode: "individual", equip: [],
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "2 m de ancho por jugador",
+        objective: "Movilizar la cadera y la cara interna del muslo (aductores), muy exigidos en los desplazamientos laterales y los frenos, de forma progresiva.",
+        organization: "Jugadores dispersos, pies bien separados (casi el doble del ancho de hombros), puntas levemente hacia afuera.",
+        development: "Llevar el peso hacia un lado flexionando esa rodilla y dejando la otra pierna estirada, con la punta del pie hacia arriba si la movilidad lo permite. El talón de la pierna flexionada no se despega. Pasar al otro lado sin subir del todo, por abajo, de forma lenta. Las primeras repeticiones cortas, cada vez más profundas.",
+        dose: { r: "6 por lado", s: "2", rec: "15 s", i: "Baja a moderada" },
+        loads: [
+            { a: "U13 U15", r: "5 por lado, recorrido corto", s: "1 a 2", rec: "15 s", i: "Baja", n: "Manos apoyadas en las rodillas para ayudarse." },
+            { a: "U17 Mayores", r: "6 por lado con pausa de 2 s abajo", s: "2", rec: "15 s", i: "Moderada" }
+        ],
+        technique: ["Talón de la pierna flexionada apoyado", "Rodilla en la dirección del pie", "Pecho arriba y espalda larga"],
+        errors: ["Rodilla que se cae hacia adentro", "Despegar el talón", "Redondear la espalda para bajar más"],
+        corrections: ["Bajar solo hasta donde el talón quede apoyado", "«Rodilla mirando a la punta del pie»", "Brazos adelante como contrapeso"],
+        variants: ["Caminando de costado: una estocada lateral en cada paso", "Con brazos estirados al frente"],
+        progressions: ["Más profundidad", "Pausa abajo"],
+        regressions: ["Estocada lateral corta", "Con la mano de un compañero como apoyo"],
+        noBoard: "Ejercicio en el lugar."
+    });
+
+    add({
+        id: "pfe-rodilla-cuadriceps",
+        name: "Abrazo de rodilla y tirón de cuádriceps caminando",
+        short: "Movilidad de cadera y muslos con equilibrio",
+        caps: ["movilidad", "equilibrio"], mode: "individual", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [2, 4],
+        players: "Todo el grupo, en filas",
+        space: "A lo ancho de la cancha",
+        objective: "Movilizar la cadera, los glúteos y la parte delantera del muslo mientras se trabaja el equilibrio sobre una pierna.",
+        organization: "Filas de 3 o 4 jugadores en la línea lateral.",
+        development: "Paso adelante, llevar la otra rodilla al pecho abrazándola con las dos manos y subir en puntas de pie con la pierna de apoyo (1 segundo). Bajar, dar un paso, y ahora tomar el empeine del otro pie llevando el talón a la cola, con las rodillas juntas y el brazo libre arriba (1 segundo). Se alternan abrazo y tirón a lo ancho de la cancha.",
+        dose: { r: "2 anchos de cancha", s: "1", rec: "La vuelta caminando", i: "Baja" },
+        loads: [
+            { a: "U9 U11", r: "1 ancho, sin subir en puntas de pie", s: "1", rec: "La vuelta caminando", i: "Baja", n: "Se puede apoyar una mano en el hombro de un compañero." },
+            { a: "U13 U15 U17 Mayores", r: "2 anchos subiendo en puntas de pie", s: "1", rec: "La vuelta caminando", i: "Baja" }
+        ],
+        technique: ["Tronco alto en las dos posiciones", "Rodillas juntas en el tirón de cuádriceps", "Pierna de apoyo firme"],
+        errors: ["Inclinarse hacia adelante para alcanzar la rodilla", "Abrir la rodilla hacia afuera en el tirón", "Apurarse y perder el equilibrio"],
+        corrections: ["Llevar la rodilla al pecho, no el pecho a la rodilla", "«Rodillas pegadas»", "Contar 1 segundo en cada posición"],
+        variants: ["Abrazo de tobillo (pierna en forma de 4)", "Hacia atrás"],
+        progressions: ["Sostener 2 segundos en puntas de pie", "Ojos cerrados un instante"],
+        regressions: ["En el lugar con apoyo en la pared", "Sin subir en puntas de pie"],
+        noBoard: "Desplazamiento caminando a lo ancho de la cancha."
+    });
+
+    add({
+        id: "pfe-escalerita-zigzag",
+        name: "Escalerita en zigzag: adentro, adentro, afuera",
+        short: "Pies coordinados y cambio de lado para entrar en calor",
+        caps: ["coordinacion", "agilidad"], mode: "grupal", equip: ["escaleritas"],
+        materialsText: "Las dos escaleritas",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 16, minutes: [4, 6],
+        players: "Dos filas, una por escalerita",
+        space: "Dos carriles de 6 m",
+        objective: "Elevar la temperatura con un patrón de pies que combina avance y cambio de lado, preparando los cambios de dirección.",
+        organization: "Dos escaleritas paralelas. Una fila al comienzo de cada una, el primero parado al costado izquierdo del primer cuadro.",
+        development: "Patrón de tres apoyos: pie derecho adentro, pie izquierdo adentro, pie derecho afuera a la derecha del cuadro siguiente. Desde ahí: izquierdo adentro, derecho adentro, izquierdo afuera a la izquierda. El cuerpo avanza en zigzag de un lado al otro de la escalerita. Primero caminando y diciendo el ritmo, después trotando.",
+        dose: { r: "6 pasadas", s: "1", rec: "La vuelta trotando por afuera", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "4 pasadas, las dos primeras caminando", s: "1", rec: "La vuelta caminando", i: "Baja a moderada", n: "Decir en voz alta «adentro, adentro, afuera»." },
+            { a: "U15 U17 Mayores", r: "6 pasadas, las dos últimas rápidas", s: "1 a 2", rec: "La vuelta trotando", i: "Moderada" }
+        ],
+        technique: ["Apoyos cortos en la parte delantera del pie", "Brazos coordinados", "Cabeza arriba"],
+        errors: ["Pisar los travesaños", "Mirar los pies todo el tiempo", "Perder el ritmo de tres"],
+        corrections: ["Ir más lento hasta que salga limpio", "Mirar el final de la escalerita", "Decir el ritmo en voz alta"],
+        variants: ["Hacia atrás", "Con salida en diagonal al final"],
+        progressions: ["Más velocidad", "Salida a la señal al final"],
+        regressions: ["Un pie por cuadro", "Caminando"],
+        board: {
+            id: "pfe-escalerita-zigzag",
+            title: "Escalerita en zigzag",
+            intro: "Dos escaleritas paralelas; el jugador avanza en zigzag.",
+            spec: S({ o1: O("1", 10.6, 4.5), o2: O("2", 10.6, 10.5) }, [
+                { name: "Organización", note: "Una fila por escalerita." },
+                { name: "Zigzag", note: "Adentro, adentro, afuera, cambiando de lado en cada cuadro.", strokes: [["cut", "o1", [3.6, 4.5]], ["cut", "o2", [3.6, 10.5]]] },
+                { name: "Vuelta", note: "Trote por afuera hasta la fila.", strokes: [["move", "o1", [10.6, 2.6]], ["move", "o2", [10.6, 12.4]]] }
+            ], { gear: [G.ladder(6.6, 5, 4, "x"), G.ladder(6.6, 10, 4, "x")] })
+        }
+    });
+
+    add({
+        id: "pfe-frenos-progresivos",
+        name: "Aprender a frenar: frenos en 5, 3 y 2 pasos",
+        short: "Desaceleración controlada antes de las tareas intensas",
+        caps: ["agilidad", "estabilidad", "fuerza"], mode: "grupal", equip: ["conos"],
+        materialsText: "6 conos chicos",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 24, minutes: [4, 6],
+        players: "Tres filas en la línea de fondo",
+        space: "Media cancha",
+        objective: "Preparar el cuerpo para frenar, la acción en la que más se cargan rodillas y tobillos, enseñando a bajar la cadera y repartir el freno en varios pasos.",
+        secondary: ["Cadera baja y tronco sobre los pies al frenar", "Rodillas alineadas con los pies"],
+        organization: "Tres filas en la línea de fondo. Un cono a 8 m de cada fila (zona de freno).",
+        development: "Trote progresivo hacia el cono. Pasada 1: frenar en 5 pasos al llegar al cono. Pasada 2: frenar en 3 pasos. Pasada 3: frenar en 2 pasos y quedar en posición atlética 2 segundos, sin que la rodilla pase hacia adentro. La velocidad sube de a poco solo si el freno sale bien.",
+        dose: { r: "6 pasadas (2 de cada tipo)", s: "1", rec: "La vuelta caminando", i: "Moderada" },
+        loads: [
+            { a: "U11 U13", r: "4 pasadas: 5 y 3 pasos, a ritmo de trote", s: "1", rec: "La vuelta caminando", i: "Baja a moderada", n: "Sin freno de 2 pasos." },
+            { a: "U15 U17 Mayores", r: "6 pasadas: 5, 3 y 2 pasos, velocidad creciente", s: "1 a 2", rec: "La vuelta caminando", i: "Moderada a alta" }
+        ],
+        technique: ["Bajar la cadera y llevar el peso atrás en los últimos pasos", "Pasos cada vez más cortos", "Terminar en posición atlética estable"],
+        errors: ["Frenar con las piernas rectas", "Rodilla que se va hacia adentro", "Tronco que se va hacia adelante"],
+        corrections: ["«Sentate un poco al frenar»", "Rodillas apuntando a los pies", "Pecho arriba, mirada al frente"],
+        variants: ["Frenar y salir hacia atrás", "Frenar en un pie (solo mayores con buena técnica)"],
+        progressions: ["Más velocidad de llegada", "Freno a la señal en lugar de en el cono"],
+        regressions: ["Caminata rápida y freno", "Solo freno de 5 pasos"],
+        board: {
+            id: "pfe-frenos-progresivos",
+            title: "Frenos progresivos",
+            intro: "Tres filas en el fondo; zona de freno marcada por un cono.",
+            spec: S({ o1: O("1", 0.8, 3.5), o2: O("2", 0.8, 7.5), o3: O("3", 0.8, 11.5) }, [
+                { name: "Llegada", note: "Trote progresivo hasta la zona de freno.", strokes: [["move", "o1", [7.6, 3.5]], ["move", "o2", [7.6, 7.5]], ["move", "o3", [7.6, 11.5]]] },
+                { name: "Freno", note: "Freno en 5, 3 o 2 pasos y posición atlética 2 segundos.", strokes: [["move", "o1", [8.8, 3.5]], ["move", "o2", [8.8, 7.5]], ["move", "o3", [8.8, 11.5]]], texts: [{ x: 8.8, y: 13.6, text: "freno", size: "s" }] }
+            ], { cones: [[8.8, 2.6], [8.8, 6.6], [8.8, 10.6], [8.8, 4.4], [8.8, 8.4], [8.8, 12.4]] })
+        }
+    });
+
+    add({
+        id: "pfe-cadera-cuadrupedia",
+        name: "Círculos de cadera y balanceo de rana en cuadrupedia",
+        short: "Movilidad de cadera antes de saltar y desplazarse",
+        caps: ["movilidad"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [2, 4],
+        players: "Todo el grupo",
+        space: "2 m² por jugador",
+        objective: "Movilizar la articulación de la cadera en todas sus direcciones de forma suave, preparando los desplazamientos defensivos y los saltos.",
+        organization: "Jugadores en cuadrupedia, manos debajo de los hombros y rodillas debajo de la cadera.",
+        development: "Parte 1: levantar una rodilla y dibujar círculos grandes con ella (hacia adelante, al costado y atrás), sin mover la espalda; 5 hacia un lado y 5 hacia el otro, después la otra pierna. Parte 2, rana: separar las rodillas todo lo cómodo posible, apoyar los antebrazos y llevar la cadera hacia atrás y hacia adelante lentamente, 8 veces.",
+        dose: { r: "5 círculos por sentido y pierna + 8 balanceos", s: "1", rec: "Sin pausa", i: "Baja" },
+        loads: [
+            { a: "U11 U13", r: "4 círculos por sentido y pierna + 6 balanceos", s: "1", rec: "Sin pausa", i: "Baja", n: "Círculos chicos al principio." },
+            { a: "U15 U17 Mayores", r: "5 círculos por sentido y pierna + 8 balanceos con 2 s atrás", s: "1", rec: "Sin pausa", i: "Baja" }
+        ],
+        technique: ["Espalda quieta, solo se mueve la cadera", "Movimientos lentos y amplios", "Respirar sin trabar el aire"],
+        errors: ["Mover la espalda y el tronco con la pierna", "Forzar la apertura en la rana", "Hacerlo rápido"],
+        corrections: ["Imaginar una tabla sobre la espalda", "Abrir solo hasta donde es cómodo", "Contar despacio"],
+        variants: ["Círculos de pie con apoyo en la pared", "Rana con manos en lugar de antebrazos"],
+        progressions: ["Círculos más grandes", "Pausa en la parte de atrás de la rana"],
+        regressions: ["Círculos chicos", "Sin la parte de rana"],
+        noBoard: "Ejercicio en el piso."
+    });
+
+    add({
+        id: "pfe-trote-brazos",
+        name: "Trote con movilidad de brazos y hombros",
+        short: "Subir la temperatura moviendo hombros y escápulas",
+        caps: ["movilidad", "coordinacion", "resistencia"], mode: "grupal", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [3, 4],
+        players: "Todo el grupo",
+        space: "Alrededor de la cancha",
+        objective: "Aumentar la temperatura general mientras se movilizan los hombros en todas las direcciones, antes de tirar y pasar.",
+        organization: "Todo el grupo trotando alrededor de la cancha, en fila de a dos.",
+        development: "Un tramo por lado de la cancha: 1) círculos de brazos hacia adelante; 2) círculos hacia atrás; 3) abrazos: abrir los brazos y cruzarlos por delante del pecho alternando el de arriba; 4) un brazo hacia adelante y el otro hacia atrás (molino). Trote suave y conversando.",
+        dose: { t: "2 a 3 vueltas", s: "1", rec: "-", i: "Baja a moderada" },
+        loads: [
+            { a: "U9 U11", t: "2 vueltas", s: "1", rec: "-", i: "Baja", n: "El entrenador o un jugador marca el cambio de brazos." },
+            { a: "U13 U15 U17 Mayores", t: "3 vueltas", s: "1", rec: "-", i: "Baja a moderada", n: "Última vuelta con skipping en las bandas." }
+        ],
+        technique: ["Trote suave y relajado", "Brazos amplios, sin tensión en el cuello", "Respiración por la nariz"],
+        errors: ["Trotar muy rápido", "Movimientos chicos de brazos", "Hombros elevados"],
+        corrections: ["Poder hablar mientras se trota", "Brazos lo más largos posible", "«Hombros lejos de las orejas»"],
+        variants: ["Trote lateral en las bandas cortas", "Trote hacia atrás en una banda"],
+        progressions: ["Agregar skipping en las bandas", "Cambio de ritmo a la palmada"],
+        regressions: ["Caminando", "Solo círculos hacia adelante y atrás"],
+        noBoard: "Trote alrededor de la cancha."
+    });
+
+    add({
+        id: "pfe-vuelta-desplazamientos",
+        name: "Vuelta a la cancha con un desplazamiento por lado",
+        short: "Entrada en calor general con todas las formas de moverse",
+        caps: ["coordinacion", "resistencia", "agilidad"], mode: "grupal", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 40, minutes: [4, 6],
+        players: "Todo el grupo",
+        space: "Perímetro de la cancha completa",
+        objective: "Elevar la temperatura y repasar las formas de desplazarse del básquet en un recorrido continuo y fácil de organizar.",
+        organization: "Todo el grupo en fila en una esquina de la cancha, con un metro entre jugadores.",
+        development: "Cada lado de la cancha tiene su desplazamiento: banda larga 1, trote; línea de fondo, desplazamiento defensivo mirando hacia el centro; banda larga 2, trote con skipping cada 3 pasos; otra línea de fondo, carrera hacia atrás. Se cambia de sentido en cada vuelta para trabajar los dos lados.",
+        dose: { t: "3 a 4 vueltas", s: "1", rec: "-", i: "Moderada" },
+        loads: [
+            { a: "U9 U11", t: "2 vueltas", s: "1", rec: "-", i: "Baja a moderada", n: "Media cancha si son muy chicos." },
+            { a: "U13 U15", t: "3 vueltas", s: "1", rec: "-", i: "Moderada" },
+            { a: "U17 Mayores", t: "4 vueltas, la última con aceleración en la banda", s: "1", rec: "-", i: "Moderada a alta" }
+        ],
+        technique: ["Posición defensiva baja en las líneas de fondo", "Mirar hacia atrás por encima del hombro en la carrera hacia atrás", "Cambios de desplazamiento sin frenar"],
+        errors: ["Cortar camino por dentro de la cancha", "Pararse derecho en el desplazamiento defensivo", "Pegarse al de adelante"],
+        corrections: ["Pisar las líneas", "«Cadera baja como en el partido»", "Un metro de distancia"],
+        variants: ["Carioca en una de las bandas", "Con pelota de tenis en la mano débil"],
+        progressions: ["Agregar aceleración en una banda", "Cambiar de desplazamiento a la palmada"],
+        regressions: ["Solo trote y defensivo", "Media cancha"],
+        board: {
+            id: "pfe-vuelta-desplazamientos",
+            title: "Vuelta con un desplazamiento por lado",
+            intro: "Recorrido por el perímetro de la cancha completa.",
+            spec: S({ o1: O("1", 0.6, 0.6) }, [
+                { name: "Banda: trote", note: "Trote suave por la banda.", strokes: [["move", "o1", [27.4, 0.6]]] },
+                { name: "Fondo: defensivo", note: "Desplazamiento defensivo mirando hacia el centro.", strokes: [["move", "o1", [27.4, 14.4]]] },
+                { name: "Banda: skipping", note: "Trote con skipping cada 3 pasos.", strokes: [["move", "o1", [0.6, 14.4]]] },
+                { name: "Fondo: hacia atrás", note: "Carrera hacia atrás hasta la esquina inicial.", strokes: [["move", "o1", [0.6, 0.6]]] }
+            ], { view: FULL })
+        }
+    });
+
+    add({
+        id: "pfe-estocada-alcance-atras",
+        name: "Estocada hacia atrás con alcance arriba",
+        short: "Abrir la cadera y estirar la cadena anterior en movimiento",
+        caps: ["movilidad", "fuerza", "equilibrio"], mode: "individual", equip: [],
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 1, max: 40, minutes: [2, 4],
+        players: "Todo el grupo, en filas",
+        space: "A lo ancho de la cancha",
+        objective: "Movilizar la parte delantera de la cadera (flexores) y activar las piernas con estocadas hacia atrás, que cargan menos la rodilla que las estocadas hacia adelante.",
+        organization: "Filas de 3 o 4 jugadores mirando hacia la línea lateral contraria, avanzando hacia atrás.",
+        development: "Paso largo hacia atrás bajando hasta que la rodilla de atrás quede cerca del piso. Abajo, estirar los dos brazos arriba y apretar el glúteo de la pierna de atrás (1 segundo). Subir y repetir con la otra pierna, avanzando hacia atrás a lo ancho de la cancha.",
+        dose: { r: "1 ancho de cancha (8 a 10 estocadas)", s: "1 a 2", rec: "La vuelta caminando", i: "Baja a moderada" },
+        loads: [
+            { a: "U11 U13", r: "6 estocadas, recorrido corto", s: "1", rec: "La vuelta caminando", i: "Baja", n: "Sin bajar del todo." },
+            { a: "U15 U17 Mayores", r: "1 ancho completo", s: "2", rec: "La vuelta caminando", i: "Moderada" }
+        ],
+        technique: ["Tronco vertical", "Rodilla de adelante sobre el pie", "Glúteo de atrás apretado arriba"],
+        errors: ["Arquear la espalda al estirar los brazos", "Paso corto que hace pasar la rodilla de adelante", "Perder el equilibrio hacia los costados"],
+        corrections: ["Costillas abajo al subir los brazos", "Paso más largo", "Pies separados como sobre dos rieles"],
+        variants: ["Con inclinación lateral del tronco hacia el lado de la pierna de adelante", "En el lugar, alternando"],
+        progressions: ["Pausa de 2 s abajo", "Inclinación lateral"],
+        regressions: ["Menos profundidad", "Sin brazos"],
+        noBoard: "Desplazamiento hacia atrás a lo ancho de la cancha."
+    });
+
     return P.library({
         id: "pf-entrada-calor",
         category: "entrada-calor",

@@ -660,6 +660,360 @@
         }
     });
 
+    /* ---------- Ampliación (2026-12-17) ---------- */
+
+    add({
+        id: "pfv-lanzada",
+        name: "Velocidad lanzada: 10 metros de impulso y 10 rápidos",
+        short: "Velocidad máxima de carrera con buena técnica",
+        caps: ["velocidad", "coordinacion"], mode: "grupal", equip: ["conos"],
+        materialsText: "6 conos chicos",
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 20, minutes: [6, 10],
+        players: "Tres filas en la línea de fondo",
+        space: "Cancha completa (largo)",
+        objective: "Trabajar la velocidad de carrera ya lanzada (no la salida), con técnica relajada y pausas completas para que cada pasada sea de calidad.",
+        secondary: ["Postura alta y brazos relajados", "Mantener la velocidad sin tensión"],
+        organization: "Tres carriles. En cada uno, un cono a 10 m del fondo (fin del impulso) y otro a 20 m (fin del tramo rápido).",
+        development: "Carrera progresiva en los primeros 10 m hasta llegar casi a la velocidad máxima al pasar el primer cono. Del primer al segundo cono, lo más rápido posible manteniéndose relajado. Después del segundo cono, frenar en varios pasos. Vuelta caminando por el costado: la pausa es parte del ejercicio.",
+        dose: { r: "4 a 6 pasadas", s: "1", rec: "90 s a 2 min (vuelta caminando y espera)", i: "Alta" },
+        loads: [
+            { a: "U13 U15", r: "4 pasadas, tramo rápido de 8 m", s: "1", rec: "90 s", i: "Moderada a alta", n: "Priorizar la técnica de carrera; cortar si se pierde la postura." },
+            { a: "U17 Mayores", r: "5 a 6 pasadas", s: "1", rec: "2 min", i: "Alta", n: "Solo con una buena entrada en calor previa." }
+        ],
+        technique: ["Tronco alto, apenas inclinado hacia adelante", "Apoyos debajo de la cadera, en la parte delantera del pie", "Brazos rápidos de bolsillo a mentón", "Cara y hombros relajados"],
+        errors: ["Llegar al primer cono todavía lento", "Tensar hombros y cara", "Frenar de golpe después del segundo cono"],
+        corrections: ["Ir subiendo de a poco desde el inicio", "«Rápido y suelto»", "Frenar en 5 a 6 pasos"],
+        variants: ["Tramo rápido en curva por la línea de tres", "Con pelota de tenis en la mano"],
+        progressions: ["Tramo rápido de 15 m", "Dos tramos rápidos con 10 m suaves en el medio"],
+        regressions: ["Tramo rápido al 80 %", "Más distancia de impulso"],
+        board: {
+            id: "pfv-lanzada",
+            title: "Velocidad lanzada",
+            intro: "Tres carriles: 10 m de impulso y 10 m rápidos.",
+            spec: S({ o1: O("1", 0.6, 4), o2: O("2", 0.6, 7.5), o3: O("3", 0.6, 11) }, [
+                { name: "Impulso", note: "Carrera progresiva hasta el primer cono.", strokes: [["move", "o1", [10, 4]], ["move", "o2", [10, 7.5]], ["move", "o3", [10, 11]]], texts: [{ x: 5, y: 13.6, text: "impulso", size: "s" }] },
+                { name: "Tramo rápido", note: "Lo más rápido posible, relajado, hasta el segundo cono.", strokes: [["cut", "o1", [20, 4]], ["cut", "o2", [20, 7.5]], ["cut", "o3", [20, 11]]], texts: [{ x: 15, y: 13.6, text: "rápido", size: "s" }] },
+                { name: "Freno y vuelta", note: "Frenar en varios pasos y volver caminando por la banda.", strokes: [["move", "o1", [25, 4]], ["move", [25, 0.6], [1, 0.6]]] }
+            ], { view: FULL, cones: [[10, 2.6], [20, 2.6], [10, 12.4], [20, 12.4], [10, 7.5], [20, 7.5]] })
+        }
+    });
+
+    add({
+        id: "pfv-arranque-resistido",
+        name: "Arranque resistido por el compañero y soltada",
+        short: "Fuerza en el primer paso y postura de aceleración",
+        caps: ["velocidad", "potencia", "fuerza"], mode: "parejas", equip: [],
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 30, minutes: [5, 7],
+        players: "En parejas",
+        space: "Carriles de 15 m",
+        objective: "Aprender la inclinación del cuerpo y el empuje de las primeras zancadas de una aceleración, con una resistencia suave que da el compañero.",
+        organization: "El que corre adelante, inclinado; el compañero detrás, sosteniéndolo de la cintura (o con las manos en los hombros desde adelante).",
+        development: "El compañero frena suavemente mientras el corredor empuja el piso con pasos cortos y potentes durante 4 a 5 pasos. A la señal del corredor (o a los 5 m), el compañero suelta y el corredor acelera libre 5 m más. Vuelta caminando y cambio de rol. La resistencia es moderada: el corredor tiene que poder avanzar con buena postura.",
+        dose: { r: "4 por rol", s: "1 a 2", rec: "60 s", i: "Moderada a alta" },
+        loads: [
+            { a: "U13 U15", r: "3 por rol, resistencia muy suave", s: "1", rec: "60 s", i: "Moderada", n: "Parejas de peso parecido; el que resiste camina hacia atrás." },
+            { a: "U17 Mayores", r: "4 por rol", s: "2", rec: "60 s", i: "Moderada a alta" }
+        ],
+        technique: ["Cuerpo inclinado en línea de tobillo a cabeza", "Pasos cortos empujando hacia atrás", "Brazos amplios y fuertes"],
+        errors: ["Doblarse por la cintura", "Compañero que frena demasiado", "Pasos largos que se apoyan adelante del cuerpo"],
+        corrections: ["«Cuerpo recto como una tabla inclinada»", "Resistencia que deje avanzar caminando rápido", "Apoyos debajo de la cadera"],
+        variants: ["Resistencia desde adelante con las manos en los hombros", "Soltada a la señal del compañero (reacción)"],
+        progressions: ["Soltada sin aviso", "Aceleración libre de 10 m"],
+        regressions: ["Inclinación contra la pared con marcha (sin desplazamiento)", "Resistencia mínima"],
+        board: {
+            id: "pfv-arranque-resistido",
+            title: "Arranque resistido y soltada",
+            intro: "El compañero frena desde atrás y suelta.",
+            spec: S({ o1: O("1", 1.6, 5), x1: D("1", 0.8, 5), o2: O("2", 1.6, 10), x2: D("2", 0.8, 10) }, [
+                { name: "Empuje", note: "Cada corredor (azul) con su compañero detrás (rojo). 4 o 5 pasos cortos contra la resistencia suave.", strokes: [["move", "o1", [5, 5]], ["move", "x1", [4.2, 5]], ["move", "o2", [5, 10]], ["move", "x2", [4.2, 10]]] },
+                { name: "Soltada", note: "El compañero suelta y el corredor acelera 5 m libre.", strokes: [["cut", "o1", [10, 5]], ["cut", "o2", [10, 10]]] }
+            ])
+        }
+    });
+
+    add({
+        id: "pfv-duelo-cuadrado",
+        name: "Duelo en el cuadrado: llegar primero al cono",
+        short: "Agilidad reactiva: leer al rival y cambiar de dirección",
+        caps: ["agilidad", "reaccion", "velocidad"], mode: "parejas", equip: ["conos"],
+        materialsText: "4 conos por pareja",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 20, minutes: [5, 7],
+        players: "En parejas",
+        space: "Cuadrados de 4 × 4 m",
+        objective: "Cambiar de dirección en respuesta a un rival, que es como se cambia de dirección en el partido: no hay recorrido fijo, hay que leer y reaccionar.",
+        organization: "Un cuadrado de 4 conos (4 × 4 m) por pareja. Un atacante en el centro de un lado, un defensor enfrente, en el centro del lado opuesto.",
+        development: "El atacante amaga y sale a tocar uno de los dos conos de su lado (derecha o izquierda). El defensor tiene que llegar a tocar el cono de su lado que queda en el mismo carril antes que el atacante. Cada duelo dura 2 o 3 segundos. 5 duelos y cambio de rol.",
+        dose: { r: "5 duelos por rol", s: "2 a 3", rec: "45 s entre series", i: "Alta" },
+        loads: [
+            { a: "U11 U13", r: "4 duelos por rol, cuadrado de 3 × 3 m", s: "2", rec: "45 s", i: "Moderada a alta", n: "Hasta dos amagues por duelo." },
+            { a: "U15 U17 Mayores", r: "5 duelos por rol", s: "3", rec: "45 s", i: "Alta", n: "Sin límite de amagues, pero el duelo no pasa de 3 segundos." }
+        ],
+        technique: ["Posición atlética y pies activos", "Mirar la cadera del rival, no la cabeza", "Primer paso corto hacia el lado elegido"],
+        errors: ["Adivinar y salir antes de que el rival se mueva", "Pararse derecho", "Chocar en el centro"],
+        corrections: ["Esperar el movimiento real", "Cadera baja", "Cada uno se mueve en su lado del cuadrado"],
+        variants: ["Tocar el cono con la mano débil", "Defensor de espaldas que gira a la palmada"],
+        progressions: ["Cuadrado más grande", "Dos conos más en el centro de cada lado"],
+        regressions: ["El atacante avisa el lado con la mano", "Caminando rápido"],
+        board: {
+            id: "pfv-duelo-cuadrado",
+            title: "Duelo en el cuadrado",
+            intro: "Atacante y defensor enfrentados en un cuadrado de 4 conos.",
+            spec: S({ o1: O("1", 9, 7.5), x1: D("1", 5, 7.5) }, [
+                { name: "Organización", note: "Atacante y defensor enfrentados, en el centro de cada lado." },
+                { name: "Amague", note: "El atacante amaga hacia un lado.", strokes: [["move", "o1", [9, 8.4]]] },
+                { name: "Carrera al cono", note: "Sale hacia el otro cono; el defensor lo lee y llega primero a su cono.", strokes: [["cut", "o1", [9, 5.5]], ["move", "x1", [5, 5.5]]] }
+            ], { cones: [[9, 5.5], [9, 9.5], [5, 5.5], [5, 9.5]] })
+        }
+    });
+
+    add({
+        id: "pfv-estrella",
+        name: "Estrella de conos: tocar y volver al centro",
+        short: "Cambios de dirección en todas las direcciones",
+        caps: ["agilidad", "velocidad", "coordinacion"], mode: "grupal", equip: ["tortugas"],
+        materialsText: "5 conos tortuga por estación",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 16, minutes: [5, 7],
+        players: "Grupos de 3 o 4 por estación",
+        space: "Estaciones de 6 × 6 m",
+        objective: "Practicar arranques, frenos y cambios de dirección hacia adelante, hacia los costados y hacia atrás, volviendo siempre a una posición central como en la defensa.",
+        organization: "Una tortuga en el centro y cuatro alrededor, a 2,5 m (adelante, atrás y a los costados). El jugador parado en el centro, en posición atlética.",
+        development: "El entrenador o un compañero nombra un color (o señala): el jugador va hasta esa tortuga, la toca con la mano y vuelve al centro con el desplazamiento adecuado (adelante corriendo, a los costados en desplazamiento defensivo, hacia atrás en carrera hacia atrás). 6 toques por turno y rota.",
+        dose: { r: "6 toques por turno", s: "3 a 4", rec: "Turno de los compañeros (45 a 60 s)", i: "Moderada a alta" },
+        loads: [
+            { a: "U9 U11", r: "4 toques por turno, el compañero señala con la mano", s: "3", rec: "Turno de los compañeros", i: "Moderada", n: "Tortugas a 2 m." },
+            { a: "U13 U15", r: "6 toques", s: "3 a 4", rec: "Turno de los compañeros", i: "Moderada a alta" },
+            { a: "U17 Mayores", r: "8 toques, señales rápidas", s: "4", rec: "Turno de los compañeros", i: "Alta" }
+        ],
+        technique: ["Volver al centro en posición atlética antes de la siguiente señal", "Bajar la cadera para tocar la tortuga", "Desplazamiento adecuado a cada dirección"],
+        errors: ["Girar de espaldas para volver", "Tocar la tortuga agachando solo la espalda", "Salir antes de la señal"],
+        corrections: ["Mirar siempre al que da las señales", "Bajar con las piernas", "Esperar el color"],
+        variants: ["Con 8 tortugas (agregar diagonales)", "Dos jugadores compiten en estrellas vecinas"],
+        progressions: ["Diagonales", "Señales más rápidas"],
+        regressions: ["Recorrido fijo y conocido", "Tortugas más cerca"],
+        board: {
+            id: "pfv-estrella",
+            title: "Estrella de conos",
+            intro: "Una tortuga central y cuatro alrededor; señal y toque.",
+            spec: S({ o1: O("1", 7, 7.5) }, [
+                { name: "Adelante", note: "Señal: tortuga de adelante. Carrera, toque y vuelta.", strokes: [["move", "o1", [4.6, 7.5]]] },
+                { name: "Al centro", note: "Vuelta al centro en carrera hacia atrás.", strokes: [["move", "o1", [7, 7.5]]] },
+                { name: "Lateral", note: "Señal: costado. Desplazamiento defensivo, toque y vuelta.", strokes: [["move", "o1", [7, 5.1]]] }
+            ], { gear: [G.marker(7, 7.5, "blanco"), G.marker(4.5, 7.5, "rojo"), G.marker(9.5, 7.5, "azul"), G.marker(7, 5, "verde"), G.marker(7, 10, "amarillo")] })
+        }
+    });
+
+    add({
+        id: "pfv-cuadrado-agilidad",
+        name: "Cuadrado de agilidad: adelante, lateral, atrás y lateral",
+        short: "Encadenar desplazamientos del básquet sin perder la postura",
+        caps: ["agilidad", "velocidad"], mode: "grupal", equip: ["conos"],
+        materialsText: "4 conos chicos por cuadrado",
+        ages: "U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 16, minutes: [5, 7],
+        players: "Filas de 3 o 4 por cuadrado",
+        space: "Cuadrados de 4 × 4 m",
+        objective: "Encadenar carrera hacia adelante, desplazamiento lateral y carrera hacia atrás con cambios limpios en cada cono, como en las transiciones defensa–ataque.",
+        organization: "Cuadrado de 4 conos de 4 × 4 m. La fila en el cono de abajo a la izquierda.",
+        development: "Carrera hacia adelante hasta el cono de enfrente, desplazamiento defensivo lateral hasta el siguiente, carrera hacia atrás hasta el tercero y desplazamiento lateral hasta el inicio. En cada cono, cambio de desplazamiento sin pararse. Una vuelta en cada sentido.",
+        dose: { r: "4 vueltas (2 por sentido)", s: "2", rec: "Turno de los compañeros", i: "Moderada a alta" },
+        loads: [
+            { a: "U11 U13", r: "2 vueltas (1 por sentido), cuadrado de 3 m", s: "2", rec: "Turno de los compañeros", i: "Moderada" },
+            { a: "U15 U17 Mayores", r: "4 vueltas (2 por sentido)", s: "2 a 3", rec: "Turno de los compañeros", i: "Alta" }
+        ],
+        technique: ["Pasos cortos al llegar a cada cono", "Cadera baja en los cambios", "Mirada al frente todo el recorrido"],
+        errors: ["Cortar camino por dentro del cuadrado", "Cruzar los pies en el lateral", "Pararse en cada cono"],
+        corrections: ["Pasar por afuera de los conos", "«Pies que no se tocan»", "Cambiar de desplazamiento con el pie de afuera"],
+        variants: ["Con salida a la señal hacia cualquier cono", "Cambiando el sentido a la palmada"],
+        progressions: ["Cambio de sentido a la palmada", "Cuadrado de 5 m"],
+        regressions: ["Todo caminando rápido", "Solo adelante y lateral"],
+        board: {
+            id: "pfv-cuadrado-agilidad",
+            title: "Cuadrado de agilidad",
+            intro: "Cuatro conos; un desplazamiento por lado.",
+            spec: S({ o1: O("1", 9, 9.5) }, [
+                { name: "Adelante", note: "Carrera hacia adelante.", strokes: [["cut", "o1", [5, 9.5]]] },
+                { name: "Lateral", note: "Desplazamiento defensivo.", strokes: [["move", "o1", [5, 5.5]]] },
+                { name: "Hacia atrás", note: "Carrera hacia atrás.", strokes: [["move", "o1", [9, 5.5]]] },
+                { name: "Lateral y cierre", note: "Desplazamiento lateral hasta el inicio.", strokes: [["move", "o1", [9, 9.5]]] }
+            ], { cones: [[9, 9.5], [5, 9.5], [5, 5.5], [9, 5.5]] })
+        }
+    });
+
+    add({
+        id: "pfv-par-impar",
+        name: "Par o impar: decidir y salir",
+        short: "Reacción a una consigna y aceleración de 10 m",
+        caps: ["reaccion", "velocidad", "agilidad"], mode: "parejas", equip: [],
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 30, minutes: [5, 7],
+        players: "En parejas",
+        space: "Media cancha",
+        objective: "Acelerar después de una decisión: hay que pensar si el número es par o impar y saber si toca escapar o atrapar.",
+        organization: "Parejas enfrentadas a 1 m sobre la línea central del ancho de la media cancha (de banda a banda), una fila son «pares» y la otra «impares». Cada uno tiene su línea de salvación a 8 m detrás.",
+        development: "El entrenador dice un número (o hace una cuenta simple para los más grandes: «3 más 4»). Si es par, los pares escapan hacia su línea y los impares los persiguen; si es impar, al revés. Hay que tocar al rival antes de que llegue a su línea. Vuelta caminando.",
+        dose: { r: "8 a 10 salidas", s: "1", rec: "30 s (vuelta caminando)", i: "Alta" },
+        loads: [
+            { a: "U9 U11", r: "6 salidas, números del 1 al 10", s: "1", rec: "30 s", i: "Moderada a alta", n: "Línea de salvación a 6 m." },
+            { a: "U13 U15", r: "8 salidas, sumas simples", s: "1", rec: "30 s", i: "Alta" },
+            { a: "U17 Mayores", r: "10 salidas, desde posición defensiva o sentados", s: "1", rec: "30 s", i: "Alta" }
+        ],
+        technique: ["Posición atlética y peso adelante antes de la señal", "Giro rápido de cadera para escapar", "Primeros pasos cortos y potentes"],
+        errors: ["Salir antes de entender la consigna", "Girar en dos tiempos", "Empujar al rival"],
+        corrections: ["Escuchar hasta el final", "Girar abriendo el pie hacia la línea", "Tocar con la mano abierta en la espalda"],
+        variants: ["Desde sentados o boca abajo", "Con colores en lugar de números"],
+        progressions: ["Cuentas más difíciles", "Salidas desde posiciones bajas"],
+        regressions: ["Números del 1 al 4", "Distancia más corta"],
+        board: {
+            id: "pfv-par-impar",
+            title: "Par o impar",
+            intro: "Parejas enfrentadas en el centro de la media cancha.",
+            spec: S({ c: T.coach(7, 14), o1: O("1", 8, 4), x1: D("1", 6.4, 4), o2: O("2", 8, 9), x2: D("2", 6.4, 9) }, [
+                { name: "Señal", note: "Azules = pares, rojos = impares. El entrenador dice un número. Ejemplo: «4», par." },
+                { name: "Escapar y atrapar", note: "Los pares escapan hacia su línea; los impares persiguen.", strokes: [["cut", "o1", [13.5, 4]], ["cut", "x1", [12.6, 4]], ["cut", "o2", [13.5, 9]], ["cut", "x2", [12.6, 9]]] }
+            ])
+        }
+    });
+
+    add({
+        id: "pfv-cambios-ritmo",
+        name: "Cambios de ritmo: rápido, suave, rápido",
+        short: "Acelerar y volver a acelerar, como en una transición",
+        caps: ["velocidad", "resistencia"], mode: "grupal", equip: ["conos"],
+        materialsText: "6 conos chicos",
+        ages: "U13 U15 U17 Mayores", level: "Intermedio", min: 2, max: 30, minutes: [6, 8],
+        players: "Tres filas en la línea de fondo",
+        space: "Cancha completa (largo)",
+        objective: "Aprender a acelerar, relajarse sin frenar y volver a acelerar, una habilidad clave para cortar y en los contraataques.",
+        organization: "Tres carriles a lo largo de la cancha, con conos en la línea de tiro libre, la línea central y la línea de tiro libre contraria.",
+        development: "Del fondo al primer cono, aceleración fuerte. Del primer cono a la línea central, ritmo suave sin frenar (dejar correr). De la central al último cono, nueva aceleración fuerte. Frenar en varios pasos y volver caminando por la banda.",
+        dose: { r: "4 a 6 pasadas", s: "1", rec: "60 a 90 s (vuelta caminando)", i: "Alta" },
+        loads: [
+            { a: "U13 U15", r: "4 pasadas", s: "1", rec: "90 s", i: "Moderada a alta", n: "La segunda aceleración al 80 %." },
+            { a: "U17 Mayores", r: "6 pasadas", s: "1", rec: "60 a 90 s", i: "Alta" }
+        ],
+        technique: ["En el tramo suave, relajar brazos sin perder la postura", "Volver a acelerar con pasos cortos y brazos fuertes", "Frenar en varios pasos"],
+        errors: ["Frenar en el tramo suave", "No volver a acelerar de verdad", "Frenar de golpe al final"],
+        corrections: ["«Dejar correr» en el tramo suave", "Marcar el cambio con un golpe de brazos", "Frenar en 5 a 6 pasos"],
+        variants: ["Los cambios a la palmada, sin conos", "Con pelota de tenis: pase al compañero en el tramo suave"],
+        progressions: ["Cambios a la palmada", "Dos tramos rápidos y dos suaves"],
+        regressions: ["Solo un cambio de ritmo", "Media cancha"],
+        board: {
+            id: "pfv-cambios-ritmo",
+            title: "Rápido, suave, rápido",
+            intro: "Tres carriles a lo largo de la cancha.",
+            spec: S({ o1: O("1", 0.6, 4), o2: O("2", 0.6, 7.5), o3: O("3", 0.6, 11) }, [
+                { name: "Rápido", note: "Aceleración fuerte hasta el tiro libre.", strokes: [["cut", "o1", [5.8, 4]], ["cut", "o2", [5.8, 7.5]], ["cut", "o3", [5.8, 11]]], texts: [{ x: 3, y: 13.6, text: "rápido", size: "s" }] },
+                { name: "Suave", note: "Ritmo suave sin frenar hasta la línea central.", strokes: [["move", "o1", [14, 4]], ["move", "o2", [14, 7.5]], ["move", "o3", [14, 11]]], texts: [{ x: 10, y: 13.6, text: "suave", size: "s" }] },
+                { name: "Rápido otra vez", note: "Nueva aceleración hasta el tiro libre contrario.", strokes: [["cut", "o1", [22.2, 4]], ["cut", "o2", [22.2, 7.5]], ["cut", "o3", [22.2, 11]]], texts: [{ x: 18, y: 13.6, text: "rápido", size: "s" }] }
+            ], { view: FULL, cones: [[5.8, 2.6], [14, 2.6], [22.2, 2.6], [5.8, 12.4], [14, 12.4], [22.2, 12.4]] })
+        }
+    });
+
+    add({
+        id: "pfv-trasladar-pelotas",
+        name: "Trasladar pelotas de tenis entre tortugas",
+        short: "Carrera de ida y vuelta con frenos y agachadas",
+        caps: ["agilidad", "velocidad", "resistencia"], mode: "grupal", equip: ["tortugas", "pelotas"],
+        materialsText: "4 conos tortuga y 3 pelotas de tenis por fila",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 24, minutes: [5, 7],
+        players: "Filas de 3 o 4 (relevos)",
+        space: "Carriles de 10 m",
+        objective: "Trabajar frenos, agachadas y arranques en un juego de relevos, con distancias cortas y pausas naturales.",
+        organization: "Por carril: una tortuga de salida y tres tortugas a 4, 6 y 8 m, con una pelota de tenis apoyada en cada una. La fila detrás de la tortuga de salida.",
+        development: "El primero sale, busca la pelota de la tortuga más cercana y la deja en la de salida; vuelve por la siguiente y luego por la última. Cuando están las tres en la salida, sale el siguiente y las devuelve a su lugar, una por una. Gana el equipo que completa primero las pasadas de todos.",
+        dose: { r: "1 a 2 turnos por jugador", s: "2 a 3", rec: "60 s entre rondas", i: "Moderada a alta" },
+        loads: [
+            { a: "U9 U11", r: "1 turno por jugador, tortugas a 3, 5 y 7 m", s: "2", rec: "60 s", i: "Moderada", n: "Como juego de relevos." },
+            { a: "U13 U15", r: "1 a 2 turnos", s: "3", rec: "60 s", i: "Moderada a alta" },
+            { a: "U17 Mayores", r: "2 turnos, dejando la pelota con la mano débil", s: "3", rec: "60 s", i: "Alta" }
+        ],
+        technique: ["Frenar bajando la cadera antes de agacharse", "Apoyar la pelota, no tirarla", "Girar abriendo el pie hacia la salida"],
+        errors: ["Tirar la pelota desde lejos", "Agacharse con las piernas rectas", "Frenar con un solo paso brusco"],
+        corrections: ["La pelota tiene que quedar quieta sobre la tortuga", "«Bajá con las piernas»", "Pasos cortos para frenar"],
+        variants: ["Llevar la pelota con la mano débil", "Hacia atrás en la vuelta"],
+        progressions: ["Distancias más largas", "Cuatro tortugas"],
+        regressions: ["Dos tortugas", "Sin competencia"],
+        board: {
+            id: "pfv-trasladar-pelotas",
+            title: "Trasladar pelotas de tenis",
+            intro: "Una tortuga de salida y tres con pelotas a 4, 6 y 8 m.",
+            spec: S({ o1: O("1", 1.2, 5), o2: O("2", 1.2, 10) }, [
+                { name: "Primera pelota", note: "Busca la pelota de la tortuga más cercana.", strokes: [["cut", "o1", [5.2, 5]], ["cut", "o2", [5.2, 10]]] },
+                { name: "Dejarla en la salida", note: "Vuelve y la apoya en la tortuga de salida.", strokes: [["move", "o1", [1.8, 5]], ["move", "o2", [1.8, 10]]] },
+                { name: "Siguiente", note: "Sale por la segunda pelota.", strokes: [["cut", "o1", [7.2, 5]], ["cut", "o2", [7.2, 10]]] }
+            ], { gear: [G.marker(2, 5.6, "blanco"), G.marker(5.2, 5.6, "naranja"), G.marker(7.2, 5.6, "naranja"), G.marker(9.2, 5.6, "naranja"), G.marker(2, 10.6, "blanco"), G.marker(5.2, 10.6, "verde"), G.marker(7.2, 10.6, "verde"), G.marker(9.2, 10.6, "verde"), G.tball(5.2, 5.9), G.tball(7.2, 5.9), G.tball(9.2, 5.9), G.tball(5.2, 10.9), G.tball(7.2, 10.9), G.tball(9.2, 10.9)] })
+        }
+    });
+
+    add({
+        id: "pfv-cortar-pelota",
+        name: "Cortar la pelota que rueda",
+        short: "Reacción visual y desplazamiento lateral rápido",
+        caps: ["reaccion", "agilidad", "velocidad"], mode: "parejas", equip: ["pelotas"],
+        materialsText: "Una pelota de tenis por pareja",
+        ages: "U9 U11 U13 U15 U17 Mayores", level: "Inicial", min: 2, max: 30, minutes: [4, 6],
+        players: "En parejas",
+        space: "Carriles de 6 m de ancho",
+        objective: "Reaccionar a un estímulo visual y desplazarse lateralmente rápido para interceptar, como al cortar una línea de pase.",
+        organization: "Un jugador en posición defensiva en el centro de un carril de 6 m de ancho. El compañero, a 4 m enfrente, con una pelota de tenis.",
+        development: "El compañero hace rodar la pelota por el piso hacia uno de los costados del carril. El defensor se desplaza (lateral o con carrera cruzada) y la ataja antes de que salga del carril, se la devuelve y vuelve al centro. 6 pelotas y cambio de rol. El compañero puede amagar antes de soltar.",
+        dose: { r: "6 pelotas por rol", s: "2 a 3", rec: "Cambio de rol", i: "Moderada a alta" },
+        loads: [
+            { a: "U9 U11", r: "5 pelotas por rol, rodando lento", s: "2", rec: "Cambio de rol", i: "Moderada", n: "Sin amagues." },
+            { a: "U13 U15", r: "6 por rol con amagues", s: "3", rec: "Cambio de rol", i: "Moderada a alta" },
+            { a: "U17 Mayores", r: "8 por rol, carril de 7 m", s: "3", rec: "Cambio de rol", i: "Alta" }
+        ],
+        technique: ["Posición defensiva con pies activos", "Primer paso hacia la pelota con el pie del lado", "Bajar con las piernas para atajar"],
+        errors: ["Salir antes de que se suelte la pelota", "Agacharse doblando la espalda", "Quedarse en el lugar después de atajar"],
+        corrections: ["Mirar la mano del compañero", "Atajar con las rodillas flexionadas", "Volver al centro enseguida"],
+        variants: ["Atajar con la mano débil", "Dos pelotas seguidas"],
+        progressions: ["Amagues", "Carril más ancho"],
+        regressions: ["Pelota más lenta", "Avisando el lado"],
+        board: {
+            id: "pfv-cortar-pelota",
+            title: "Cortar la pelota que rueda",
+            intro: "El compañero hace rodar la pelota hacia un costado del carril.",
+            spec: S({ x1: D("1", 9, 7.5), o1: O("2", 5, 7.5) }, [
+                { name: "Organización", note: "Defensor en el centro del carril; compañero enfrente con la pelota.", gear: [G.tball(5.3, 7.5)] },
+                { name: "Rueda la pelota", note: "La pelota rueda hacia un costado.", strokes: [["cut", [5.3, 7.5], [8.6, 10.2]]], gear: [G.tball(8.6, 10.2)] },
+                { name: "Desplazamiento y atajada", note: "El defensor se desplaza y la ataja antes de que salga del carril.", strokes: [["move", "x1", [9, 10.2]]], gear: [G.tball(8.6, 10.2)] }
+            ], { cones: [[9, 4.5], [9, 10.5]] })
+        }
+    });
+
+    add({
+        id: "pfv-salida-pase",
+        name: "Pase de pelota de tenis y sprint al lugar libre",
+        short: "Pasar, arrancar y llegar: velocidad con tarea",
+        caps: ["velocidad", "coordinacion", "reaccion"], mode: "grupal", equip: ["pelotas", "conos"],
+        materialsText: "Una pelota de tenis y 3 conos chicos por grupo",
+        ages: "U11 U13 U15 U17 Mayores", level: "Intermedio", min: 3, max: 18, minutes: [5, 7],
+        players: "Grupos de 3",
+        space: "Triángulos de 6 m de lado",
+        objective: "Arrancar justo después de una acción con las manos, como al pasar y cortar, manteniendo la velocidad de salida.",
+        organization: "Tres conos en triángulo (6 m de lado). Un jugador en cada cono, uno con la pelota de tenis.",
+        development: "El que tiene la pelota se la pasa (con pique o por arriba) a un compañero y sale corriendo a ocupar el lugar de ese compañero. El que recibe pasa al tercero y sale a ocupar su lugar. Ritmo alto, pases cortos y precisos. 30 segundos por serie.",
+        dose: { t: "30 s", s: "4 a 6", rec: "30 s", i: "Moderada a alta" },
+        loads: [
+            { a: "U11 U13", t: "20 s, pases con pique", s: "4", rec: "40 s", i: "Moderada" },
+            { a: "U15 U17 Mayores", t: "30 s, pases directos", s: "5 a 6", rec: "30 s", i: "Alta" }
+        ],
+        technique: ["Salir en el mismo momento en que se suelta la pelota", "Primeros pasos cortos", "Recibir con las manos listas y los pies en movimiento"],
+        errors: ["Mirar el pase en lugar de salir", "Pases fuertes que no se pueden atrapar", "Frenar al llegar al cono"],
+        corrections: ["«Pasás y salís»", "Pases suaves y al pecho", "Llegar con pasos cortos, listo para recibir"],
+        variants: ["Cuatro jugadores en un cuadrado", "Pase solo con la mano débil"],
+        progressions: ["Triángulo más grande", "Dos pelotas"],
+        regressions: ["Caminando rápido", "Pases con pique"],
+        board: {
+            id: "pfv-salida-pase",
+            title: "Pase y sprint",
+            intro: "Tres jugadores en triángulo; pase y carrera al lugar del receptor.",
+            spec: S({ o1: O("1", 9, 4.5), o2: O("2", 3.8, 7.5), o3: O("3", 9, 10.5) }, [
+                { name: "Organización", note: "Un jugador en cada cono; el 1 tiene la pelota.", gear: [G.tball(9.4, 4.5)] },
+                { name: "Pase y salida", note: "El 1 pasa al 2 y sale a ocupar su lugar.", strokes: [["pass", [8.6, 4.8], [4.3, 7.3]], ["cut", "o1", [4.6, 8.2]]], gear: [G.tball(4.2, 7.5)] },
+                { name: "Sigue la rueda", note: "El 2 pasa al 3 y sale a ocupar su lugar.", strokes: [["pass", [4.3, 7.7], [8.6, 10.2]], ["cut", "o2", [8.3, 10.5]]], gear: [G.tball(9.4, 10.5)] }
+            ], { cones: [[9, 4.5], [3.8, 7.5], [9, 10.5]] })
+        }
+    });
+
     return P.library({
         id: "pf-velocidad",
         category: "velocidad",
