@@ -92,7 +92,9 @@
             '<p class="ac-subtitle">Ejercicios para preparar físicamente a jugadores de básquet, de U9 a mayores. Cada uno tiene su ficha con la carga adaptada a cada categoría, y se añade al entrenamiento igual que un ejercicio técnico.</p>' +
             '<p class="pf-stats"><span><strong>' + c.total + "</strong> ejercicios</span><span><strong>" + c.sinMateriales + "</strong> sin materiales</span><span><strong>" + c.conPizarra + "</strong> con pizarra</span>" +
             (c.conVideo ? "<span><strong>" + c.conVideo + "</strong> con video</span>" : "") + "</p>" +
-            (host.openTechnical ? '<p class="exl-crosslink"><button type="button" class="tb-btn tb-btn--small" data-x="technical">Ir a la biblioteca de ejercicios técnicos</button></p>' : "") +
+            '<p class="exl-crosslink">' +
+            (host.openTechnical ? '<button type="button" class="tb-btn tb-btn--small" data-x="technical">Ir a la biblioteca de ejercicios técnicos</button>' : "") +
+            (host.openResults ? '<button type="button" class="tb-btn tb-btn--small" data-x="results">Resultados de los tests</button>' : "") + "</p>" +
             "</header>" +
             '<nav class="pf-cats" aria-label="Categorías"><button type="button" class="pf-cat' + (!f.categoria ? " is-on" : "") + '" data-cat="" aria-pressed="' + (!f.categoria ? "true" : "false") + '" style="--pf-c:#8a97b1">' +
             '<strong>Todas</strong><span>' + c.total + " ejercicios</span></button>" +
@@ -179,6 +181,8 @@
             if (act === "clear") {
                 state.filters = {};
                 render(container, host, {});
+            } else if (act === "results" && host.openResults) {
+                host.openResults();
             } else if (act === "technical" && host.openTechnical) {
                 host.openTechnical();
             } else if (act === "fav" && it) {

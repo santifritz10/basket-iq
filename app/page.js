@@ -51,14 +51,14 @@ export default async function HomePage() {
       <Script src="/assets/js/drill-templates.js?v=20261129a" strategy="afterInteractive" />
       <Script src="/assets/js/modal-kit.js?v=20261201sc" strategy="afterInteractive" />
       <Script src="/assets/js/exercises.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/training-lab-core.js?v=20261216pf2" strategy="afterInteractive" />
+      <Script src="/assets/js/training-lab-core.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/training-pdf.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/training-lab.js?v=20261216pf2" strategy="afterInteractive" />
+      <Script src="/assets/js/training-lab.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/season-lab-core.js?v=20261204e5" strategy="afterInteractive" />
       <Script src="/assets/js/dashboard-core.js?v=20261207a1" strategy="afterInteractive" />
       <Script src="/assets/js/season-lab-export.js?v=20261204e5" strategy="afterInteractive" />
       <Script src="/assets/js/season-lab.js?v=20261204e5" strategy="afterInteractive" />
-      <Script src="/assets/js/exercise-ficha.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/exercise-ficha.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/assistant-bridge.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/challenges.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/zona-2-3.js?v=20261128y" strategy="afterInteractive" />
@@ -91,19 +91,21 @@ export default async function HomePage() {
       <Script src="/assets/js/academy-content/biblioteca-poste.js?v=20261129e" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/biblioteca-defensa.js?v=20261129f" strategy="afterInteractive" />
       <Script src="/assets/js/academy-content/biblioteca-rebote.js?v=20261129g" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-core.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-core.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-activacion.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-entrada-calor.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-propiocepcion.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-fuerza.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-velocidad.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-content/pf-evaluacion.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/physical-content/pf-videos.js?v=20261216pf1" strategy="afterInteractive" />
-      <Script src="/assets/js/physical-library.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-library.js?v=20261217pf3" strategy="afterInteractive" />
+      <Script src="/assets/js/physical-tests.js?v=20261217pf3" strategy="afterInteractive" />
       <Script src="/assets/js/fundamentos-academy.js?v=20261130e6" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-media.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-catalog.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-lab.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/main.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/main.js?v=20261217pf3" strategy="afterInteractive" />
       <Script id="legacy-toggle-sidebar" strategy="afterInteractive">
         {toggleSidebarScript}
       </Script>

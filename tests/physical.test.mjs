@@ -22,7 +22,7 @@ articles.forEach((a) => P.register(a));
 const items = P.collect(articles);
 
 // Pisos de la biblioteca: suben a medida que se suman ejercicios, nunca bajan.
-const FLOOR = { activacion: 15, "entrada-calor": 15, propiocepcion: 15, fuerza: 15, velocidad: 15 };
+const FLOOR = { activacion: 15, "entrada-calor": 15, propiocepcion: 15, fuerza: 15, velocidad: 15, evaluacion: 10 };
 
 test("cada categoría con contenido alcanza su piso de ejercicios", () => {
   const c = P.counts(items);
@@ -224,4 +224,67 @@ test("videos: solo los registrados y comprobados; cada uno apunta a su ejercicio
   }
   // Los videos de preparación física no se listan en Fundamentos.
   assert.ok(physVideos.every((v) => !Videos.VIDEOS.includes(v)));
+});
+
+test("Yo-Yo: el cronograma sigue la tabla de referencia (91 tramos, 3640 m) y la versión infantil usa 16 m", async () => {
+  const PT = (await import("../js/physical-tests.js")).default;
+  const s = PT.yoyoSchedule("ir1");
+  assert.equal(s.length, 91);
+  assert.equal(s[s.length - 1].cum, 3640);
+  assert.equal(s[0].label, "5.1");
+  assert.equal(s[0].kmh, 10);
+  assert.equal(s[10].cum, 440, "4 tramos a 10-13 km/h y 7 a 13,5-14 km/h hasta 440 m");
+  assert.equal(s[11].label, "14.1");
+  assert.equal(s[11].kmh, 14.5);
+  assert.equal(s[s.length - 1].label, "23.8");
+  assert.equal(s[s.length - 1].kmh, 19);
+  // 20 m a 10 km/h = 7,2 s; 10 s de recuperación entre tramos
+  assert.ok(Math.abs(s[0].legSec - 7.2) < 1e-9);
+  assert.ok(Math.abs(s[1].start - (s[0].end + 10)) < 1e-9);
+  const c = PT.yoyoSchedule("ir1c");
+  assert.equal(c[c.length - 1].cum, 91 * 32);
+  assert.equal(c[5].start, s[5].start, "mismos pitidos que el original");
+});
+
+test("Yo-Yo: estado y distancia registrada al salir por faltas o por retiro", async () => {
+  const PT = (await import("../js/physical-tests.js")).default;
+  const s = PT.yoyoSchedule("ir1");
+  assert.equal(PT.yoyoStateAt(s, 1).phase, "lead");
+  assert.equal(PT.yoyoStateAt(s, s[2].start + 0.5).phase, "ida");
+  assert.equal(PT.yoyoStateAt(s, s[2].turn + 0.5).phase, "vuelta");
+  assert.equal(PT.yoyoStateAt(s, s[2].end + 0.5).phase, "recuperacion");
+  // Segunda falta durante el tramo 3 (índice 2): cuenta hasta el tramo 2 (80 m).
+  assert.equal(PT.yoyoResultAt(s, s[2].turn + 0.5, "falta").cum, 80);
+  // Retiro durante la recuperación del tramo 3: el tramo 3 cuenta (120 m).
+  assert.equal(PT.yoyoResultAt(s, s[2].end + 0.5, "retiro").cum, 120);
+  assert.equal(PT.yoyoResultAt(s, s[0].start + 1, "falta").cum, 0);
+});
+
+test("tests: mejor intento, historial por jugador y planilla", async () => {
+  const PT = (await import("../js/physical-tests.js")).default;
+  assert.equal(PT.best([3.41, 3.38, null], "lower"), 3.38);
+  assert.equal(PT.best([20, 25], "higher"), 25);
+  assert.equal(PT.best([], "higher"), null);
+  const sessions = [
+    { testKey: "x", testName: "Sprint", date: "2026-03-01", unit: "s", entries: [{ name: "Ana", value: 3.6 }, { name: "Leo", value: 3.4 }] },
+    { testKey: "x", testName: "Sprint", date: "2026-06-01", unit: "s", entries: [{ name: "ana", value: 3.5 }] },
+    { testKey: "y", testName: "Otro", date: "2026-06-01", entries: [{ name: "Ana", value: 9 }] }
+  ];
+  const h = PT.history(sessions, "x");
+  assert.equal(h.length, 2);
+  assert.deepEqual(h[0].results.map((r) => r.value), [3.5, 3.6], "más reciente primero, mismo jugador sin importar mayúsculas");
+  assert.match(PT.csv(sessions), /Fecha;Test;Versión;Jugador/);
+  assert.deepEqual(PT.namesFromText("Ana\nLeo, ana;  Juan "), ["Ana", "Leo", "Juan"]);
+});
+
+test("cada test de la categoría Evaluaciones dice cómo se registra", () => {
+  const tests = items.filter((i) => i.ex.physical.category === "evaluacion");
+  assert.ok(tests.length >= 10);
+  for (const { key, ex, article } of tests) {
+    const t = ex.physical.test;
+    assert.ok(t && t.kind && t.unit && t.label && ["higher", "lower"].includes(t.better), key);
+    for (const r of ex.refs || []) assert.ok(article.sources.some((s) => s.id === r), key + " cita " + r);
+  }
+  assert.ok(tests.some((i) => i.ex.physical.test.kind === "yoyo" && i.ex.physical.test.version === "ir1"));
+  assert.ok(tests.some((i) => i.ex.physical.test.version === "ir1c"));
 });
