@@ -263,6 +263,7 @@
                 "<li>Entrada en calor de 10 minutos y los primeros niveles como práctica, si el grupo no conoce el test.</li>" +
                 "<li>Subí el volumen del celular (o conectalo a un parlante) y dejá la pantalla encendida.</li>" +
                 "<li>Un evaluador cada 4 o 5 jugadores, mirando las líneas.</li></ol>" +
+                '<p class="ac-muted">Sonidos: <strong>dos pitidos</strong> = arranca la ida (termina el descanso) o empieza el descanso; <strong>un pitido</strong> = giro en la línea C. Al subir de nivel, los dos pitidos de salida son más agudos.</p>' +
                 '<p class="ac-muted">' + esc(V.name) + ": " + sched.length + " tramos, de 10 a 19 km/h, hasta " + sched[sched.length - 1].cum + " m (" + fmtClock(total) + " si se completa).</p>" +
                 "</div><div class=\"pt-card\"><form class=\"pt-form\">" +
                 '<label class="pt-field"><span>Versión</span><select name="version">' + Object.keys(YOYO_VERSIONS).map(function (k) {
@@ -283,7 +284,7 @@
             });
             container.querySelector("[data-y=sound]").addEventListener("click", function () {
                 var a = Audio();
-                a.resume().then(function () { var t = a.now() + 0.05; a.beep(t); a.beep(t + 0.5); setTimeout(a.close, 1500); });
+                a.resume().then(function () { var t = a.now() + 0.05; a.beep(t, 1046, 0.13); a.beep(t + 0.22, 1046, 0.13); a.beep(t + 1, 1046, 0.2); setTimeout(a.close, 1500); });
             });
             container.querySelector("[data-y=back]").addEventListener("click", function () { host.openExercise(item.key); });
             form.addEventListener("submit", function (e) {
@@ -335,8 +336,15 @@
                     run.scheduledUpTo = id;
                     var at = run.t0 + ev[0];
                     var newLevel = ev[1] === "start" && (i === 0 || sched[i - 1].level !== s.level);
-                    run.audio.beep(at, newLevel ? 1318 : 1046, 0.2);
-                    if (newLevel && i > 0) run.audio.beep(at + 0.28, 1318, 0.12);
+                    var freq = newLevel ? 1318 : 1046;
+                    if (ev[1] === "turn") {
+                        run.audio.beep(at, freq, 0.2); // giro: un pitido
+                    } else {
+                        // Empieza el descanso (end) o termina y arranca la ida (start): dos pitidos.
+                        // El tiempo cuenta desde el primero.
+                        run.audio.beep(at, freq, 0.13);
+                        run.audio.beep(at + 0.22, freq, 0.13);
+                    }
                 });
             });
             // Cuenta regresiva inicial
