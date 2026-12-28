@@ -53,7 +53,7 @@ export default async function HomePage() {
       <Script src="/assets/js/print-doc.js?v=20261228a" strategy="afterInteractive" />
       <Script src="/assets/js/exercises.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/training-lab-core.js?v=20261217pf3" strategy="afterInteractive" />
-      <Script src="/assets/js/training-pdf.js?v=20261228b" strategy="afterInteractive" />
+      <Script src="/assets/js/training-pdf.js?v=20261228c" strategy="afterInteractive" />
       <Script src="/assets/js/training-lab.js?v=20261228b" strategy="afterInteractive" />
       <Script src="/assets/js/season-lab-core.js?v=20261204e5" strategy="afterInteractive" />
       <Script src="/assets/js/dashboard-core.js?v=20261207a1" strategy="afterInteractive" />
@@ -106,7 +106,7 @@ export default async function HomePage() {
       <Script src="/assets/js/tactical-media.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-catalog.js?v=20261128c" strategy="afterInteractive" />
       <Script src="/assets/js/tactical-lab.js?v=20261128c" strategy="afterInteractive" />
-      <Script src="/assets/js/main.js?v=20261228b" strategy="afterInteractive" />
+      <Script src="/assets/js/main.js?v=20261228c" strategy="afterInteractive" />
       <Script id="legacy-toggle-sidebar" strategy="afterInteractive">
         {toggleSidebarScript}
       </Script>

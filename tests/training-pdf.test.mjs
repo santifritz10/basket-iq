@@ -62,12 +62,12 @@ test("descarga: formato completo con todas las opciones", () => {
   assert.ok(html.includes("se muestran 2"));
 });
 
-test("descarga: la práctica trae solo nombre, tiempo, explicación y pizarra", () => {
+test("descarga: la práctica trae solo nombre, tiempo, explicación y pizarras", () => {
   const t = training();
   t.bloques[1].descripcion = academyText.replace("CONSIGNAS", "DESARROLLO\nPasar y correr a la otra fila\n\nMATERIALES\nDos balones\n\nCONSIGNAS");
   const html = P.build(t, {}, env);
-  for (const s of ["Pase en movimiento", "20 min", "Pasar y correr a la otra fila", "base64,AAA", "Trote y movilidad articular", "Hidratación"]) assert.ok(html.includes(s), "falta: " + s);
-  for (const s of ["Pasar y recibir en movimiento", "Mejorar el pase", "Dos balones", "Pie de pivote firme", "Con defensor pasivo", "Recibe parado", "Ojo con Juan", "Corregir la recepción", "Llevar pecheras", "Fuente: Basket Lab", "Dos filas en media cancha", "base64,BBB"]) assert.ok(!html.includes(s), "sobra: " + s);
+  for (const s of ["Pase en movimiento", "20 min", "Pasar y correr a la otra fila", "base64,AAA", "base64,BBB", "2. Final", "Trote y movilidad articular", "Hidratación"]) assert.ok(html.includes(s), "falta: " + s);
+  for (const s of ["Pasar y recibir en movimiento", "Mejorar el pase", "Dos balones", "Pie de pivote firme", "Con defensor pasivo", "Recibe parado", "Ojo con Juan", "Corregir la recepción", "Llevar pecheras", "Fuente: Basket Lab", "Dos filas en media cancha"]) assert.ok(!html.includes(s), "sobra: " + s);
   // Sin pizarra, la organización se suma a la explicación.
   assert.ok(P.build(t, { incluir: { pizarras: false } }, env).includes("Dos filas en media cancha"));
 });
