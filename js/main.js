@@ -1053,13 +1053,13 @@ function buildEntrenamientoPrintHtml(ent, opts) {
         generatedAt: formatFechaAR(new Date().toISOString()),
         describeConditions: window.BasketExercises ? window.BasketExercises.describeConditions : null,
         boardFrames: academyBoardFrames,
-        // Jugadas adjuntas en el formato corto: solo la posición inicial de cada una.
+        // Jugadas adjuntas en el formato corto: los pasos, sin descripción.
         playImages: function (b, width) {
             loadSavedPlaysFromStorage();
-            return (getBloquePlayIds(b) || []).map(function (id) {
+            return (getBloquePlayIds(b) || []).reduce(function (all, id) {
                 var play = savedPlays.find(function (p) { return String(p.id) === String(id); });
-                return play ? getPlayStepImages(play, width)[0] : "";
-            }).filter(Boolean);
+                return play ? all.concat(getPlayStepImages(play, width)) : all;
+            }, []);
         },
         playsHtml: function (b) { return buildBloquePlaysPrintHtml(getBloquePlayIds(b)); },
         exerciseFor: typeof opts.exerciseFor === "function" ? opts.exerciseFor : null,
@@ -1081,27 +1081,40 @@ function pdfBoardFramePicks(n, max) {
     return out.filter((v, i, a) => a.indexOf(v) === i);
 }
 
+/** Pasos que aportan algo: se saltea el que no tiene flechas y ubica a todos igual que el siguiente. */
+function usefulBoardPhases(phases) {
+    const layout = p => JSON.stringify((p.objects || []).map(o => [o.id, o.x, o.y]).sort());
+    return phases.map((_p, i) => i).filter(i => {
+        const next = phases[i + 1];
+        return !next || (phases[i].strokes || []).length > 0 || layout(phases[i]) !== layout(next);
+    });
+}
+
 /**
  * Fotogramas de la pizarra del ejercicio de la Academia (o de la variante elegida) para el documento.
  * Devuelve { title, total, frames: [{ n, src, name, note }], phases: [{ name, note }] } o null.
+ * max = "utiles": todos los pasos menos los que solo repiten la ubicación del siguiente, sin rótulo.
  */
 function academyBoardFrames(b, max, width) {
     var ref = b && b.academy_ref;
     var engine = getBoardEngine();
     if (!ref || !ref.board_id || !engine || !window.BasketAcademy) return null;
-    var art = window.BasketAcademy.get(ref.article_id);
+    // Los ejercicios de preparación física no están en BasketAcademy: se buscan en la biblioteca completa.
+    var art = window.BasketAcademy.get(ref.article_id) || getExercisesHost().articles().find(function (a) { return a.id === ref.article_id; });
     var def = art && (art.boards || []).find(function (x) { return x.id === ref.board_id; });
     if (!def) return null;
     try {
         var doc = window.BasketAcademy.boardFromSpec(def.spec, engine);
         // Secuencias largas: fotogramas representativos (inicio, intermedios y final) y la secuencia completa en texto.
-        var picks = pdfBoardFramePicks(doc.phases.length, max || 4);
+        var useful = max === "utiles";
+        var picks = useful ? usefulBoardPhases(doc.phases) : pdfBoardFramePicks(doc.phases.length, max || 4);
         return {
             title: def.title,
             total: doc.phases.length,
+            tall: !!(doc.view && doc.view.court === "full"),
             frames: picks.map(function (i) {
                 var ph = doc.phases[i];
-                return { n: i + 1, src: engine.renderPhaseImage(doc, i, { width: width || 900 }), name: ph.name || "", note: ph.note || "" };
+                return { n: i + 1, src: engine.renderPhaseImage(doc, i, { width: width || 900, label: useful ? false : undefined }), name: ph.name || "", note: ph.note || "" };
             }),
             phases: doc.phases.map(function (ph) { return { name: ph.name || "", note: ph.note || "" }; })
         };
