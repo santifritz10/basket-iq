@@ -2031,6 +2031,20 @@ body.app-body > .tb-modal,
     background: #1a1a1a;
 }
 
+/* Visor de documentos para imprimir (js/print-doc.js) */
+.bl-print-modal .bl-modal-body {
+    padding: 0;
+    overflow: hidden;
+}
+
+.bl-print-frame {
+    display: block;
+    width: 100%;
+    height: min(640px, calc(100dvh - 210px));
+    border: 0;
+    background: #fff;
+}
+
 .bl-modal-foot[hidden] {
     display: none;
 }

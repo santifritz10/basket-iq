@@ -2469,14 +2469,6 @@
             return false;
         }
     }
-    function openDocument(html) {
-        var w = root.open("", "_blank");
-        if (!w) { toast("Tu navegador bloqueó la ventana del documento. Permití las ventanas emergentes para este sitio y volvé a intentar."); return false; }
-        w.document.open();
-        w.document.write(html);
-        w.document.close();
-        return true;
-    }
 
     function downloadModal(plan, cicloId) {
         if (!X()) { toast("Las descargas no se pudieron cargar. Recargá la página."); return; }
@@ -2557,7 +2549,7 @@
                 saveDlPrefs(prefs);
                 var html = X().documentHtml(plan, a, trainings, Object.assign({ incluir: prefs.doc, preview: !!preview, coach: host.coach ? host.coach() : "" }, common));
                 if (!preview) m.close("ok");
-                openDocument(html);
+                root.BasketPrintDoc.open(html);
                 return;
             }
             if (state.formato === "calendario") {

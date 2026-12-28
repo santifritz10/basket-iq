@@ -1115,7 +1115,7 @@
                     return '<label class="trl-path"><input type="radio" name="formato" value="' + k + '"' + (state.formato === k ? " checked" : "") + "><span><strong>" + esc(P.FORMATS[k].label) + (k === "completo" ? ' <em class="trl-dl-main">Principal</em>' : "") + "</strong><small>" + esc(P.FORMATS[k].hint) + "</small></span></label>";
                 }).join("") + "</fieldset>" +
                 '<fieldset class="trl-dl-opts"><legend>Incluir</legend><div class="trl-dl-list"></div></fieldset>' +
-                '<p class="ac-muted trl-dl-note">Se abre el documento y el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>. Si tu navegador bloquea ventanas emergentes, permitilas para este sitio.</p></form>',
+                '<p class="ac-muted trl-dl-note">Se abre el documento y el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>.</p></form>',
             footer: '<button type="button" class="tb-btn" data-modal-close>Cancelar</button><button type="button" class="tb-btn" data-dl-preview>' + icon("eye") + 'Vista previa</button><button type="button" class="tb-btn tb-btn--accent" data-ok>' + icon("download") + "Descargar</button>",
             className: "trl-modal",
             initialFocus: 'input[name="formato"]:checked'
