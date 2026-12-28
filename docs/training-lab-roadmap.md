@@ -255,7 +255,7 @@ Las plantillas viven en un tipo de dato propio (`training_templates`, clave loca
 - **Sin migración:** el blob crece con cada entrenamiento. Con cientos de sesiones conviene pasar a una tabla `trainings` por fila (ver fase 7).
 - **Biblioteca sin "trabajo por jugador":** las condiciones son de la sesión, no del equipo.
 - **Plantillas sin migración:** hasta correr 017 quedan solo en el dispositivo; si el usuario cambia de navegador no las ve.
-- **Descarga:** depende del diálogo de impresión del navegador y de que permita ventanas emergentes. No hay archivo .pdf generado en el servidor.
+- **Descarga:** depende del diálogo de impresión del navegador, que se lanza desde un visor dentro de la app (`js/print-doc.js`, sin ventanas emergentes en computadora). No hay archivo .pdf generado en el servidor.
 - **Historial:** filtra por período, equipo y contenido; el filtro por objetivo queda para la fase 7 (los objetivos son texto libre y no hay todavía una clasificación confiable).
 - **Arrastrar en el calendario:** usa arrastre nativo del navegador, que en pantallas táctiles no siempre funciona. Para eso está "Cambiar fecha".
 - **Modo cancha:** el tiempo en segundo plano depende del navegador; el cronómetro se recalcula al volver pero no avisa con la pantalla apagada. Wake Lock y vibración no existen en todos los navegadores (Safari iOS no vibra). Sin modo offline completo (ver la copia sin conexión de la fase 8).

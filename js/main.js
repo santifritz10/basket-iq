@@ -1115,14 +1115,7 @@ function printEntrenamiento(entrenamientoId, opts) {
 
 function printEntrenamientoRecord(ent, opts) {
     const html = buildEntrenamientoPrintHtml(ent, opts);
-    const w = window.open("", "_blank");
-    if (!w) {
-        alert("Permití ventanas emergentes para descargar el entrenamiento.");
-        return;
-    }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+    window.BasketPrintDoc.open(html);
 }
 
 function buildPlayPrintHtml(play) {
@@ -1228,14 +1221,7 @@ function printPlayPdf(playId) {
 
 function printPlayRecord(play) {
     const html = buildPlayPrintHtml(play);
-    const w = window.open("", "_blank");
-    if (!w) {
-        alert("Permití ventanas emergentes para descargar la jugada.");
-        return;
-    }
-    w.document.open();
-    w.document.write(html);
-    w.document.close();
+    window.BasketPrintDoc.open(html);
 }
 
 /**
