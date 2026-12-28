@@ -620,7 +620,7 @@
             ".pr-text p{margin:0 0 3px}",
             ".pr-title{display:flex;justify-content:space-between;gap:10px;margin:0 0 3px;font-size:14px}",
             ".pr-min{flex:0 0 auto;color:var(--deep)}",
-            ".pr-boards{flex:0 0 168px;display:grid;gap:6px}",
+            ".pr-boards{flex:0 0 156px;display:grid;gap:6px}",
             ".pr-boards img{display:block;width:100%;height:auto;border-radius:4px}",
             // La pizarra de la app trae un marco oscuro: se recorta para que la cancha se vea más grande.
             ".pr-board{overflow:hidden;border-radius:4px}.pr-board img{width:112%;max-width:none;margin:-6% -6% 0}",
