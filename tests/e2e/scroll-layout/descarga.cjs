@@ -21,12 +21,12 @@ window.print = function () { (top.__prints = top.__prints || []).push(document.t
   await page.locator("[data-pdf]").first().click();
   await page.locator(".trl-modal [data-ok]").click();
   const doc = page.frameLocator(".bl-print-frame");
-  await doc.locator(".ex").first().waitFor();
+  await doc.locator(".pr").first().waitFor();
   await page.waitForTimeout(600);
   const s = await page.evaluate(() => ({ prints: window.__prints || [], opened: window.__opened || 0, title: document.title }));
   check("Descargar muestra el documento y abre la impresión una vez, sin ventana nueva", s.prints.length === 1 && !s.opened, s);
   check("El título propone el nombre del PDF", s.title.includes(T.nombre), s.title);
-  check("El documento tiene los ejercicios", (await doc.locator(".ex").count()) === T.bloques.length + 3);
+  check("El documento tiene los ejercicios", (await doc.locator(".pr").count()) === T.bloques.length + 3);
   if (OUT) await page.screenshot({ path: OUT + "/visor-descarga.png" });
   await page.locator("[data-print-now]").click();
   check("«Imprimir o guardar» vuelve a imprimir el documento", (await page.evaluate(() => window.__prints)).length === 2);
@@ -38,7 +38,7 @@ window.print = function () { (top.__prints = top.__prints || []).push(document.t
   // Vista previa: no imprime sola.
   await page.locator("[data-pdf]").first().click();
   await page.locator("[data-dl-preview]").click();
-  await doc.locator(".ex").first().waitFor();
+  await doc.locator(".pr").first().waitFor();
   await page.waitForTimeout(400);
   check("Vista previa no imprime sola", (await page.evaluate(() => window.__prints)).length === 2);
   check("Sin errores en la página", !errors.length, errors);

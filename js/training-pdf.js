@@ -1,8 +1,9 @@
 /*
  * Basket Lab · Training Lab — documento para descargar (window.BasketTrainingPdf)
  *
- * Arma el HTML imprimible de un entrenamiento en tres formatos:
- *   "completo"  Entrenamiento completo (el principal; conserva lo que ya exportaba el planificador)
+ * Arma el HTML imprimible de un entrenamiento en cuatro formatos:
+ *   "practica"  Práctica (el principal): nombre, tiempo, explicación y pizarra inicial de cada ejercicio
+ *   "completo"  Con todo el detalle: la ficha entera de cada ejercicio
  *   "resumen"   Resumen de cancha: una o dos hojas para tener a mano
  *   "informe"   Informe técnico: planificación, distribución y contenidos; la evaluación
  *               posterior y la duración real figuran como pendientes hasta que existan
@@ -26,7 +27,8 @@
     "use strict";
 
     var FORMATS = {
-        completo: { label: "Entrenamiento completo", hint: "Cada ejercicio con su explicación, organización, consignas, pizarras y observaciones." },
+        practica: { label: "Práctica", hint: "Corto, para imprimir: nombre, tiempo, explicación y pizarra de cada ejercicio." },
+        completo: { label: "Con todo el detalle", hint: "Cada ejercicio con su explicación, organización, consignas, pizarras y observaciones." },
         resumen: { label: "Resumen de cancha", hint: "Una o dos hojas: horarios, ejercicios y consignas principales." },
         informe: { label: "Informe técnico", hint: "Planificación, distribución del tiempo y contenidos. La evaluación queda pendiente si todavía no existe." }
     };
@@ -45,13 +47,14 @@
 
     // Qué opciones tienen sentido en cada formato y su valor inicial.
     var FORMAT_OPTIONS = {
+        practica: { pizarras: true, observaciones: false },
         completo: { pizarras: true, correcciones: true, variantes: true, observaciones: true, analisis: false, evaluacion: true },
         resumen: { pizarras: false, observaciones: true },
         informe: { observaciones: true }
     };
 
     function defaults(format) {
-        return Object.assign({}, FORMAT_OPTIONS[format] || FORMAT_OPTIONS.completo);
+        return Object.assign({}, FORMAT_OPTIONS[format] || FORMAT_OPTIONS.practica);
     }
 
     /** Opciones efectivas: solo las que aplican al formato, con sus valores por defecto. */
@@ -136,7 +139,7 @@
     function build(ent, opts, env) {
         opts = opts || {};
         env = env || {};
-        var format = FORMATS[opts.formato] ? opts.formato : "completo";
+        var format = FORMATS[opts.formato] ? opts.formato : "practica";
         var inc = resolveOptions(format, opts.incluir);
         var Core = env.Core;
         var esc = env.esc || function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
@@ -346,6 +349,50 @@
                 (mats.length ? '<p class="kv"><strong>Materiales:</strong> ' + esc(mats.join(" · ")) + "</p>" : "");
         }
 
+        // ---------- formato práctica ----------
+        /**
+         * Solo la explicación. La ubicación inicial la muestra la pizarra; si no hay, se suma la
+         * organización para que se entienda cómo se arranca.
+         */
+        function shortText(b, hasBoard) {
+            var snap = parseSnapshot(b.descripcion);
+            if (!snap.estructurado) return snap.texto;
+            var out = hasBoard ? [] : list(snap.organizacion);
+            out = out.concat(list(snap.desarrollo), list(snap.adaptacion));
+            return out.length ? out : list(snap.organizacion).concat(snap.texto);
+        }
+
+        function planPractica() {
+            var n = 0, last = null;
+            return items.map(function (b) {
+                var sec = sectionOf[String(b.id)];
+                var head = "";
+                if (sec && sec !== last) {
+                    last = sec;
+                    head = '<h2 class="sec"><span class="dot" style="background:' + sectionColor(sec) + '"></span>' + esc(sec.section.nombre) + '<span class="sec-meta">' + sec.minutes + " min</span></h2>";
+                }
+                var min = (Number(b.duracion_minutos) || 0) + " min";
+                if (isPause(b)) return head + '<div class="pause"><strong>' + esc(b.titulo || "Pausa") + "</strong><span>" + min + "</span></div>";
+                n++;
+                var imgs = [];
+                if (inc.pizarras) {
+                    var bf = env.boardFrames ? env.boardFrames(b, 1, 640) : null;
+                    if (bf && bf.frames && bf.frames.length) imgs.push('<div class="pr-board"><img src="' + bf.frames[0].src + '" alt="Pizarra del ejercicio" /></div>');
+                    (env.playImages ? env.playImages(b, 640) : []).forEach(function (src) { imgs.push('<img src="' + src + '" alt="Jugada adjunta" />'); });
+                }
+                var variant = b.academy_ref && b.academy_ref.variant_label && !b.academy_ref.adaptation_id ? b.academy_ref.variant_label : "";
+                var obs = inc.observaciones ? String(b.observaciones || "").trim() : "";
+                return head + '<article class="pr">' +
+                    '<div class="pr-text"><h3 class="pr-title"><span>' + n + ". " + esc(b.titulo || "Sin título") + '</span><span class="pr-min">' + min + "</span></h3>" +
+                    (variant ? '<p class="variant">' + esc(variant) + "</p>" : "") +
+                    (loadShort(b.carga) ? '<p class="variant">' + esc(loadShort(b.carga)) + "</p>" : "") +
+                    shortText(b, imgs.length > 0).map(function (x) { return '<p class="pre">' + esc(x) + "</p>"; }).join("") +
+                    (obs ? '<p class="sum-obs">' + esc(obs) + "</p>" : "") + "</div>" +
+                    (imgs.length ? '<div class="pr-boards">' + imgs.join("") + "</div>" : "") +
+                    "</article>";
+            }).join("") || '<p class="muted">No hay actividades cargadas.</p>';
+        }
+
         // ---------- formato resumen ----------
         function planResumen() {
             var n = 0, last = null, rows = "";
@@ -435,7 +482,10 @@
         }
 
         var main = "";
-        if (format === "completo") {
+        if (format === "practica") {
+            main = planPractica() +
+                (inc.observaciones && String(ent.notas_generales || "").trim() ? section("Notas", notasGenerales()) : "");
+        } else if (format === "completo") {
             main = section("Información general", infoGeneral()) +
                 section("Objetivos", objetivosHtml(false)) +
                 (cronologia() ? section("Cronología", cronologia()) : "") +
@@ -565,6 +615,17 @@
             ".sum-sec td{padding-top:12px;font-weight:800;border-bottom:1px solid #fed7aa;color:#7c2d12;break-after:avoid;page-break-after:avoid}",
             ".sum-pause td{color:var(--muted);font-style:italic}",
             ".thumb{display:block;width:150px;max-width:100%;height:auto;margin-top:6px;border:1px solid var(--line);border-radius:6px}",
+            ".pr{display:flex;gap:14px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);break-inside:avoid;page-break-inside:avoid}",
+            ".pr-text{flex:1 1 auto;min-width:0}",
+            ".pr-text p{margin:0 0 3px}",
+            ".pr-title{display:flex;justify-content:space-between;gap:10px;margin:0 0 3px;font-size:14px}",
+            ".pr-min{flex:0 0 auto;color:var(--deep)}",
+            ".pr-boards{flex:0 0 168px;display:grid;gap:6px}",
+            ".pr-boards img{display:block;width:100%;height:auto;border-radius:4px}",
+            // La pizarra de la app trae un marco oscuro: se recorta para que la cancha se vea más grande.
+            ".pr-board{overflow:hidden;border-radius:4px}.pr-board img{width:112%;max-width:none;margin:-6% -6% 0}",
+            ".fmt-practica .doc-head{padding-bottom:8px}.fmt-practica .doc-logo{width:46px;height:46px}.fmt-practica .doc-kicker{display:none}.fmt-practica h1{font-size:20px}.fmt-practica .doc-sub{margin-top:4px}",
+            ".fmt-practica .sec{margin:12px 0 2px;font-size:13px}.fmt-practica .pause{margin:8px 0;padding:4px 10px}",
             ".doc-foot{margin-top:22px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--muted);font-size:11.5px}",
             ".hint{margin-top:12px;padding:8px 12px;border:1px dashed #cbd5e1;border-radius:8px;color:var(--muted);font-size:12px}",
             ".preview-bar{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:10px;margin:-28px -28px 18px;padding:10px 28px;background:#1f2937;color:#fff;font-size:13px}",

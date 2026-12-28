@@ -1053,6 +1053,14 @@ function buildEntrenamientoPrintHtml(ent, opts) {
         generatedAt: formatFechaAR(new Date().toISOString()),
         describeConditions: window.BasketExercises ? window.BasketExercises.describeConditions : null,
         boardFrames: academyBoardFrames,
+        // Jugadas adjuntas en el formato corto: solo la posición inicial de cada una.
+        playImages: function (b, width) {
+            loadSavedPlaysFromStorage();
+            return (getBloquePlayIds(b) || []).map(function (id) {
+                var play = savedPlays.find(function (p) { return String(p.id) === String(id); });
+                return play ? getPlayStepImages(play, width)[0] : "";
+            }).filter(Boolean);
+        },
         playsHtml: function (b) { return buildBloquePlaysPrintHtml(getBloquePlayIds(b)); },
         exerciseFor: typeof opts.exerciseFor === "function" ? opts.exerciseFor : null,
         topicOf: typeof opts.topicOf === "function" ? opts.topicOf : null,
