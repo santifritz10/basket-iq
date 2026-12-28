@@ -55,11 +55,21 @@ test("descarga: el texto guardado de la Academia se separa en partes; el de un r
 
 test("descarga: formato completo con todas las opciones", () => {
   const html = P.build(training(), { formato: "completo" }, env);
-  for (const s of ["Entrenamiento completo", "Martes U15", "Mejorar el pase", "Organización", "Dos filas en media cancha", "Con defensor pasivo", "Errores frecuentes y cómo intervenir", "Recibe parado", "Corregir la recepción", "Ojo con Juan", "Pizarra pase", "Llevar pecheras", "Hidratación", "Variante: con defensor", "Trote y movilidad articular", "12 jugadores", "6 balones", "Página"]) {
+  for (const s of ["Con todo el detalle", "Martes U15", "Mejorar el pase", "Organización", "Dos filas en media cancha", "Con defensor pasivo", "Errores frecuentes y cómo intervenir", "Recibe parado", "Corregir la recepción", "Ojo con Juan", "Pizarra pase", "Llevar pecheras", "Hidratación", "Variante: con defensor", "Trote y movilidad articular", "12 jugadores", "6 balones", "Página"]) {
     assert.ok(html.includes(s), "falta: " + s);
   }
   // Muestra 2 de 6 pasos y la secuencia completa en texto.
   assert.ok(html.includes("se muestran 2"));
+});
+
+test("descarga: la práctica trae solo nombre, tiempo, explicación y pizarra", () => {
+  const t = training();
+  t.bloques[1].descripcion = academyText.replace("CONSIGNAS", "DESARROLLO\nPasar y correr a la otra fila\n\nMATERIALES\nDos balones\n\nCONSIGNAS");
+  const html = P.build(t, {}, env);
+  for (const s of ["Pase en movimiento", "20 min", "Pasar y correr a la otra fila", "base64,AAA", "Trote y movilidad articular", "Hidratación"]) assert.ok(html.includes(s), "falta: " + s);
+  for (const s of ["Pasar y recibir en movimiento", "Mejorar el pase", "Dos balones", "Pie de pivote firme", "Con defensor pasivo", "Recibe parado", "Ojo con Juan", "Corregir la recepción", "Llevar pecheras", "Fuente: Basket Lab", "Dos filas en media cancha", "base64,BBB"]) assert.ok(!html.includes(s), "sobra: " + s);
+  // Sin pizarra, la organización se suma a la explicación.
+  assert.ok(P.build(t, { incluir: { pizarras: false } }, env).includes("Dos filas en media cancha"));
 });
 
 test("descarga: las opciones apagadas sacan su contenido de verdad", () => {
@@ -101,8 +111,8 @@ test("descarga: opciones por formato y valores por defecto", () => {
   assert.equal(P.resolveOptions("completo", {}).analisis, false);
   assert.equal(P.resolveOptions("informe", {}).analisis, true);
   assert.equal(P.resolveOptions("completo", { pizarras: false }).pizarras, false);
-  // Un formato desconocido cae en el completo.
-  assert.ok(P.build(training(), { formato: "x" }, env).includes("Entrenamiento completo"));
+  // Un formato desconocido (o ninguno) cae en el principal, que es el corto.
+  assert.ok(P.build(training(), { formato: "x" }, env).includes('class="fmt-practica"'));
 });
 
 test("descarga: entrenamiento anterior sin secciones ni Core igual se arma", () => {

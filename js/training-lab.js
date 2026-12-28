@@ -1071,12 +1071,13 @@
     // ------------------------------------------------------------------
     // Descargar: formato (completo, resumen, informe) y qué incluir
     // ------------------------------------------------------------------
-    var EXPORT_PREFS_KEY = "basketLab_trainingExportPrefs";
+    // Clave nueva al cambiar el formato principal: la anterior recordaba «completo» para todos.
+    var EXPORT_PREFS_KEY = "basketLab_trainingExportPrefs2";
     function Pdf() { return root.BasketTrainingPdf; }
     function exportPrefs() {
         var p = null;
         try { p = JSON.parse(root.localStorage.getItem(EXPORT_PREFS_KEY) || "null"); } catch (e) { p = null; }
-        var formato = p && Pdf() && Pdf().FORMATS[p.formato] ? p.formato : "completo";
+        var formato = p && Pdf() && Pdf().FORMATS[p.formato] ? p.formato : "practica";
         return { formato: formato, incluir: Pdf() ? Pdf().resolveOptions(formato, p && p.incluir && p.incluir[formato]) : {}, all: (p && p.incluir) || {} };
     }
     function saveExportPrefs(formato, incluir) {
@@ -1111,8 +1112,8 @@
             title: "Descargar entrenamiento",
             body: '<form class="trl-newform trl-dl" novalidate>' +
                 '<fieldset class="trl-paths"><legend>Formato</legend>' +
-                ["completo", "resumen", "informe"].map(function (k) {
-                    return '<label class="trl-path"><input type="radio" name="formato" value="' + k + '"' + (state.formato === k ? " checked" : "") + "><span><strong>" + esc(P.FORMATS[k].label) + (k === "completo" ? ' <em class="trl-dl-main">Principal</em>' : "") + "</strong><small>" + esc(P.FORMATS[k].hint) + "</small></span></label>";
+                ["practica", "completo", "resumen", "informe"].map(function (k) {
+                    return '<label class="trl-path"><input type="radio" name="formato" value="' + k + '"' + (state.formato === k ? " checked" : "") + "><span><strong>" + esc(P.FORMATS[k].label) + (k === "practica" ? ' <em class="trl-dl-main">Principal</em>' : "") + "</strong><small>" + esc(P.FORMATS[k].hint) + "</small></span></label>";
                 }).join("") + "</fieldset>" +
                 '<fieldset class="trl-dl-opts"><legend>Incluir</legend><div class="trl-dl-list"></div></fieldset>' +
                 '<p class="ac-muted trl-dl-note">Se abre el documento y el diálogo de impresión: en «Destino» elegí <strong>Guardar como PDF</strong>.</p></form>',
