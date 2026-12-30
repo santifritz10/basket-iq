@@ -156,3 +156,34 @@ test("todas las plantillas generan documentos válidos", () => {
   assert.equal(pnr.phases[3].objects.find((o) => o.kind === "ball").holder, screener.id);
   assert.notEqual(lastBall.holder, screener.id);
 });
+
+test("la escalera conserva largo y ángulo, y las viejas con eje siguen igual", () => {
+  const doc = Board.normalizeDoc({ phases: [{ objects: [
+    { id: "vieja", kind: "ladder", x: 5, y: 5, len: 4, axis: "y" },
+    { id: "nueva", kind: "ladder", x: 5, y: 5, len: 50, angle: -45 }
+  ] }] });
+  const [vieja, nueva] = doc.phases[0].objects;
+  assert.equal(vieja.angle, undefined);
+  const ends = Board.ladderEnds(vieja);
+  assert.ok(Math.abs(ends.a.x - 5) < 1e-9 && Math.abs(ends.a.y - 3) < 1e-9 && Math.abs(ends.b.y - 7) < 1e-9);
+  assert.equal(nueva.len, 10);
+  assert.equal(nueva.angle, 315);
+});
+
+test("arrastrar una punta de la escalera deja quieta la otra", () => {
+  const o = { kind: "ladder", x: 5, y: 5, len: 4, angle: 0 };
+  for (const [end, other] of [["a", "b"], ["b", "a"]]) {
+    const before = Board.ladderEnds(o)[other];
+    const next = { ...o, ...Board.ladderFromEnd(o, end, { x: 5.1, y: 9.2 }) };
+    const after = Board.ladderEnds(next)[other];
+    assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < 1e-9, end);
+    assert.equal(next.len * 2, Math.round(next.len * 2));
+  }
+  assert.equal(Board.ladderFromEnd(o, "b", { x: 3.2, y: 8 }).angle, 90, "se acomoda a la vertical");
+});
+
+test("entre fases la escalera gira por el lado corto", () => {
+  const mk = (angle) => ({ id: "f" + angle, name: "", note: "", strokes: [], objects: [{ id: "e", kind: "ladder", x: 5, y: 5, len: 4, angle }] });
+  const mid = Board.sampleFrame({ phases: [mk(0), mk(170)] }, 0.5).objects[0];
+  assert.equal(((mid.angle % 180) + 180) % 180, 175);
+});

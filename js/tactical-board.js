@@ -58,12 +58,13 @@
     var OBJECT_KINDS = ["player", "ball", "cone", "obstacle", "zone", "text", "ladder", "hurdle", "marker", "tball"];
     /*
      * Material de preparación física (se dibuja igual en el visor, las miniaturas y el editor):
-     *   ladder  escalerita de coordinación: centro (x, y), largo `len` en metros y eje "x" o "y"
+     *   ladder  escalerita de coordinación: centro (x, y), largo `len` en metros y eje "x" o "y";
+     *           `angle` (grados sobre la cancha, opcional) manda sobre el eje: 0 = "x", 90 = "y"
      *   hurdle  valla de salto baja: centro (x, y); la barra va a lo largo del eje `axis`
      *   marker  cono tortuga (plato): círculo chato, con `color` para las consignas por color
      *   tball   pelota de tenis
      */
-    var GEAR_LABEL = { ladder: "Escalerita", hurdle: "Valla", marker: "Cono tortuga", tball: "Pelota de tenis" };
+    var GEAR_LABEL = { ladder: "Escalera", hurdle: "Valla", marker: "Cono tortuga", tball: "Pelota de tenis" };
 
     /** Tipos de trazo y su simbología. */
     var STROKE_TYPES = {
@@ -87,6 +88,7 @@
         ball: { label: "Balón", key: "b", help: "Tocá un jugador para darle el balón, o la cancha para dejarlo libre." },
         cone: { label: "Cono", key: "c", help: "Tocá la cancha para agregar un cono." },
         obstacle: { label: "Obstáculo", key: "o", help: "Tocá la cancha para agregar un obstáculo (colchoneta, silla, escudo)." },
+        ladder: { label: "Escalera", key: "e", help: "Tocá la cancha para agregar una escalera de coordinación. Arrastrá sus puntas para girarla o cambiar el largo." },
         zone: { label: "Zona resaltada", key: "z", help: "Arrastrá para marcar un espacio de la cancha." },
         text: { label: "Texto", key: "t", help: "Tocá la cancha para agregar una anotación." }
     };
@@ -181,10 +183,49 @@
         } else if (o.kind === "ladder" || o.kind === "hurdle") {
             out.axis = o.axis === "y" ? "y" : "x";
             if (o.kind === "ladder") out.len = Math.max(1, Math.min(10, num(o.len, 4)));
+            if (o.kind === "ladder" && o.angle != null && isFinite(Number(o.angle))) out.angle = ((Number(o.angle) % 360) + 360) % 360;
         } else if (o.kind === "marker") {
             out.color = typeof o.color === "string" ? o.color : "#f97316";
         }
         return out;
+    }
+
+    /** Ángulo de la escalera en grados. Las que solo traen eje valen 0 ("x") o 90 ("y"). */
+    function ladderAngle(o) {
+        return o.angle != null ? o.angle : o.axis === "y" ? 90 : 0;
+    }
+
+    /** Puntas de la escalera, en metros. */
+    function ladderEnds(o) {
+        var rad = (ladderAngle(o) * Math.PI) / 180;
+        var dx = (Math.cos(rad) * (o.len || 4)) / 2;
+        var dy = (Math.sin(rad) * (o.len || 4)) / 2;
+        return { a: { x: o.x - dx, y: o.y - dy }, b: { x: o.x + dx, y: o.y + dy } };
+    }
+
+    /** Casilleros que se dibujan (de unos 45 cm, como una escalera real). */
+    function ladderCells(len) {
+        return Math.max(2, Math.round((len || 4) / 0.45));
+    }
+
+    /**
+     * Escalera que resulta de llevar una punta ("a" o "b") hasta `to` con la otra quieta.
+     * El largo va de medio metro en medio metro y el ángulo se acomoda a los múltiplos de 45°.
+     */
+    function ladderFromEnd(o, end, to) {
+        var ends = ladderEnds(o);
+        var fixed = end === "a" ? ends.b : ends.a;
+        var len = clamp(Math.round(dist(fixed, to) * 2) / 2, 1, 10);
+        var deg = dist(fixed, to) < 0.05 ? ladderAngle(o) + (end === "a" ? 180 : 0) : (Math.atan2(to.y - fixed.y, to.x - fixed.x) * 180) / Math.PI;
+        var near = Math.round(deg / 45) * 45;
+        if (Math.abs(deg - near) <= 5) deg = near;
+        var rad = (deg * Math.PI) / 180;
+        return {
+            x: fixed.x + (Math.cos(rad) * len) / 2,
+            y: fixed.y + (Math.sin(rad) * len) / 2,
+            len: len,
+            angle: (deg + (end === "a" ? 180 : 0) + 720) % 360
+        };
     }
 
     function normalizeStroke(s) {
@@ -476,6 +517,12 @@
                     if (ob.kind === "zone") {
                         c.w = lerp(num(oa.w, ob.w), ob.w, e);
                         c.h = lerp(num(oa.h, ob.h), ob.h, e);
+                    }
+                    if (ob.kind === "ladder") {
+                        // Gira por el lado corto: una escalera a 180° se ve igual.
+                        var turn = ((ladderAngle(ob) - ladderAngle(oa) + 90) % 180 + 180) % 180 - 90;
+                        c.angle = ladderAngle(ob) - turn * (1 - e);
+                        c.len = lerp(num(oa.len, ob.len), ob.len, e);
                     }
                 }
             }
@@ -1130,11 +1177,18 @@
     /** Material de preparación física, en metros reales para que la escala sea creíble. */
     function drawGear(ctx, vp, o, sz, sel) {
         var p = toScreen(vp, o);
+        var rad = (ladderAngle(o) * Math.PI) / 180;
         function along(d, side) {
             // Punto a `d` metros del centro sobre el eje del objeto y `side` metros hacia el costado.
-            return o.axis === "y" ? toScreen(vp, { x: o.x + side, y: o.y + d }) : toScreen(vp, { x: o.x + d, y: o.y + side });
+            return toScreen(vp, { x: o.x + Math.cos(rad) * d - Math.sin(rad) * side, y: o.y + Math.sin(rad) * d + Math.cos(rad) * side });
         }
-        if (sel) {
+        if (sel && o.kind === "ladder") {
+            var s1 = along(-o.len / 2, 0), s2 = along(o.len / 2, 0);
+            ctx.lineCap = "round";
+            ctx.strokeStyle = "rgba(255,152,0,0.35)";
+            ctx.lineWidth = vp.scale * 0.5 + 14;
+            ctx.beginPath(); ctx.moveTo(s1.x, s1.y); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+        } else if (sel) {
             ctx.beginPath();
             ctx.arc(p.x, p.y, sz.player + 4, 0, Math.PI * 2);
             ctx.fillStyle = "rgba(255,152,0,0.3)";
@@ -1152,7 +1206,7 @@
             });
             ctx.strokeStyle = "#facc15";
             ctx.lineWidth = Math.max(2, vp.scale * 0.09);
-            var n = Math.max(2, Math.round((o.len || 4) / 0.45));
+            var n = ladderCells(o.len);
             for (var i = 0; i <= n; i++) {
                 var d = -half + (2 * half * i) / n;
                 var a2 = along(d, -w), b2 = along(d, w);
@@ -1599,6 +1653,7 @@
         ball: svg('<circle cx="12" cy="12" r="8" fill="#f57c00" stroke="#3b1d06" stroke-width="1.4"/><path d="M4 12h16M12 4v16" stroke="#3b1d06" stroke-width="1.4"/>'),
         cone: svg('<path d="M12 4l6 15H6z" fill="#f97316" stroke="#7c2d12" stroke-width="1.2"/><path d="M9 13h6" stroke="#fff" stroke-width="2"/>'),
         obstacle: svg('<rect x="3" y="8" width="18" height="8" rx="2" fill="#475569" stroke="none"/><path d="M6 16l5-8M11 16l5-8M16 16l4-6" stroke="#facc15" stroke-width="2"/>'),
+        ladder: svg('<path d="M8 3v18M16 3v18"/><path d="M8 5h8M8 9.7h8M8 14.3h8M8 19h8" stroke="#facc15" stroke-width="2.2"/>'),
         zone: svg('<rect x="3" y="5" width="18" height="14" rx="3" fill="rgba(249,115,22,.3)" stroke="#f97316" stroke-dasharray="3 2"/>'),
         text: svg('<path d="M5 6h14M12 6v13M9 19h6"/>'),
         move: svg('<path d="M3 19L17 6"/><path d="M12 5h6v6" />'),
@@ -2034,6 +2089,16 @@
                 var corner = toScreen(state.vp, { x: item.x + item.w, y: item.y + item.h });
                 return [{ id: "resize", shape: "diamond", x: corner.x, y: corner.y }];
             }
+            // Con otra herramienta activa las puntas quedan libres para poner un jugador o un cono ahí.
+            if (item.kind === "ladder" && (state.tool === "select" || state.tool === "ladder")) {
+                var ends = ladderEnds(item);
+                var ea = toScreen(state.vp, ends.a);
+                var eb = toScreen(state.vp, ends.b);
+                return [
+                    { id: "a", shape: "circle", x: ea.x, y: ea.y },
+                    { id: "b", shape: "circle", x: eb.x, y: eb.y }
+                ];
+            }
             return null;
         }
 
@@ -2050,7 +2115,7 @@
             for (var i = 0; i < list.length; i++) {
                 var o = list[i];
                 if (exclude && o.id === exclude) continue;
-                if (o.kind === "zone") continue;
+                if (o.kind === "zone" || o.kind === "ladder") continue;
                 if (o.kind === "text") {
                     var m = textMetrics(ctx, state.vp, o);
                     var tp = toScreen(state.vp, o);
@@ -2084,6 +2149,19 @@
                 var p1 = toScreen(state.vp, { x: o.x, y: o.y });
                 var p2 = toScreen(state.vp, { x: o.x + o.w, y: o.y + o.h });
                 if (sp.x >= Math.min(p1.x, p2.x) && sp.x <= Math.max(p1.x, p2.x) && sp.y >= Math.min(p1.y, p2.y) && sp.y <= Math.max(p1.y, p2.y)) return o;
+            }
+            return null;
+        }
+
+        /** La escalera se agarra de cualquier parte, pero después de lo que tenga encima. */
+        function hitLadder(sp, touch) {
+            var ph = phase();
+            var tol = Math.max(state.vp.scale * 0.25 + 4, touch ? 20 : 10);
+            for (var i = ph.objects.length - 1; i >= 0; i--) {
+                var o = ph.objects[i];
+                if (o.kind !== "ladder") continue;
+                var ends = ladderEnds(o);
+                if (distToSegment(sp, toScreen(state.vp, ends.a), toScreen(state.vp, ends.b)) <= tol) return o;
             }
             return null;
         }
@@ -2140,6 +2218,15 @@
                 }
             } else if (kind === "cone" || kind === "obstacle") {
                 o = { id: uid(), kind: kind, x: w.x, y: w.y };
+            } else if (kind === "ladder") {
+                o = { id: uid(), kind: "ladder", x: w.x, y: w.y, axis: "x", len: 4, angle: 0 };
+                // Si se toca cerca de una línea, la escalera se corre para entrar completa.
+                ["a", "b"].forEach(function (k) {
+                    var end = ladderEnds(o)[k];
+                    var inside = clampToBounds(state.vp, end);
+                    o.x += inside.x - end.x;
+                    o.y += inside.y - end.y;
+                });
             } else if (kind === "text") {
                 o = { id: uid(), kind: "text", x: w.x, y: w.y, text: "Texto", size: "m", color: "#111827" };
             } else if (kind === "zone") {
@@ -2270,7 +2357,7 @@
                 return;
             }
 
-            var obj = hitObject(sp, touch);
+            var obj = hitObject(sp, touch) || (tool === "ladder" ? hitLadder(sp, touch) : null);
             if (tool === "ball" && obj && obj.kind === "player") {
                 addObject("ball", w, { holder: obj });
                 commit();
@@ -2305,7 +2392,7 @@
                 requestRender();
                 return;
             }
-            var zone = hitZone(sp);
+            var zone = hitLadder(sp, touch) || hitZone(sp);
             if (zone) {
                 state.selection = { kind: "object", id: zone.id };
                 state.drag = { type: "move", id: zone.id, offset: { x: zone.x - w.x, y: zone.y - w.y }, startSp: sp, moved: false, pointerId: e.pointerId };
@@ -2380,6 +2467,12 @@
                         var straight = lerpPt(item.a, item.b, 0.5);
                         item.c = dist(w, straight) < 0.2 ? null : controlFromMid(item.a, item.b, w);
                     }
+                } else if (item.kind === "ladder") {
+                    var next = ladderFromEnd(item, drag.handle, w);
+                    item.x = next.x;
+                    item.y = next.y;
+                    item.len = next.len;
+                    item.angle = next.angle;
                 } else if (item.kind === "zone" && drag.handle === "resize") {
                     item.w = w.x - item.x;
                     item.h = w.y - item.y;
@@ -2470,6 +2563,7 @@
             if (STROKE_TYPES[state.tool] || state.tool === "zone") c = "crosshair";
             else if (hitHandle(sp, false)) c = "grab";
             else if (hitObject(sp, false)) c = "move";
+            else if ((state.tool === "select" || state.tool === "ladder") && hitLadder(sp, false)) c = "move";
             else if (state.tool === "select" && (hitStroke(sp, false) || hitZone(sp))) c = "pointer";
             else if (ELEMENT_TOOLS[state.tool]) c = "copy";
             canvas.style.cursor = c;
@@ -2833,6 +2927,16 @@
             } else if (item.kind === "zone") {
                 html += '<h3 class="tb-panel-title">Zona resaltada</h3><p class="tb-muted">Arrastrá el rombo de la esquina para cambiar el tamaño.</p>' +
                     '<div class="tb-field"><span>Color</span>' + swatchesHtml(item.color, "color") + "</div>" + actions;
+            } else if (item.kind === "ladder") {
+                var lens = [];
+                for (var m = 1; m <= 10; m += 0.5) lens.push(m);
+                if (lens.indexOf(item.len) < 0) lens.push(item.len);
+                html += '<h3 class="tb-panel-title">Escalera</h3><p class="tb-muted">Arrastrá las puntas para girarla o cambiar el largo.</p>' +
+                    '<label class="tb-field"><span>Largo</span><select data-prop="len">' +
+                    lens.sort(function (a, b) { return a - b; }).map(function (v) {
+                        return '<option value="' + v + '"' + (v === item.len ? " selected" : "") + ">" + String(v).replace(".", ",") + " m · " + ladderCells(v) + " casilleros</option>";
+                    }).join("") + "</select></label>" +
+                    '<button type="button" class="tb-btn tb-btn--small" data-action="turn-ladder">' + ICONS.rotate + "<span>Girar 45°</span></button>" + actions;
             } else {
                 html += '<h3 class="tb-panel-title">' + (item.kind === "cone" ? "Cono" : GEAR_LABEL[item.kind] || "Obstáculo") + "</h3>" + actions;
             }
@@ -2912,6 +3016,7 @@
                     item.team = t.value;
                     item.color = t.value === "defense" ? COLORS.defense : COLORS.offense;
                 } else if (prop === "size") item.size = t.value;
+                else if (prop === "len") item.len = clamp(num(t.value, 4), 1, 10);
                 commit();
             } else if (t.matches("[data-phase-prop]")) {
                 commit();
@@ -3003,6 +3108,11 @@
                 case "straighten": {
                     var it = selectedItem();
                     if (it) { it.c = null; commit(); }
+                    break;
+                }
+                case "turn-ladder": {
+                    var lad = selectedItem();
+                    if (lad && lad.kind === "ladder") { lad.angle = (ladderAngle(lad) + 45) % 360; commit(); }
                     break;
                 }
                 case "add-offense-5": addFive("offense"); break;
@@ -3391,7 +3501,7 @@
 
         var TUTORIAL = [
             { t: "Bienvenido a la pizarra táctica", d: "Diseñá jugadas por fases, animalas y guardalas en Jugadas guardadas. Este recorrido dura menos de un minuto." },
-            { t: "1. Agregá elementos", d: "Elegí Atacante, Defensor, Balón, Cono, Obstáculo, Zona o Texto en la barra de herramientas y tocá la cancha. Con «+ 5 atacantes» cargás un quinteto de una vez." },
+            { t: "1. Agregá elementos", d: "Elegí Atacante, Defensor, Balón, Cono, Obstáculo, Escalera, Zona o Texto en la barra de herramientas y tocá la cancha. Con «+ 5 atacantes» cargás un quinteto de una vez." },
             { t: "2. Dibujá movimientos", d: "Elegí un trazo (desplazamiento, pase, dribbling, bloqueo...) y arrastrá desde el jugador. Si lo dibujás curvo, queda curvo. La leyenda explica cada símbolo." },
             { t: "3. Editá lo que quieras", d: "Con Seleccionar tocá cualquier elemento o trazo: podés moverlo, cambiar número, nombre y color, duplicarlo o eliminarlo. Los trazos tienen manijas para ajustar extremos y curva." },
             { t: "4. Armá la secuencia", d: "«Fase siguiente» crea una fase nueva aplicando los movimientos: los jugadores van al final de sus trazos y el balón pasa al receptor del pase." },
@@ -3431,7 +3541,7 @@
             var rows = [
                 ["V", "Seleccionar y mover"],
                 ["1 / 2", "Atacante / defensor"],
-                ["B · C · O · Z · T", "Balón · cono · obstáculo · zona · texto"]
+                ["B · C · O · E · Z · T", "Balón · cono · obstáculo · escalera · zona · texto"]
             ].concat(STROKE_ORDER.map(function (k) { return [STROKE_TYPES[k].key.toUpperCase(), STROKE_TYPES[k].label]; })).concat([
                 ["Supr / Retroceso", "Eliminar lo seleccionado"],
                 ["Ctrl + D", "Duplicar lo seleccionado"],
@@ -3591,6 +3701,8 @@
         isBoardPlay: isBoardPlay,
         deriveNextPhase: deriveNextPhase,
         sampleFrame: sampleFrame,
+        ladderEnds: ladderEnds,
+        ladderFromEnd: ladderFromEnd,
         fitStroke: fitStroke,
         strokeSamples: strokeSamples,
         computeViewport: computeViewport,
