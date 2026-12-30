@@ -45,7 +45,7 @@ export default async function HomePage() {
       <Script src="/assets/js/player-domain-realtime.js?v=20260714" strategy="afterInteractive" />
       <Script src="/assets/js/shooting-zones-heatmap.js?v=20260714" strategy="afterInteractive" />
       <Script src="/assets/js/supabase-config.js" strategy="afterInteractive" />
-      <Script src="/assets/js/tactical-board.js?v=20261216pf1" strategy="afterInteractive" />
+      <Script src="/assets/js/tactical-board.js?v=20261230a" strategy="afterInteractive" />
       <Script src="/assets/js/simulator.js?v=20261126i" strategy="afterInteractive" />
       <Script src="/assets/js/academy.js?v=20261216pf1" strategy="afterInteractive" />
       <Script src="/assets/js/drill-templates.js?v=20261129a" strategy="afterInteractive" />
